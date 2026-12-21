@@ -407,12 +407,37 @@ pub(crate) enum ParseError {
     Internal(clap::Error),
 }
 
+/// `facade claude` and `facade -n bob claude` mean `facade start …`: when the first word is
+/// neither a subcommand (hidden ones included) nor a top-level help or version flag, `start`
+/// is put in front of it. `facade` alone still shows the help.
+fn with_implied_start(argv: &[OsString]) -> Option<Vec<OsString>> {
+    let first = argv.get(1)?.to_str().unwrap_or_default();
+    if matches!(first, "help" | "-h" | "--help" | "-V" | "--version") {
+        return None;
+    }
+    let command = LexicalArguments::command();
+    let known = command.get_subcommands().any(|subcommand| {
+        subcommand.get_name() == first || subcommand.get_all_aliases().any(|alias| alias == first)
+    });
+    if known {
+        return None;
+    }
+    let mut implied = Vec::with_capacity(argv.len() + 1);
+    implied.push(argv[0].clone());
+    implied.push(OsString::from("start"));
+    implied.extend_from_slice(&argv[1..]);
+    Some(implied)
+}
+
 pub(crate) fn parse() -> Result<Arguments, ParseError> {
     parse_from(&std::env::args_os().collect::<Vec<_>>())
 }
 
 /// Parses argv, including the program name. Neither parsing nor help selection opens a socket.
 pub(crate) fn parse_from(argv: &[OsString]) -> Result<Arguments, ParseError> {
+    if let Some(argv) = with_implied_start(argv) {
+        return parse_from(&argv);
+    }
     let words = argv.get(1..).unwrap_or_default();
     match words {
         [help, rest @ ..] if help == "help" => return requested_help("", rest),
@@ -1171,6 +1196,20 @@ fn validate_type_keys(page: &Page, keys: &[String]) -> Result<(), ParseError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn words(text: &str) -> Vec<OsString> {
+        std::iter::once("facade").chain(text.split_whitespace()).map(OsString::from).collect()
+    }
+
+    #[test]
+    fn a_first_word_that_is_not_a_subcommand_implies_start() {
+        let implied = |text: &str| with_implied_start(&words(text));
+        assert_eq!(implied("claude"), Some(words("start claude")));
+        assert_eq!(implied("-n bob --machine control1 codex"), Some(words("start -n bob --machine control1 codex")));
+        for kept in ["", "list", "start claude", "attach bob", "machine list", "hook session-start x", "keeper", "daemon", "help", "-h", "--help", "-V", "--version"] {
+            assert_eq!(implied(kept), None, "{kept:?}");
+        }
+    }
 
     #[test]
     fn type_rejects_return_as_an_unknown_key() {
