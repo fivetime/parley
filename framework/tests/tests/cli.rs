@@ -921,10 +921,17 @@ fn version_flags_and_retired_commands_reach_no_facade() {
             )
         );
     }
-    // A first word that is not a subcommand means `facade start …` (local change), so `-v` and the
-    // retired names alone are start's to judge; `help <name>` still names no command.
+    assert_eq!(
+        said(&home.run_facade(&["-v"])),
+        (
+            String::new(),
+            "Error: Unknown option '-v'.\n  Tip: Run 'facade --version' to show the CLI version.\n"
+                .into(),
+            Some(2)
+        )
+    );
     for name in ["ls", "rm", "remove", "inspect", "version", "completion"] {
-        for args in [&["help", name][..]] {
+        for args in [&[name][..], &[name, "--help"], &["help", name]] {
             assert_eq!(
                 said(&home.run_facade(args)),
                 (

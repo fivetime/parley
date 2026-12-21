@@ -407,19 +407,86 @@ pub(crate) enum ParseError {
     Internal(clap::Error),
 }
 
-/// `facade claude` and `facade -n bob claude` mean `facade start …`: when the first word is
-/// neither a subcommand (hidden ones included) nor a top-level help or version flag, `start`
-/// is put in front of it. `facade` alone still shows the help.
+/// The agent programs that `facade <program>` may start without the word `start`: Facade's
+/// built-in CLIs and other known coding-agent CLIs. A program not on this list needs an explicit
+/// `facade start`, which still accepts only built-in or configured CLIs.
+const IMPLIED_START_PROGRAMS: &[&str] = &[
+    "claude",
+    "codex",
+    "agy",
+    "muse",
+    "opencode",
+    "pi",
+    "devin",
+    "grok",
+    "kiro-cli",
+    "qoder",
+    "omp",
+    "copilot",
+    "dsh",
+    "gemini",
+    "kiro",
+    "agent",
+    "cursor-agent",
+    "aider",
+    "kilo",
+    "cline",
+    "droid",
+    "junie",
+    "goose",
+    "plandex",
+    "crush",
+    "amp",
+    "auggie",
+    "codebuff",
+    "freebuff",
+    "qwen",
+    "kimi",
+    "mimo",
+    "deepseek-tui",
+    "codewhale",
+    "reasonix",
+    "jcode",
+    "fuxi",
+    "mentat",
+    "llm",
+    "mods",
+    "aichat",
+    "sgpt",
+    "fabric",
+];
+
+/// `facade claude` and `facade -n bob --machine devbox codex` mean `facade start …`. The program
+/// is the first word that is not one of start's own options or its value; `start` is implied
+/// only when that word is on [`IMPLIED_START_PROGRAMS`] and the first word is no subcommand.
+/// `facade` alone still shows the help, and anything else is parsed as given.
 fn with_implied_start(argv: &[OsString]) -> Option<Vec<OsString>> {
-    let first = argv.get(1)?.to_str().unwrap_or_default();
-    if matches!(first, "help" | "-h" | "--help" | "-V" | "--version") {
-        return None;
-    }
+    let first = argv.get(1)?.to_str()?;
     let command = LexicalArguments::command();
-    let known = command.get_subcommands().any(|subcommand| {
+    let subcommand = command.get_subcommands().any(|subcommand| {
         subcommand.get_name() == first || subcommand.get_all_aliases().any(|alias| alias == first)
     });
-    if known {
+    if subcommand {
+        return None;
+    }
+    let mut words = argv[1..].iter();
+    let program = loop {
+        let word = words.next()?.to_str()?;
+        match word {
+            "-d" | "--detach" => {}
+            "-n" | "--name" | "--machine" | "--workdir" | "--worktree" => {
+                words.next()?;
+            }
+            _ if word.starts_with("--")
+                && ["--name=", "--machine=", "--workdir=", "--worktree="]
+                    .iter()
+                    .any(|option| word.starts_with(option)) => {}
+            _ if word.starts_with("-n") && word.len() > 2 => {}
+            _ if word.starts_with('-') => return None,
+            _ => break word,
+        }
+    };
+    if !IMPLIED_START_PROGRAMS.contains(&program) {
         return None;
     }
     let mut implied = Vec::with_capacity(argv.len() + 1);
@@ -1198,15 +1265,51 @@ mod tests {
     use super::*;
 
     fn words(text: &str) -> Vec<OsString> {
-        std::iter::once("facade").chain(text.split_whitespace()).map(OsString::from).collect()
+        std::iter::once("facade")
+            .chain(text.split_whitespace())
+            .map(OsString::from)
+            .collect()
     }
 
     #[test]
-    fn a_first_word_that_is_not_a_subcommand_implies_start() {
+    fn a_known_agent_program_implies_start() {
         let implied = |text: &str| with_implied_start(&words(text));
-        assert_eq!(implied("claude"), Some(words("start claude")));
-        assert_eq!(implied("-n bob --machine control1 codex"), Some(words("start -n bob --machine control1 codex")));
-        for kept in ["", "list", "start claude", "attach bob", "machine list", "hook session-start x", "keeper", "daemon", "help", "-h", "--help", "-V", "--version"] {
+        for given in [
+            "claude",
+            "codex --model x",
+            "-n bob --machine control1 agy",
+            "-d --name=bob --workdir /w gemini",
+            "-nbob aider",
+        ] {
+            assert_eq!(
+                implied(given),
+                Some(words(&format!("start {given}"))),
+                "{given:?}"
+            );
+        }
+        for kept in [
+            "",
+            "ls",
+            "bash",
+            "-n bob bash",
+            "--machine x rm -rf /",
+            "-v",
+            "-x claude",
+            "list",
+            "start bash",
+            "start claude",
+            "attach claude",
+            "machine list",
+            "hook session-start x",
+            "keeper",
+            "daemon",
+            "help",
+            "-h",
+            "--help",
+            "-V",
+            "--version",
+            "-n bob",
+        ] {
             assert_eq!(implied(kept), None, "{kept:?}");
         }
     }
