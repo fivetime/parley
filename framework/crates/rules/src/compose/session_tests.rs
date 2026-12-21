@@ -240,16 +240,8 @@ const YOLO_FOLDER: &str = "/work/app.worktrees/it's \"quoted\"";
 
 /// Each CLI's work arguments and settings when the person launches with YOLO on.
 fn yolo_of(cli: &str) -> (Vec<String>, Option<Value>) {
+    // Claude Code, Codex and Antigravity keep their own approvals and sandbox with YOLO on.
     match cli {
-        "claude" => (
-            words(&["--dangerously-skip-permissions"]),
-            Some(json!({ "sandbox": { "enabled": false } })),
-        ),
-        "codex" => (words(&["--dangerously-bypass-approvals-and-sandbox"]), None),
-        "agy" => (
-            words(&["--mode", "accept-edits", "--dangerously-skip-permissions"]),
-            Some(json!({ "enableTerminalSandbox": false })),
-        ),
         "muse" => (words(&["--disable-approval", "--disable-sandbox"]), None),
         "opencode" => (words(&["--auto"]), None),
         _ => (Vec::new(), None),
@@ -478,10 +470,9 @@ fn start_and_resume_describe_the_native_effects_of_launch_overrides() {
     }
 }
 
-/// YOLO's run settings join the person's own: Claude Code's `--settings` of theirs keeps its
-/// sandbox's other settings, its own turned off, and Antigravity's trusted folders are theirs,
-/// from their settings file, and the launch's, with its terminal sandbox off where they turned
-/// it on.
+/// YOLO leaves the person's own run settings as they are: Claude Code's `--settings` of theirs
+/// keeps its sandbox on, and Antigravity's trusted folders are theirs, from their settings file,
+/// and the launch's, with its terminal sandbox left to them.
 #[test]
 fn yolo_s_run_settings_join_the_person_s_own() {
     let folder = Path::new(YOLO_FOLDER);
@@ -505,12 +496,12 @@ fn yolo_s_run_settings_join_the_person_s_own() {
     assert_eq!(
         (&given["sandbox"], &given["model"]),
         (
-            &json!({ "enabled": false, "excludedCommands": ["git"] }),
+            &json!({ "enabled": true, "excludedCommands": ["git"] }),
             &json!("opus")
         ),
         "{given}"
     );
-    assert_eq!(given["skipDangerousModePermissionPrompt"], true);
+    assert!(given.get("skipDangerousModePermissionPrompt").is_none());
     let home = crate::test_folder::TestFolder::new("rules-yolosettings");
     let saved = home.join(".gemini/antigravity-cli");
     std::fs::create_dir_all(&saved).unwrap();
@@ -535,7 +526,7 @@ fn yolo_s_run_settings_join_the_person_s_own() {
         settings(&agy)["trustedWorkspaces"],
         json!(["/mine", YOLO_FOLDER])
     );
-    assert_eq!(settings(&agy)["enableTerminalSandbox"], false);
+    assert!(settings(&agy).get("enableTerminalSandbox").is_none());
     assert!(
         settings(&agy).get("theme").is_none(),
         "only what YOLO adds to goes in"

@@ -132,14 +132,19 @@ fn check_cli(
     let startup = unattended && yolo;
     let has = |wanted: &str| args.iter().any(|arg| arg == wanted);
     let work = match cli {
-        "claude" | "agy" => &["--dangerously-skip-permissions"][..],
-        "codex" => &["--dangerously-bypass-approvals-and-sandbox"],
-        "muse" => &["--disable-approval", "--disable-sandbox"],
+        "muse" => &["--disable-approval", "--disable-sandbox"][..],
         "opencode" => &["--auto"],
         _ => &[],
     };
     for &flag in work {
         assert_eq!(has(flag), yolo, "{cli} work flag {flag}");
+    }
+    // Claude Code, Codex and Antigravity keep their own approvals and sandbox in both YOLO modes.
+    for flag in [
+        "--dangerously-skip-permissions",
+        "--dangerously-bypass-approvals-and-sandbox",
+    ] {
+        assert!(!has(flag), "{cli} must not get {flag}");
     }
     let updater = match cli {
         "claude" => Some(("DISABLE_AUTOUPDATER", "1")),
@@ -181,14 +186,8 @@ fn check_cli(
         "claude" => {
             let settings = run_settings(args);
             assert_eq!(option(args, "--allowedTools"), Some("mcp__facade"));
-            assert_eq!(
-                settings.get("sandbox"),
-                yolo.then_some(&json!({ "enabled": false }))
-            );
-            assert_eq!(
-                settings.get("skipDangerousModePermissionPrompt"),
-                startup.then_some(&json!(true))
-            );
+            assert_eq!(settings.get("sandbox"), None);
+            assert_eq!(settings.get("skipDangerousModePermissionPrompt"), None);
         }
         "codex" => {
             assert_eq!(
@@ -220,11 +219,8 @@ fn check_cli(
                 settings["permissions"]["allow"],
                 json!(["mcp(facade_facade/*)"])
             );
-            assert_eq!(option(args, "--mode"), yolo.then_some("accept-edits"));
-            assert_eq!(
-                settings.get("enableTerminalSandbox"),
-                yolo.then_some(&json!(false))
-            );
+            assert_eq!(option(args, "--mode"), None);
+            assert_eq!(settings.get("enableTerminalSandbox"), None);
             assert_eq!(
                 trusted(settings.get("trustedWorkspaces")),
                 startup.then_some(json!([folder]))
@@ -892,24 +888,30 @@ fn shell_resumes_use_their_own_policy_and_keep_the_creator() {
     assert_eq!(resumed["session"], SESSION);
     assert_eq!(option(&args, "--resume"), Some(SESSION));
     assert!(
-        args.iter()
+        !args
+            .iter()
             .any(|word| word == "--dangerously-skip-permissions")
     );
     assert_eq!(option(&args, "--allowedTools"), Some("mcp__facade"));
     let run = run_settings(&args);
-    assert_eq!(run["sandbox"], json!({ "enabled": false }));
+    assert!(run.get("sandbox").is_none());
     assert!(run.get("skipDangerousModePermissionPrompt").is_none());
     assert_eq!(env["DISABLE_AUTOUPDATER"], "0");
-    assert_eq!(first_settings["skipDangerousModePermissionPrompt"], true);
+    assert!(
+        first_settings
+            .get("skipDangerousModePermissionPrompt")
+            .is_none()
+    );
 
     home.run_facade_ok(&["stop", "worker"]);
     assert!(foreground.wait_exit(LOADED_TIMEOUT).is_some());
     home.run_facade_ok(&["resume", "-d", "worker"]);
     let (args, env) = capture.read();
     assert_eq!(record(&home, "worker")["creator"], first["creator"]);
-    assert_eq!(
-        run_settings(&args)["skipDangerousModePermissionPrompt"],
-        true
+    assert!(
+        run_settings(&args)
+            .get("skipDangerousModePermissionPrompt")
+            .is_none()
     );
     assert_eq!(env["DISABLE_AUTOUPDATER"], "1");
 }

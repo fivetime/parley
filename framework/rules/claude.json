@@ -82,8 +82,6 @@
 	"status": { "mechanism": "background_report", "background": " still running$" },
 	"status_glyph": { "working": ["◐", "◑"], "resting": "✳", "frame_ms": 960 },
 	"yolo": {
-		"work": { "args": ["--dangerously-skip-permissions"], "settings": { "sandbox": { "enabled": false } } },
-		"startup": { "settings": { "skipDangerousModePermissionPrompt": true } },
 		"question": {
 			"shown": "^ *Quick safety check: Is(?: this(?: a(?: project(?: you(?: created.*)?)?)?)?)?$",
 			"answer": "^ *(?:❯ +)?Yes, I trust this folder$",

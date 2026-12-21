@@ -78,7 +78,6 @@
 		"worked": "^ {2}Worked for (?:<1s|(?:\\d+[hms] ?)+) • \\d{1,2}:\\d{2}(?: [AP]M)?$"
 	},
 	"yolo": {
-		"work": { "args": ["--dangerously-bypass-approvals-and-sandbox"] },
 		"startup": {
 			"args": [
 				"-c", "projects={ ${folder_toml} = { trust_level = \"trusted\" } }",
