@@ -45,6 +45,7 @@ const PREVIOUS_RUN_TIMEOUT: Duration = Duration::from_secs(30);
 const YOLO_OFF_FOR_CREATOR: &str = "YOLO is off for this run because the agent that started it \
     has YOLO off, overriding this machine's setting.";
 struct RunInstructions<'a> {
+    name: &'a str,
     address: String,
     folder: &'a str,
     machine: String,
@@ -71,6 +72,7 @@ impl RunInstructions<'_> {
             None => None,
         };
         ManagedRun {
+            name: self.name,
             folder: self.folder,
             machine: &self.machine,
             creator,
@@ -646,6 +648,7 @@ impl Daemon {
         let prepared = self
             .prepare_run(
                 request,
+                &name,
                 Some(origin.source()),
                 creator.as_ref(),
                 creator_name,
@@ -1422,6 +1425,7 @@ impl Daemon {
         let mut prepared = self
             .prepare_run(
                 request,
+                &info.name,
                 details.source,
                 creator.as_ref(),
                 creator_name.as_deref(),
@@ -1540,12 +1544,13 @@ impl Daemon {
     async fn prepare_run(
         &self,
         request: RunRequest<'_>,
+        name: &str,
         source: Option<CreationSource>,
         creator: Option<&AgentRef>,
         creator_name: Option<&str>,
     ) -> Result<crate::runs::PreparedRun, ErrorBody> {
         let projection = self.run_instructions(
-            request.id,
+            (request.id, name),
             request.cwd,
             request.policy.yolo.is_some(),
             source,
@@ -1567,7 +1572,7 @@ impl Daemon {
             .source;
         let (creator, creator_name) = self.recorded_creator(info);
         let projection = self.run_instructions(
-            &info.agent_id,
+            (&info.agent_id, &info.name),
             &info.cwd,
             info.yolo,
             source,
@@ -1598,7 +1603,7 @@ impl Daemon {
 
     fn run_instructions<'a>(
         &self,
-        id: &str,
+        (id, name): (&str, &'a str),
         folder: &'a str,
         yolo: bool,
         source: Option<CreationSource>,
@@ -1615,6 +1620,7 @@ impl Daemon {
             .map(|creator| self.agent_address(creator))
             .transpose()?;
         Ok(RunInstructions {
+            name,
             address,
             folder,
             machine,

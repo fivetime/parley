@@ -47,6 +47,7 @@ fn model_texts_fit_client_limits() {
         let short = instructions::for_managed(
             "a3@devbox",
             &instructions::ManagedRun {
+                name: "Bea",
                 folder: "/work",
                 machine: "devbox",
                 creator: Some(instructions::Creator::CommandLine),
@@ -70,6 +71,7 @@ fn model_texts_fit_client_limits() {
         let long = instructions::for_managed(
             &address,
             &instructions::ManagedRun {
+                name: &"Bea🧭".repeat(3000),
                 folder: &folder,
                 machine: &machine,
                 creator: Some(instructions::Creator::Agent {

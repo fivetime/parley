@@ -25,6 +25,8 @@ If tool search is available, load the Facade Framework tools you need in one sea
 
 /// The known facts of a managed run that its instructions give.
 pub struct ManagedRun<'a> {
+    /// The agent's name when the instructions are given; a later rename does not reach them.
+    pub name: &'a str,
     pub folder: &'a str,
     pub machine: &'a str,
     pub creator: Option<Creator<'a>>,
@@ -68,8 +70,10 @@ pub fn for_managed(address: &str, run: &ManagedRun<'_>) -> String {
         rule => format!("\n{rule}"),
     };
     format!(
-        "{MANAGED}{rule}\n{reach} Your address is {address}. You were started{creator} in {} on {}.",
-        run.folder, run.machine
+        "{MANAGED}{rule}\n{reach} Your name is {} and your address is {address}. Your person may rename you; your address stays the same. You were started{creator} in {} on {}.",
+        display_name(run.name),
+        run.folder,
+        run.machine
     )
 }
 
@@ -137,7 +141,7 @@ mod tests {
         assert!(text.ends_with("The working directory is /tmp/send_message."));
     }
 
-    /// The last line gives the agent's address, creator, folder and machine.
+    /// The last line gives the agent's name, address, creator, folder and machine.
     #[test]
     fn the_instructions_say_where_the_agent_works_and_who_started_it_where_that_is_known() {
         for (creator, expected) in [
@@ -168,6 +172,7 @@ mod tests {
             let text = for_managed(
                 "a3@devbox",
                 &ManagedRun {
+                    name: "Bea",
                     folder: "/work/app",
                     machine: "devbox",
                     creator,
@@ -179,7 +184,8 @@ mod tests {
                 text.lines().last().unwrap(),
                 format!(
                     "YOLO is on: you can reach agents on all reachable machines. \
-                     Your address is a3@devbox. {expected}"
+                     Your name is Bea and your address is a3@devbox. \
+                     Your person may rename you; your address stays the same. {expected}"
                 )
             );
         }
@@ -189,6 +195,7 @@ mod tests {
     #[test]
     fn the_instructions_say_what_the_run_s_yolo_reaches() {
         let mut run = ManagedRun {
+            name: "Bea",
             folder: "/work/app",
             machine: "devbox",
             creator: None,
@@ -219,6 +226,7 @@ mod tests {
     #[test]
     fn the_instructions_say_a_bell_is_a_facade_notice() {
         let run = ManagedRun {
+            name: "Bea",
             folder: "/work/app",
             machine: "devbox",
             creator: None,
@@ -238,6 +246,7 @@ mod tests {
     #[test]
     fn the_message_rule_comes_from_the_settings_and_can_be_left_out() {
         let mut run = ManagedRun {
+            name: "Bea",
             folder: "/work/app",
             machine: "devbox",
             creator: None,

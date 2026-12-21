@@ -624,7 +624,7 @@ impl Stand {
             facade_scenarios::serde_json::from_str(&std::fs::read_to_string(initialize).unwrap())
                 .unwrap();
         let instructions = reply["result"]["instructions"].as_str().unwrap_or_default();
-        assert!(instructions.contains("Your address is "), "{reply}");
+        assert!(instructions.contains("your address is "), "{reply}");
         let yolo_line = if yolo { "YOLO is on" } else { "YOLO is off" };
         assert!(instructions.contains(yolo_line), "{reply}");
         (provider.approves_only_facade)(
@@ -1485,7 +1485,9 @@ fn two_kiro_runs_in_one_folder_share_one_facade_agent() {
         let reply = std::fs::read_to_string(initialize).unwrap();
         let address = started_ref(&start);
         assert!(
-            reply.contains(&format!("Your address is {address}.")),
+            reply.contains(&format!(
+                "Your name is {name} and your address is {address}."
+            )),
             "{reply}"
         );
         let current = std::fs::read(&entry).unwrap();

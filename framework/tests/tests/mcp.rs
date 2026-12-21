@@ -1826,7 +1826,7 @@ fn an_antigravity_run_gets_the_plugin_and_readies_its_tools_before_its_first_tur
     let instructions = |messages: Vec<String>| {
         messages.iter().any(|message| {
             message.starts_with("PreInvocation ")
-                && message.contains(&format!("Your address is {address}."))
+                && message.contains(&format!("Your name is ada and your address is {address}."))
         })
     };
     assert!(
@@ -2303,8 +2303,8 @@ fn the_instructions_hook_says_where_the_run_s_agent_works() {
         assert_eq!(
             told.lines().last().unwrap(),
             format!(
-                "YOLO is on: you can reach agents on all reachable machines. Your address is \
-                 {address}. You were started from the command line in {} on {machine}.",
+                "YOLO is on: you can reach agents on all reachable machines. Your name is {cli} \
+                 and your address is {address}. Your person may rename you; your address stays the same. You were started from the command line in {} on {machine}.",
                 record["cwd"].as_str().unwrap(),
             ),
             "{cli}: {told}",
