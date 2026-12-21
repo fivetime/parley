@@ -52,6 +52,7 @@ struct RunInstructions<'a> {
     creator_address: Option<String>,
     creator_name: Option<&'a str>,
     yolo: bool,
+    message_rule: String,
 }
 
 impl RunInstructions<'_> {
@@ -74,6 +75,7 @@ impl RunInstructions<'_> {
             machine: &self.machine,
             creator,
             yolo: self.yolo,
+            message_rule: &self.message_rule,
         }
     }
 }
@@ -1620,6 +1622,11 @@ impl Daemon {
             creator_address,
             creator_name,
             yolo,
+            // Read at each launch, like YOLO; settings that cannot be read give the default.
+            message_rule: facade_base::settings::read()
+                .ok()
+                .and_then(|settings| settings.message_rule)
+                .unwrap_or_else(|| facade_base::instructions::DEFAULT_MESSAGE_RULE.to_owned()),
         })
     }
 

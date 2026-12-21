@@ -51,6 +51,7 @@ fn model_texts_fit_client_limits() {
                 machine: "devbox",
                 creator: Some(instructions::Creator::CommandLine),
                 yolo,
+                message_rule: instructions::DEFAULT_MESSAGE_RULE,
             },
         );
         let (fixed, _) = short.rsplit_once('\n').unwrap();
@@ -76,6 +77,7 @@ fn model_texts_fit_client_limits() {
                     name: Some(&"Nova🧭".repeat(3000)),
                 }),
                 yolo,
+                message_rule: instructions::DEFAULT_MESSAGE_RULE,
             },
         );
         assert!(long.encode_utf16().count() > 4096);

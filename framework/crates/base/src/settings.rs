@@ -36,6 +36,9 @@ pub struct Settings {
     /// The names an agent started without one is named from (SET-4, SEC-1, START-14, LIFE-9, LIFE-19),
     /// each trimmed: None where the file gives none, for the built-in names.
     pub names: Option<Vec<String>>,
+    /// What every managed agent is told about a 📨 from another agent: None where the file gives
+    /// none, for [`crate::instructions::DEFAULT_MESSAGE_RULE`]; an empty text tells them nothing.
+    pub message_rule: Option<String>,
     /// The members of `clis` in the file's order: each CLI entry's name, and its value as the file
     /// holds it (SET-6, SET-8, SET-17).
     pub clis: Vec<Member>,
@@ -76,6 +79,7 @@ impl fmt::Debug for Settings {
         f.debug_struct("Settings")
             .field("yolo", &self.yolo)
             .field("names", &self.names)
+            .field("message_rule", &self.message_rule)
             .field("clis", &self.clis)
             .finish()
     }
@@ -83,7 +87,10 @@ impl fmt::Debug for Settings {
 
 impl PartialEq for Settings {
     fn eq(&self, other: &Self) -> bool {
-        self.yolo == other.yolo && self.names == other.names && self.clis == other.clis
+        self.yolo == other.yolo
+            && self.names == other.names
+            && self.message_rule == other.message_rule
+            && self.clis == other.clis
     }
 }
 
@@ -92,6 +99,7 @@ impl Default for Settings {
         Settings {
             yolo: true,
             names: None,
+            message_rule: None,
             clis: Vec::new(),
             source: None,
         }
@@ -99,9 +107,10 @@ impl Default for Settings {
 }
 
 /// Each setting the file may hold, with what its value must be as a problem says it.
-const SETTINGS: [(&str, &str); 4] = [
+const SETTINGS: [(&str, &str); 5] = [
     ("yolo", "yolo must be true or false"),
     ("names", NAMES_ARE_STRINGS),
+    ("message_rule", MESSAGE_RULE_IS_TEXT),
     ("clis", CLIS_ARE_OBJECTS),
     ("$schema", "$schema must be a string"),
 ];
@@ -111,6 +120,12 @@ const SETTINGS: [(&str, &str); 4] = [
 const FIXED_CHOICES: [&str; 1] = ["yolo"];
 
 const NAMES_ARE_STRINGS: &str = "names must be an array of strings";
+
+/// The longest `message_rule`, in UTF-8 bytes, so that an agent's instructions keep their facts
+/// within the clients' limits.
+pub const MESSAGE_RULE_MAX_BYTES: usize = 1000;
+
+const MESSAGE_RULE_IS_TEXT: &str = "message_rule must be a string of at most 1000 bytes";
 
 const CLIS_ARE_OBJECTS: &str = "clis must be an object mapping CLI names to configurations";
 
@@ -235,6 +250,9 @@ pub fn parse(text: &str, shown: &str) -> Result<Settings, Vec<String>> {
             ("names", Json::Array(names)) => {
                 settings.names = Some(read_names(names, &place, &mut problems));
             }
+            ("message_rule", Json::String(rule)) if rule.len() <= MESSAGE_RULE_MAX_BYTES => {
+                settings.message_rule = Some(rule.trim_matches(is_space).to_owned());
+            }
             ("clis", Json::Object(clis)) => settings.clis = clis,
             ("$schema", Json::String(_)) => {}
             (key, other) => problems.push(match SETTINGS.iter().find(|(name, _)| *name == key) {
@@ -247,7 +265,7 @@ pub fn parse(text: &str, shown: &str) -> Result<Settings, Vec<String>> {
                     format!("{}: {must}; received {received}", place(at))
                 }
                 None => format!(
-                    "{}: {} is not a Facade Framework setting. Valid keys: yolo, names, clis and $schema",
+                    "{}: {} is not a Facade Framework setting. Valid keys: yolo, names, message_rule, clis and $schema",
                     place(at),
                     quoted(key)
                 ),
@@ -706,6 +724,28 @@ mod tests {
         }
     }
 
+    /// `message_rule` gives its text trimmed, "" for none, and refuses anything but a string of at
+    /// most 1000 bytes.
+    #[test]
+    fn the_message_rule_reads_as_text() {
+        let rule = |text: &str| read(text).map(|settings| settings.message_rule);
+        assert_eq!(rule("{}"), Ok(None));
+        assert_eq!(
+            rule(r#"{"message_rule": " Ask me first. "}"#),
+            Ok(Some("Ask me first.".into()))
+        );
+        assert_eq!(rule(r#"{"message_rule": ""}"#), Ok(Some(String::new())));
+        assert!(
+            read(r#"{"message_rule": 3}"#).unwrap_err()[0]
+                .contains("message_rule must be a string")
+        );
+        let long = format!(
+            r#"{{"message_rule": "{}"}}"#,
+            "x".repeat(MESSAGE_RULE_MAX_BYTES + 1)
+        );
+        assert!(read(&long).unwrap_err()[0].contains("at most 1000 bytes"));
+    }
+
     /// `yolo` reads as the file says, with comments and trailing commas; `names` gives its names
     /// trimmed, and `clis` its members in the file's order, each entry as it is, for its own
     /// reading; `$schema` is taken as it is.
@@ -804,7 +844,7 @@ mod tests {
         assert_eq!(
             said(r#"{"color": 1}"#),
             [format!(
-                r#"{FILE}:1:2: "color" is not a Facade Framework setting. Valid keys: yolo, names, clis and $schema"#
+                r#"{FILE}:1:2: "color" is not a Facade Framework setting. Valid keys: yolo, names, message_rule, clis and $schema"#
             )]
         );
         assert_eq!(
