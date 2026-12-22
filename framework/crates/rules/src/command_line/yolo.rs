@@ -38,6 +38,7 @@ pub struct TrustQuestion {
 pub struct YoloRule {
     /// The CLI requires an explicit approval mode even with YOLO off.
     pub(crate) off_args: Vec<String>,
+    /// Added with YOLO on. It must not skip the CLI's own approvals or sandbox.
     pub(crate) work: RunOptions,
     /// What trusts the folder the CLI starts in, only for a launch with `--trust`.
     pub(crate) startup: RunOptions,

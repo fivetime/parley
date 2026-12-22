@@ -58,7 +58,6 @@
 		"permission": ["^ *Do you trust the files in this folder\\?$", "^ *Do you want to proceed\\?$", "^ *(?:⠏ )?Waiting for user confirmation\\.\\.\\.$"]
 	},
 	"yolo": {
-		"work": { "args": ["--permission-mode", "bypass_permissions"] },
 		"startup": { "settings": { "permissions": { "trustDirectories": ["${folder}"] } } }
 	}
 }

@@ -132,18 +132,16 @@ fn check_cli(
 ) {
     let startup = trust;
     let has = |wanted: &str| args.iter().any(|arg| arg == wanted);
-    let work = match cli {
-        "muse" => &["--disable-approval", "--disable-sandbox"][..],
-        "opencode" => &["--auto"],
-        _ => &[],
-    };
-    for &flag in work {
-        assert_eq!(has(flag), yolo, "{cli} work flag {flag}");
-    }
-    // Claude Code, Codex and Antigravity keep their own approvals and sandbox in both YOLO modes.
+    // Every CLI keeps its own approvals and sandbox in both YOLO modes.
     for flag in [
         "--dangerously-skip-permissions",
         "--dangerously-bypass-approvals-and-sandbox",
+        "--disable-approval",
+        "--disable-sandbox",
+        "--auto",
+        "--always-approve",
+        "--trust-all-tools",
+        "--allow-all",
     ] {
         assert!(!has(flag), "{cli} must not get {flag}");
     }
@@ -276,10 +274,7 @@ fn check_cli(
             );
         }
         "devin" => {
-            assert_eq!(
-                option(args, "--permission-mode"),
-                yolo.then_some("dangerous")
-            );
+            assert_eq!(option(args, "--permission-mode"), None);
             assert_eq!(has("--respect-workspace-trust=false"), startup);
             let path = option(args, "--config").unwrap();
             let settings: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
@@ -289,25 +284,19 @@ fn check_cli(
             );
         }
         "grok" => {
-            assert_eq!(has("--always-approve"), yolo);
             let mode = (!yolo).then_some("default");
             assert_eq!(option(args, "--permission-mode"), mode);
-            let allow = (!yolo).then_some("MCPTool(facade__*)");
-            assert_eq!(option(args, "--allow"), allow);
+            assert_eq!(option(args, "--allow"), Some("MCPTool(facade__*)"));
             assert_eq!(has("--trust"), startup);
             // Grok Build's updater is turned off only for an unattended launch.
             assert_eq!(has("--no-auto-update"), unattended);
         }
         "kiro-cli" => {
-            assert_eq!(has("--trust-all-tools"), yolo);
             assert_eq!(has("--trust-workspace"), startup);
         }
         "qoder" => {
             let settings = run_settings(args);
-            assert_eq!(
-                option(args, "--permission-mode"),
-                yolo.then_some("bypass_permissions")
-            );
+            assert_eq!(option(args, "--permission-mode"), None);
             assert_eq!(
                 trusted(settings["permissions"].get("trustDirectories")),
                 startup.then_some(json!([folder]))
@@ -316,8 +305,8 @@ fn check_cli(
             assert_eq!(settings["general"]["preferredEditor"], "vim");
         }
         "omp" => {
-            let mode = if yolo { "yolo" } else { "always-ask" };
-            assert_eq!(option(args, "--approval-mode"), Some(mode));
+            let mode = (!yolo).then_some("always-ask");
+            assert_eq!(option(args, "--approval-mode"), mode);
             let path = option(args, "--config").unwrap();
             let settings: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
             assert_eq!(settings["mcp"]["shared"].as_bool(), Some(false));

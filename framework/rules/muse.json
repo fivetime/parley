@@ -56,7 +56,6 @@
 		"answers_ask": true
 	},
 	"yolo": {
-		"work": { "args": ["--disable-approval", "--disable-sandbox"] },
 		"startup": { "args": ["--trust-workspace"] }
 	},
 	"console": { "per_char_ms": 1, "records_above_bmp": true, "line_break": "shift_enter" }

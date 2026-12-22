@@ -238,54 +238,14 @@ fn a_resume_names_the_session_first_and_keeps_no_words_of_the_earlier_start() {
 /// A launch's folder that holds dots, as every `.worktrees` folder does, and quotes.
 const YOLO_FOLDER: &str = "/work/app.worktrees/it's \"quoted\"";
 
-/// Each CLI's work arguments and settings when the person launches with YOLO on.
-fn yolo_of(cli: &str) -> (Vec<String>, Option<Value>) {
-    // Claude Code, Codex and Antigravity keep their own approvals and sandbox with YOLO on.
-    match cli {
-        "muse" => (words(&["--disable-approval", "--disable-sandbox"]), None),
-        "opencode" => (words(&["--auto"]), None),
-        _ => (Vec::new(), None),
-    }
-}
-
-/// `on`, a launch with YOLO on, less what YOLO added at `at`: its arguments, which must be
-/// `added`, and the settings it added to `off`'s, which must be `settings`.
-fn without_yolo(
-    mut on: CommandLine,
-    at: usize,
-    off: &CommandLine,
-    (added, settings): (Vec<String>, Option<Value>),
-) -> CommandLine {
-    assert_eq!(
-        on.command.drain(at..at + added.len()).collect::<Vec<_>>(),
-        added,
-        "{:?}",
-        on.command
-    );
-    if let Some(settings) = settings {
-        let mut expected = self::settings(off);
-        crate::formats::merge_settings(&mut expected, &settings);
-        assert_eq!(self::settings(&on), expected);
-        let place = on
-            .command
-            .iter()
-            .position(|word| word == "--settings")
-            .unwrap();
-        on.command[place + 1] = off.command[place + 1].clone();
-        on.files = off.files.clone();
-    }
-    on.launch_notes.clone_from(&off.launch_notes);
-    on
-}
-
-/// A person start or resume with YOLO adds the rule's work arguments and settings.
+/// A person's start or resume is the same with YOLO on and off: YOLO adds nothing that skips a
+/// CLI's own approvals or sandbox.
 #[test]
-fn person_yolo_adds_each_cli_s_work_arguments_and_settings() {
+fn person_yolo_leaves_each_cli_s_approvals_and_sandbox_alone() {
     let folder = Path::new(YOLO_FOLDER);
     let session = "019a2b3c-4d5e-4f60-8172-839405a6b7c8";
     for cli in ["claude", "codex", "agy", "muse", "opencode", "pi"] {
         let rule = rule(cli);
-        let at = 1 + rule.launch.args.len();
         let off = start_managed_launch_command(
             rule,
             &[],
@@ -305,8 +265,7 @@ fn person_yolo_adds_each_cli_s_work_arguments_and_settings() {
                 ..PERSON
             },
         );
-        assert_eq!(without_yolo(on, at, &off, yolo_of(cli)), off, "{cli}");
-        let at = 1 + rule.resume_args(session).unwrap().len() + rule.launch.args.len();
+        assert_eq!(on, off, "{cli}");
         let off = resume_managed_launch_command(
             rule,
             session,
@@ -330,11 +289,7 @@ fn person_yolo_adds_each_cli_s_work_arguments_and_settings() {
             },
         )
         .unwrap();
-        assert_eq!(
-            without_yolo(on, at, &off, yolo_of(cli)),
-            off,
-            "{cli} resumed"
-        );
+        assert_eq!(on, off, "{cli} resumed");
     }
 }
 
@@ -1148,10 +1103,10 @@ fn a_grok_start_picks_its_session_id() {
     assert!(!unreported.command.iter().any(|arg| arg == "-s"));
 }
 
-/// With YOLO on, Grok Build approves every tool; only a launch with `--trust` trusts the folder for
+/// With YOLO on, Grok Build is told to allow only Facade's tools; only a launch with `--trust` trusts the folder for
 /// the person, who otherwise answers Grok Build's trust question.
 #[test]
-fn grok_yolo_approves_every_tool_and_trusts_only_with_trust() {
+fn grok_yolo_allows_only_facade_s_tools_and_trusts_only_with_trust() {
     let folder = Path::new(YOLO_FOLDER);
     for (unattended, trust) in [(false, false), (false, true), (true, false), (true, true)] {
         let launch = start_managed_launch_command(
@@ -1167,7 +1122,8 @@ fn grok_yolo_approves_every_tool_and_trusts_only_with_trust() {
                 ..PERSON
             },
         );
-        assert!(launch.command.iter().any(|arg| arg == "--always-approve"));
+        assert!(!launch.command.iter().any(|arg| arg == "--always-approve"));
+        assert_eq!(launch.command[1..3], ["--allow", "MCPTool(facade__*)"]);
         assert!(!launch.command.iter().any(|arg| arg == "--permission-mode"));
         assert_eq!(launch.command.iter().any(|arg| arg == "--trust"), trust);
         assert_eq!(
@@ -1311,4 +1267,46 @@ fn a_grok_start_records_the_session_its_words_name() {
     let fresh = start(&["fix it"]);
     assert_ne!(fresh.new_session.as_deref(), Some(id));
     assert!(fresh.command.iter().any(|word| word == "-s"));
+}
+
+/// No built-in rule adds an option that skips its CLI's own approvals or sandbox, whatever YOLO
+/// and `--trust` are. Such an option is the person's to give.
+#[test]
+fn no_launch_skips_a_cli_s_own_approvals_or_sandbox() {
+    let folder = Path::new(YOLO_FOLDER);
+    let skips = [
+        "--dangerously-skip-permissions",
+        "--dangerously-bypass-approvals-and-sandbox",
+        "--always-approve",
+        "--disable-approval",
+        "--disable-sandbox",
+        "--trust-all-tools",
+        "--allow-all",
+        "--auto",
+        "--yolo",
+        "yolo",
+        "dangerous",
+        "bypass_permissions",
+        "bypassPermissions",
+    ];
+    for rule in crate::rules().unwrap() {
+        for (yolo, trust) in [(false, false), (false, true), (true, false), (true, true)] {
+            let launch = start_managed_launch_command(
+                rule,
+                &[],
+                None,
+                None,
+                &BTreeMap::new(),
+                LaunchPolicy {
+                    unattended: true,
+                    yolo: yolo.then_some(folder),
+                    trust: trust.then_some(folder),
+                    ..PERSON
+                },
+            );
+            for word in &launch.command {
+                assert!(!skips.contains(&word.as_str()), "{}: {word}", rule.cli);
+            }
+        }
+    }
 }

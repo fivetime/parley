@@ -54,7 +54,6 @@
 		"permission": ["^ *(?:[*●•✱] )?Do you trust the authors of this directory\\?$"]
 	},
 	"yolo": {
-		"work": { "args": ["--permission-mode", "dangerous"] },
 		"startup": { "args": ["--respect-workspace-trust=false"] }
 	}
 }

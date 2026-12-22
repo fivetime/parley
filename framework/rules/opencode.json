@@ -29,6 +29,5 @@
 		"mechanism": "turn_error",
 		"error": "^ {5}Error: (.+)$",
 		"summary": "^ {5}\\S.*? · .+ · (?:\\d+ms|\\d+\\.\\ds|\\d+m \\d+s|\\d+h \\d+m|\\d+d \\d+h)$"
-	},
-	"yolo": { "work": { "args": ["--auto"] } }
+	}
 }

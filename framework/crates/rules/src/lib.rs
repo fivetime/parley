@@ -135,7 +135,7 @@ pub struct Rule {
     /// What the CLI's MCP client does that Facade Framework's MCP server answers to.
     #[serde(default)]
     pub mcp: McpRule,
-    /// The CLI's work options for YOLO and its startup options for agent starts with YOLO.
+    /// The CLI's options for YOLO, which skip no approval, and those that trust the folder with `--trust`.
     #[serde(default)]
     pub yolo: YoloRule,
     /// What typing into the CLI needs where it reads console input records, as Codex and Muse Code

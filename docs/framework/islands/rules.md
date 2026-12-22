@@ -149,7 +149,7 @@ Rust regular expressions.
 | `status_glyph` | the CLI's glyph for viewer titles once the CLI has reported its state. The `working` list holds one or more glyph frames, each shown for `frame_ms` milliseconds. The `resting` glyph is for Starting after a report, Idle, Just finished, Waiting for you and Error. Every glyph must be nonempty, and `frame_ms` must be positive |
 | `ready_tools` | what to type so the CLI starts Facade Framework's tools before its first turn |
 | `mcp` | the exact process chain to the CLI's native MCP host, the session key in MCP metadata or the relay environment, and whether a run gets its instructions from a hook or extension |
-| `yolo` | `work` controls for native permissions, `startup` controls for unattended launches with YOLO on, optional `off_args` for explicit consent mode, and the trust question to answer |
+| `yolo` | `work` options for YOLO on, which never skip approvals, `startup` controls for a launch with `--trust`, optional `off_args` for explicit consent mode, and the trust question to answer |
 | `console` | on Windows, for a CLI that reads console input records: `per_char_ms`, the wait before submission for each UTF-16 code unit, `records_above_bmp`, `line_break`, the key that puts a line break in the CLI's input (`shift_enter` or `alt_enter`), for a CLI whose Enter submits, and `burst_end_key`, a key that types nothing (`right`), pressed once after the text, for a CLI that holds fast typing as a paste burst and takes an Enter during it as a line break, and `narrow_selector`, for a CLI that draws an emoji with U+FE0F one column wide, one switch for the three things TERM-45 names: that width, clearing a character left after such an emoji, and keeping a flag's two letters in one cell |
 
 **A session the person's words choose.** A start may choose its session with the CLI's own words: an
@@ -220,7 +220,7 @@ read every rule file, so a release never carries one that fails its checks.
   to `LaunchChecks::check_program`, which applies CLI-specific refusal rules with Base's platform checks
   before launch files are written or the keeper starts the program (ARCH-6, START-21, START-30).
   These notes carry names and purposes so the Shell can display them without exposing credentials.
-  `LaunchPolicy` carries the authenticated launch origin and the folder when YOLO is on.
+  `LaunchPolicy` carries the authenticated launch origin and the folder when YOLO is on and when `--trust` was given.
 - The `entries` module reads `clis` in `facade.json`. `entries::select` checks the exact entry key.
   A `program`/`command` conflict names the entry's `program` field and asks to remove `command`,
   keeping `program`. Its existing source location precedes the field path when available.
@@ -303,16 +303,11 @@ adds, the model and effort, the session a resume names, and the `clis` entries o
 - **Keeps:**
   - A rule's `session.resume` names `${session_id}` exactly once and nothing else to fill in, so a
     resume puts the session ID in one place.
-  - YOLO enables `work` controls. `startup` controls require YOLO and an unattended launch.
+  - YOLO enables `work` options, which never skip a CLI's approvals or sandbox. `startup` controls require `--trust`.
     A rule can specify `off_args` to select its normal approval mode explicitly.
     Rule options interpolate `${folder}` and `${folder_toml}`. The TOML value uses the
     resolved working folder, lowercased on Windows as Codex keys a project there.
-  - Kiro's trust-all-tools question can be recognized by its consent text when the title has
-    scrolled out of view. The one-time acceptance must show as selected before confirmation.
-    A terminal too narrow for the title or the consent text wraps them, as Kiro 3.8.2 does 40
-    columns wide, so the first line of each counts cut after any of its words, from `running` in
-    the title and from `confirm` in the consent text on (START-13).
-  - Claude Code wraps its folder trust question the same way, as 2.1.339 does 40 columns wide, so
+  - Claude Code wraps its folder trust question to the terminal's width, as 2.1.339 does 40 columns wide, so
     the first line of "Quick safety check: Is this a project you created" counts cut after any of
     its words from `Is` on (START-13).
   - The rule's updater controls apply to unattended launches in either YOLO mode. They apply to MCP

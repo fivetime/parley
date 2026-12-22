@@ -59,7 +59,6 @@
 	"session": { "capture": "session_start", "resume": ["--session", "${session_id}"], "options": ["--session", "--resume", "-r", "--continue", "-c", "--restore", "--fork", "--from-claude", "--from-codex"], "prompt": {"words": "all"} },
 	"mcp": { "session_env_key": "PI_SESSION_ID" },
 	"yolo": {
-		"off_args": ["--approval-mode", "always-ask"],
-		"work": { "args": ["--approval-mode", "yolo"] }
+		"off_args": ["--approval-mode", "always-ask"]
 	}
 }

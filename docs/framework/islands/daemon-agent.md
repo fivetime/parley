@@ -525,9 +525,9 @@ The actor uses `new(rule)`, `restart()`, `update(state, has_report)`, `frame_int
 
 #### readiness
 
-`Readiness`: decides which keys ready the CLI's tools. The daemon permits an automatic trust answer on any
-unattended start or resume (MCP `start_agent`, `facade start -d`, `facade resume -d`) when the target home has
-YOLO on. On a foreground start or resume, the CLI's trust question stays for the person.
+`Readiness`: decides which keys ready the CLI's tools. The daemon permits an automatic trust answer only on a
+person's `facade start --trust` or `facade resume --trust`. On any other start or resume, MCP `start_agent`
+included, the CLI's trust question stays for the person.
 
 The tool startup has two parts, the same for every rule with `ReadyTools`.
 

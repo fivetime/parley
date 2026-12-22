@@ -83,10 +83,7 @@ const OMP: Provider = Provider {
     display_name: "Oh My Pi",
     native: Native::Omp,
     launch: &[],
-    yolo: [
-        &["--approval-mode", "yolo"],
-        &["--approval-mode", "always-ask"],
-    ],
+    yolo: [&[], &["--approval-mode", "always-ask"]],
     id: UUID,
     approves_only_facade: |given, _| {
         let overlay = given.file("--config");
@@ -122,7 +119,7 @@ const DEVIN: Provider = Provider {
     display_name: "Devin",
     native: Native::Devin,
     launch: &["--process-model", "in-process"],
-    yolo: [&["--permission-mode", "dangerous"], &[]],
+    yolo: [&[], &[]],
     id: UUID,
     approves_only_facade: |given, startup| {
         let config = given.file("--config");
@@ -194,7 +191,7 @@ const QODER: Provider = Provider {
     display_name: "Qoder",
     native: Native::Qoder,
     launch: &[],
-    yolo: [&["--permission-mode", "bypass_permissions"], &[]],
+    yolo: [&[], &[]],
     id: UUID,
     approves_only_facade: |given, startup| {
         let servers = given.file("--mcp-config");
@@ -259,18 +256,9 @@ const GROK: Provider = Provider {
     native: Native::Grok,
     // `--no-auto-update` goes only to unattended launches.
     launch: &[],
-    yolo: [
-        &["--always-approve"],
-        &[
-            "--permission-mode",
-            "default",
-            "--allow",
-            "MCPTool(facade__*)",
-        ],
-    ],
+    yolo: [&[], &["--permission-mode", "default"]],
     id: UUID,
-    // With YOLO off the run allows Facade Framework's own tools and no others; an unattended YOLO
-    // start trusts the folder.
+    // The run allows Facade Framework's own tools and no others.
     approves_only_facade: |given, startup| {
         let allowed: Vec<_> = given
             .args
@@ -278,9 +266,7 @@ const GROK: Provider = Provider {
             .filter(|pair| pair[0] == "--allow")
             .map(|pair| pair[1].as_str())
             .collect();
-        let yolo = words_found(given.args, &["--always-approve"]) == 1;
-        let expected: &[&str] = if yolo { &[] } else { &["MCPTool(facade__*)"] };
-        assert_eq!(allowed, expected, "{:?}", given.args);
+        assert_eq!(allowed, ["MCPTool(facade__*)"], "{:?}", given.args);
         assert_eq!(
             words_found(given.args, &["--trust"]) == 1,
             startup.trust_folder,
@@ -309,7 +295,7 @@ const KIRO: Provider = Provider {
     display_name: "Kiro",
     native: Native::Kiro,
     launch: &["chat", "--v3"],
-    yolo: [&["--trust-all-tools"], &[]],
+    yolo: [&[], &[]],
     id: |id| format!("sess_{id}"),
     approves_only_facade: |given, _| {
         let agent = kiro_agent(given.args, given.user, given.project)

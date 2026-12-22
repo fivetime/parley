@@ -68,7 +68,7 @@
 	},
 	"yolo": {
 		"off_args": ["--permission-mode", "default", "--allow", "MCPTool(facade__*)"],
-		"work": { "args": ["--always-approve"] },
+		"work": { "args": ["--allow", "MCPTool(facade__*)"] },
 		"startup": { "args": ["--trust"] }
 	}
 }

@@ -63,10 +63,12 @@
 	// - Resume and Pin: Facade Framework adds a hook, plugin or extension so that the CLI writes down which
 	//   conversation the agent is in. It records the conversation's ID, never its text, in the run's
 	//   folder. Resume and Pin then reopen exactly that conversation, not just the latest one.
-	// - YOLO: Facade Framework translates this single switch into each CLI's native approval and sandbox options.
+	// - Approvals: Facade Framework never skips a CLI's approvals or sandbox, whatever YOLO is. To skip
+	//   them, set that in the CLI's own configuration or give its own option after its name in the Shell.
 	// - Unattended launches: MCP start_agent and Shell start -d and resume -d use the CLI's per-run
-	//   update control where available. With YOLO on, Facade Framework also handles supported native startup
-	//   trust questions for those launches.
+	//   update control where available.
+	// - Folder trust: each CLI decides whether it trusts the folder. Only your --trust, on Shell start
+	//   or resume, has Facade Framework trust it for you.
 	// - Privacy: Facade Framework writes a run's files in its own folder in the Facade Framework data folder. On macOS and
 	//   Linux, only your account can read them.
 	// - Run configuration: most generated files are kept in the run's folder. Some integrations
@@ -122,11 +124,8 @@
 		// - To resume an existing agent, Facade Framework passes --resume <id>.
 		//
 		// Approvals and sandboxing:
-		// - When YOLO is on, Facade Framework passes --dangerously-skip-permissions, and its --settings turn
-		//   Claude Code's sandbox off. For an unattended launch, the --settings also skip the warning
-		//   about that mode, and Facade Framework answers the folder trust question.
-		// - When YOLO is off, Facade Framework adds no options, and Claude Code asks for approval and uses its
-		//   sandbox as you set it up.
+		// - Facade Framework adds no options: Claude Code asks for approval and uses its sandbox as you set it up.
+		// - With --trust, Facade Framework answers the folder trust question.
 		//
 		// Model and effort:
 		// - Facade Framework passes your chosen model with --model and your chosen effort with --effort.
@@ -160,11 +159,9 @@
 		// - For an unattended launch, Facade Framework passes -c check_for_update_on_startup=false.
 		//
 		// Approvals and sandboxing:
-		// - When YOLO is on, Facade Framework passes --dangerously-bypass-approvals-and-sandbox. For an unattended
-		//   launch, Facade Framework also passes -c projects=... to trust the workspace for this run only,
-		//   and acknowledges model migration notices in that run's options.
-		// - When YOLO is off, Facade Framework adds no options, and Codex keeps its own approval rules and
-		//   sandbox.
+		// - Facade Framework adds no options: Codex keeps its own approval rules and sandbox.
+		// - With --trust, Facade Framework passes -c projects=... to trust the workspace for this run only.
+		// - For an unattended launch, it acknowledges model migration notices in that run's options.
 		//
 		// Model and effort:
 		// - Facade Framework passes your chosen model with --model and your reasoning effort with
@@ -196,10 +193,8 @@
 		// - To resume an existing agent, Facade Framework passes --conversation <id>.
 		//
 		// Approvals and sandboxing:
-		// - When YOLO is on, Facade Framework passes --mode accept-edits --dangerously-skip-permissions, and its
-		//   --settings turn the terminal sandbox off. For an unattended launch, the --settings also
-		//   trust the workspace folder.
-		// - When YOLO is off, Facade Framework adds no options, and Antigravity asks for approval normally.
+		// - Facade Framework adds no options: Antigravity asks for approval normally.
+		// - With --trust, the run's --settings also trust the workspace folder.
 		//
 		// Model and effort:
 		// - Facade Framework passes your chosen model with --model and your chosen effort with --effort.
@@ -228,9 +223,8 @@
 		// - To resume an existing agent, Facade Framework passes resume <id>.
 		//
 		// Approvals and sandboxing:
-		// - When YOLO is on, Facade Framework passes --disable-approval --disable-sandbox. For an unattended
-		//   launch, Facade Framework also passes --trust-workspace.
-		// - When YOLO is off, Facade Framework adds no options, and Muse Code asks for approval normally.
+		// - Facade Framework adds no options: Muse Code asks for approval normally.
+		// - With --trust, Facade Framework passes --trust-workspace.
 		//
 		// Model and effort:
 		// - Facade Framework passes your chosen model with --model and your reasoning effort with
@@ -262,8 +256,7 @@
 		// - To resume an existing agent, Facade Framework passes --session <id>.
 		//
 		// Approvals and sandboxing:
-		// - When YOLO is on, Facade Framework passes --auto.
-		// - When YOLO is off, Facade Framework adds no options, and OpenCode asks for approval normally.
+		// - Facade Framework adds no options: OpenCode asks for approval normally.
 		//
 		// Model and effort:
 		// - Facade Framework passes neither model nor effort to OpenCode; setting either here is an error.
@@ -287,10 +280,9 @@
 		// - Facade Framework sets PI_SKIP_VERSION_CHECK=1 for unattended launches.
 		//
 		// Approvals and sandboxing:
-		// - Pi has no approvals and no sandbox, so YOLO adds no options for Pi's work. The YOLO
-		//   switch still decides which agents Pi's Facade Framework tools can reach. For an unattended launch
-		//   with YOLO on, Facade Framework passes --approve to trust the workspace for this run without writing
-		//   anything to disk.
+		// - Pi has no approvals and no sandbox.
+		// - With --trust, Facade Framework passes --approve to trust the workspace for this run without
+		//   writing anything to disk.
 		//
 		// Model and effort:
 		// - Facade Framework passes your chosen model with --model and your reasoning effort with --thinking.
@@ -317,9 +309,8 @@
 		// - To resume an existing agent, Facade Framework passes --resume <id>.
 		//
 		// Approvals and sandboxing:
-		// - When YOLO is on, Facade Framework passes --permission-mode dangerous. For an unattended launch,
-		//   Facade Framework also passes --respect-workspace-trust=false.
-		// - When YOLO is off, Facade Framework adds no options, and Devin asks for approval normally.
+		// - Facade Framework adds no options: Devin asks for approval normally.
+		// - With --trust, Facade Framework passes --respect-workspace-trust=false.
 		//
 		// Model and effort:
 		// - Facade Framework passes your chosen model with --model. Devin takes no effort; setting one here is
@@ -350,10 +341,9 @@
 		// - Facade Framework passes --no-auto-update for unattended launches.
 		//
 		// Approvals and sandboxing:
-		// - When YOLO is on, Facade Framework passes --always-approve. For an unattended launch,
-		//   Facade Framework also passes --trust.
-		// - When YOLO is off, Facade Framework passes --permission-mode default and allows its own tools with
-		//   --allow; Grok Build asks for approval of everything else normally.
+		// - Facade Framework allows its own tools with --allow. For everything else, Grok Build uses its own
+		//   permission mode when YOLO is on, and gets --permission-mode default when YOLO is off.
+		// - With --trust, Facade Framework passes --trust. Grok Build remembers it.
 		//
 		// Model and effort:
 		// - Facade Framework passes your chosen model with --model. Grok Build takes no effort; setting one here
@@ -380,9 +370,8 @@
 		// - To resume an existing agent, Facade Framework passes --resume-id <id>.
 		//
 		// Approvals and sandboxing:
-		// - When YOLO is on, Facade Framework passes --trust-all-tools. Kiro then asks you to accept that mode;
-		//   for an unattended launch, Facade Framework answers that question and passes --trust-workspace.
-		// - When YOLO is off, Facade Framework adds no options, and Kiro asks for approval normally.
+		// - Facade Framework adds no options: Kiro asks for approval normally.
+		// - With --trust, Facade Framework passes --trust-workspace.
 		//
 		// Model and effort:
 		// - Facade Framework passes your chosen model with --model and your chosen effort with --effort.
@@ -411,9 +400,8 @@
 		// - Facade Framework sets general.enableAutoUpdate=false in the run file for unattended launches.
 		//
 		// Approvals and sandboxing:
-		// - When YOLO is on, Facade Framework passes --permission-mode bypass_permissions. For an unattended
-		//   launch, the run settings also trust the workspace folder.
-		// - When YOLO is off, Facade Framework adds no options, and Qoder asks for approval normally.
+		// - Facade Framework adds no options: Qoder asks for approval normally.
+		// - With --trust, the run settings also trust the workspace folder.
 		//
 		// Model and effort:
 		// - Facade Framework passes your chosen model with --model and your reasoning effort with
@@ -440,7 +428,7 @@
 		// - To resume an existing agent, Facade Framework passes --session <id>.
 		//
 		// Approvals and sandboxing:
-		// - When YOLO is on, Facade Framework passes --approval-mode yolo.
+		// - When YOLO is on, Facade Framework adds no options, and Oh My Pi uses its own approval mode.
 		// - When YOLO is off, Facade Framework passes --approval-mode always-ask.
 		//
 		// Model and effort:
@@ -466,9 +454,8 @@
 		// - To resume an existing agent, Facade Framework passes --resume=<id> once the conversation is saved.
 		//
 		// Approvals and sandboxing:
-		// - When YOLO is on, Facade Framework passes --allow-all. For an unattended launch Facade Framework can also
-		//   confirm Copilot's one-time folder trust choice when it is selected.
-		// - When YOLO is off, Facade Framework adds no options, and Copilot asks for approval normally.
+		// - Facade Framework adds no options: Copilot asks for approval normally.
+		// - With --trust, Facade Framework confirms Copilot's folder trust choice when it is selected.
 		//
 		// Model and effort:
 		// - Facade Framework passes your chosen model with --model and your reasoning effort with

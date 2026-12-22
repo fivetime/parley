@@ -198,8 +198,7 @@ impl<'a> Notes<'a> {
             let permission_applied = match cli {
                 "agy" | "devin" | "omp" => settings_applied,
                 "kiro-cli" => command.project_entry.is_some(),
-                "claude" | "codex" | "copilot" | "opencode" | "qoder" => true,
-                "grok" => self.policy.yolo.is_none(),
+                "claude" | "codex" | "copilot" | "grok" | "opencode" | "qoder" => true,
                 _ => false,
             };
             if permission_applied {
