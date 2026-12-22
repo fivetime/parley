@@ -68,9 +68,9 @@ pub(crate) enum HookEvent {
     },
     /// Print the instructions of the run's agent, as its run's start wrote them in the run's
     /// folder, as the CLI's hook output, for a CLI that shows its model no MCP server's
-    /// instructions. Reads the hook's input from standard input and exits 0 whatever happens.
+    /// instructions, or only their first line. Reads the hook's input from standard input and exits 0 whatever happens.
     Instructions {
-        /// The CLI whose hook runs it: muse or agy.
+        /// The CLI whose hook runs it: muse, agy or codex.
         cli: String,
     },
     /// Approve, as the CLI's hook output, a call of one of Facade Framework's own tools that the CLI would

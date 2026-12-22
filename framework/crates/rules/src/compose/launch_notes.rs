@@ -146,6 +146,11 @@ impl<'a> Notes<'a> {
         if !command.captures {
             return;
         }
+        if cli == "codex" && has_tools {
+            self.push(
+                "Added a SessionStart hook to provide Facade Framework instructions to the model.",
+            );
+        }
         match cli {
             "agy" => self.push("Added a title command to track the CLI session."),
             "grok" if command.new_session.is_some() => self.push("Started a new Grok Build session with an ID assigned by Facade Framework to track the CLI session."),

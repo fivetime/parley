@@ -507,8 +507,8 @@ fn opencode_keeps_the_person_s_instructions_and_unwires_the_old_skill() {
 }
 
 #[test]
-fn codex_s_session_hook_only_reports_the_session() {
-    let hooks = |launch: &CommandLine| {
+fn codex_s_session_hooks_report_the_session_and_give_the_instructions_with_the_tools() {
+    let hooks = |launch: &CommandLine| -> Vec<Vec<String>> {
         let setting = launch
             .command
             .iter()
@@ -516,12 +516,21 @@ fn codex_s_session_hook_only_reports_the_session() {
             .cloned()
             .unwrap_or_default();
         let table: toml::Table = toml::from_str(&setting).unwrap();
-        let command = table["hooks"]["SessionStart"][0]["hooks"][0]["command"]
-            .as_str()
-            .unwrap();
-        encoded_powershell_words(command)
-            .or_else(|| shell_words(command))
-            .unwrap()
+        let groups = table["hooks"]["SessionStart"].as_array().unwrap();
+        assert_eq!(
+            table["hooks"]["state"].as_table().unwrap().len(),
+            groups.len(),
+            "each hook is trusted at its own place"
+        );
+        groups
+            .iter()
+            .map(|group| {
+                let command = group["hooks"][0]["command"].as_str().unwrap();
+                encoded_powershell_words(command)
+                    .or_else(|| shell_words(command))
+                    .unwrap()
+            })
+            .collect()
     };
     let codex = launch("codex", &["fix it"], &[]);
     let without_tools = start_managed_launch_command(
@@ -538,8 +547,21 @@ fn codex_s_session_hook_only_reports_the_session() {
         "session-start",
         "/home/.facade/framework/runs/a3/1f/session",
     ]);
-    assert_eq!(hooks(&codex), session_start);
-    assert_eq!(hooks(&without_tools), session_start);
+    let given = hooks(&codex);
+    assert_eq!(given.len(), 2, "{given:?}");
+    assert_eq!(given[0], session_start);
+    assert!(
+        given[1].ends_with(&words(&["/opt/facade", "hook", "instructions", "codex"])),
+        "{given:?}"
+    );
+    assert!(
+        codex
+            .files
+            .iter()
+            .any(|(name, text)| name == INSTRUCTIONS_FILE && !text.is_empty())
+    );
+    assert_eq!(hooks(&without_tools), [session_start]);
+    assert!(without_tools.files.is_empty());
 }
 
 /// What a launch added to its CLI's environment comes out again, and what the person set stays:
@@ -2176,7 +2198,7 @@ fn every_builtin_describes_the_launch_it_composes() {
     let cases = [
         ("agy", "--settings", "title command", "settings.json"),
         ("claude", "--mcp-config", "SessionStart", "mcp.json"),
-        ("codex", "--no-daemon", "SessionStart", ""),
+        ("codex", "--no-daemon", "SessionStart", INSTRUCTIONS_FILE),
         (
             "copilot",
             "--additional-mcp-config",

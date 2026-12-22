@@ -57,9 +57,9 @@ impl<'a> RunStart<'a> {
 }
 
 /// What `facade hook instructions <cli>` prints, for a CLI that shows its model no MCP server's
-/// instructions. Antigravity gets the instructions for each invocation alone, so that nothing piles
-/// up in its conversation, and an empty object without them. Muse Code gets the instructions as
-/// the run's own session starts. None where the hook prints nothing.
+/// instructions, or only their first line, as Codex does until the model loads the tools. Antigravity gets the instructions for each invocation alone, so that nothing piles
+/// up in its conversation, and an empty object without them. Codex gets them as
+/// a session starts, and Muse Code as the run's own session starts. None where the hook prints nothing.
 pub fn run_start_output(cli: &str, start: &RunStart<'_>) -> Option<String> {
     match cli {
         "agy" => Some(match start.instructions {
@@ -68,6 +68,9 @@ pub fn run_start_output(cli: &str, start: &RunStart<'_>) -> Option<String> {
             }
             None => "{}".to_string(),
         }),
+        "codex" => (start.input?["hook_event_name"] == "SessionStart")
+            .then(|| start.instructions.map(session_start_context))
+            .flatten(),
         "muse" => {
             let input = start.input?;
             let starts = input["hook_event_name"] == "SessionStart";

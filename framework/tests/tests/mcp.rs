@@ -2247,6 +2247,23 @@ fn the_instructions_hook_gives_the_run_s_own_session_its_agent_s_instructions() 
         "the instructions alone"
     );
     assert_eq!(run_hook(&home, "instructions", "agy", "{}", &[]), "{}");
+    let given: Value = serde_json::from_str(&run_hook(
+        &home,
+        "instructions",
+        "codex",
+        &starts("any"),
+        &run[..1],
+    ))
+    .unwrap();
+    assert_eq!(
+        given["hookSpecificOutput"],
+        json!({ "hookEventName": "SessionStart", "additionalContext": instructions })
+    );
+    assert_eq!(
+        run_hook(&home, "instructions", "codex", &starts("any"), &[]),
+        "",
+        "no run"
+    );
 }
 
 /// The instructions Muse Code's and Antigravity's runs take from their hook, which their start

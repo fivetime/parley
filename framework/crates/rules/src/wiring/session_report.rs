@@ -103,7 +103,12 @@ pub(crate) fn install_hook(
             &session.hook("claude", []),
             wiring.settings.as_ref(),
         ),
-        "codex" => codex_hooks(&rule.arguments, words, &session.hook("codex", []), SYSTEM),
+        "codex" => {
+            let report = session.hook("codex", []);
+            let given = wiring.hooks.iter().map(|(_, command)| command.as_str());
+            let commands: Vec<&str> = [report.as_str()].into_iter().chain(given).collect();
+            codex_hooks(&rule.arguments, words, &commands, SYSTEM)
+        }
         "opencode" => opencode_plugin(words, session, environment),
         "omp" => Some(super::omp::hook(words, session)),
         "qoder" => super::qoder::hook(rule, words, session, wiring),
@@ -194,12 +199,13 @@ fn claude_settings(
 
 /// Codex reads `-c hooks=...` and `-c hooks.<key>=...` overrides into one layer, and trusts a hook
 /// in it only where the layer's `state` holds the SHA-256 of the hook's definition at its group's
-/// place. The person's hook overrides are merged into one `hooks` table with Facade Framework's group added
-/// last to `SessionStart`, and its trust recorded, so every other hook keeps its own.
+/// place. The person's hook overrides are merged into one `hooks` table with a group for each of
+/// Facade Framework's session-start `commands` added last to `SessionStart`, and its trust recorded, so
+/// every other hook keeps its own.
 fn codex_hooks(
     grammar: &ArgsGrammar,
     words: &[String],
-    hook: &str,
+    commands: &[&str],
     system: System,
 ) -> Option<Hooked> {
     let mut hooks = toml::Table::new();
@@ -226,36 +232,38 @@ fn codex_hooks(
         Some(toml::Value::Table(state)) => state,
         _ => toml::Table::new(),
     };
-    // Codex hashes the definition as it reads it, in this form.
-    let definition = json!({
-        "event_name": "session_start",
-        "hooks": [{ "async": false, "command": hook, "timeout": 5, "type": "command" }],
-    });
-    let digest = Sha256::digest(definition.to_string().as_bytes());
-    let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
-    let mut trust = toml::Table::new();
-    trust.insert("enabled".into(), toml::Value::Boolean(true));
-    trust.insert(
-        "trusted_hash".into(),
-        toml::Value::String(format!("sha256:{hex}")),
-    );
     // Codex uses a synthetic path rooted at a literal C:\ on Windows, whatever the run's drive.
     let source = match system {
         System::Unix => "/<session-flags>/config.toml",
         System::Windows => r"C:\<session-flags>\config.toml",
     };
-    let place = format!("{source}:session_start:{}:0", groups.len());
-    state.insert(place, toml::Value::Table(trust));
-    let mut ours = toml::Table::new();
-    ours.insert("type".into(), "command".into());
-    ours.insert("command".into(), hook.into());
-    ours.insert("timeout".into(), toml::Value::Integer(5));
-    let mut group = toml::Table::new();
-    group.insert(
-        "hooks".into(),
-        toml::Value::Array(vec![toml::Value::Table(ours)]),
-    );
-    groups.push(group.into());
+    for &command in commands {
+        // Codex hashes the definition as it reads it, in this form.
+        let definition = json!({
+            "event_name": "session_start",
+            "hooks": [{ "async": false, "command": command, "timeout": 5, "type": "command" }],
+        });
+        let digest = Sha256::digest(definition.to_string().as_bytes());
+        let hex: String = digest.iter().map(|byte| format!("{byte:02x}")).collect();
+        let mut trust = toml::Table::new();
+        trust.insert("enabled".into(), toml::Value::Boolean(true));
+        trust.insert(
+            "trusted_hash".into(),
+            toml::Value::String(format!("sha256:{hex}")),
+        );
+        let place = format!("{source}:session_start:{}:0", groups.len());
+        state.insert(place, toml::Value::Table(trust));
+        let mut ours = toml::Table::new();
+        ours.insert("type".into(), "command".into());
+        ours.insert("command".into(), command.into());
+        ours.insert("timeout".into(), toml::Value::Integer(5));
+        let mut group = toml::Table::new();
+        group.insert(
+            "hooks".into(),
+            toml::Value::Array(vec![toml::Value::Table(ours)]),
+        );
+        groups.push(group.into());
+    }
     hooks.insert("SessionStart".into(), groups.into());
     hooks.insert("state".into(), state.into());
     let inline = inline_toml(&hooks.into())?;
@@ -487,7 +495,7 @@ mod tests {
             let hooked = codex_hooks(
                 &rule.arguments,
                 &[],
-                "facade hook session-start session",
+                &["facade hook session-start session"],
                 system,
             )
             .unwrap();

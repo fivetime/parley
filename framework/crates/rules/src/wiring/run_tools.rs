@@ -13,7 +13,7 @@ use super::servers::{
 };
 use super::{INSTRUCTIONS_FILE, OPENCODE_CONFIG, SKILL_FILE, Server, Wiring};
 use crate::RUN_CREDENTIAL_ARG;
-use crate::formats::parse_jsonc;
+use crate::formats::{HookArg, facade_hook, parse_jsonc};
 use facade_base::system::env_var;
 
 /// The variable that gives the test CLI the server, which it runs itself.
@@ -49,8 +49,9 @@ pub(super) fn claude_run(server: &Server, entry: &Entry) -> Wiring {
 }
 
 /// Codex: `-c` overrides with its tools approved in advance and a 10-second server startup grace
-/// period for the first model request.
-pub(super) fn codex_run(entry: &Entry) -> Result<Wiring, String> {
+/// period for the first model request. Codex shows its model only the first line of a server's
+/// instructions before the model loads the tools, so a session-start hook gives it all of them.
+pub(super) fn codex_run(server: &Server, entry: &Entry) -> Result<Wiring, String> {
     let keys = codex_entry(entry)?;
     let overrides = keys
         .into_iter()
@@ -60,6 +61,17 @@ pub(super) fn codex_run(entry: &Entry) -> Result<Wiring, String> {
         args: overrides
             .flat_map(|value| ["-c".to_string(), value])
             .collect(),
+        hooks: vec![(
+            "SessionStart".into(),
+            facade_hook(
+                "codex",
+                server.facade,
+                "instructions",
+                &[HookArg::Word("codex")],
+                server.hook_variables(),
+            ),
+        )],
+        files: vec![(INSTRUCTIONS_FILE.into(), server.instructions.into())],
         ..Wiring::default()
     })
 }

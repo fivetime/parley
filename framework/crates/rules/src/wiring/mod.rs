@@ -88,7 +88,7 @@ pub fn project_guest_reply(cli: &str, cwd: &Path, home: &Path) -> Option<String>
 /// The old skill path, still recognized in Antigravity plugins and inherited OpenCode settings.
 pub const SKILL_FILE: &str = "skills/facade/SKILL.md";
 /// Where a run's own folder holds its instructions, for a CLI that takes them from a hook: Muse
-/// Code's and Antigravity's.
+/// Code's, Antigravity's and Codex's.
 pub const INSTRUCTIONS_FILE: &str = "instructions.md";
 /// OpenCode's inline configuration, which a start may carry.
 const OPENCODE_CONFIG: &str = "OPENCODE_CONFIG_CONTENT";
@@ -237,7 +237,7 @@ pub(crate) fn wire_managed(
     let uses_credential = credential.is_some();
     let (mut wiring, uses_run_credential) = match cli {
         "claude" => (run_tools::claude_run(server, &entry), uses_credential),
-        "codex" => (run_tools::codex_run(&entry)?, uses_credential),
+        "codex" => (run_tools::codex_run(server, &entry)?, uses_credential),
         "opencode" => (
             run_tools::opencode_run(&entry, environment)?,
             uses_credential,
