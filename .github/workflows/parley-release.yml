@@ -1,19 +1,25 @@
 # Builds parley and publishes it as this repository's latest release, where `parley upgrade`,
 # install.sh and install.ps1 find it. To release version X.Y.Z, set it in framework/Cargo.toml and
 # Cargo.lock, then push the tag framework/X.Y.Z. Nothing is published unless every platform's
-# package installs and runs.
+# package installs and runs. To try an unpublished tag again with this branch's workflow, run it by
+# hand with that tag.
 name: Parley release
 
 on:
   push:
     tags:
       - 'framework/[0-9]*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: An existing framework/X.Y.Z tag that has no release yet
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: parley-release-${{ github.ref }}
+  group: parley-release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 defaults:
@@ -21,7 +27,7 @@ defaults:
     shell: bash
 
 env:
-  TAG: ${{ github.ref_name }}
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   build:
@@ -38,7 +44,7 @@ jobs:
             target: x86_64-pc-windows-msvc
             asset: facade-framework-win32-x64.zip
           - name: macOS arm64
-            os: macos-15
+            os: macos-26
             target: aarch64-apple-darwin
             asset: facade-framework-darwin-arm64.tar.gz
           - name: macOS x64
@@ -56,6 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
       - name: Check the tag against the version
         working-directory: framework
@@ -151,6 +158,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
