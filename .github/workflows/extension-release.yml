@@ -6,7 +6,6 @@ on:
   push:
     tags:
       - 'extension/[0-9]*'
-      - 'framework/[0-9]*'
   workflow_dispatch:
     inputs:
       tag:

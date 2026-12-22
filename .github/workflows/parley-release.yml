@@ -1,0 +1,91 @@
+# Builds parley and publishes it as this repository's latest release, where `parley upgrade` and
+# install.sh find it. To release version X.Y.Z, set it in framework/Cargo.toml, then push the tag
+# framework/X.Y.Z.
+name: Parley release
+
+on:
+  push:
+    tags:
+      - 'framework/[0-9]*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parley-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux-x64:
+    name: Linux x64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      TARGET: x86_64-unknown-linux-musl
+      ASSET: facade-framework-linux-x64.tar.gz
+      CC_x86_64_unknown_linux_musl: musl-gcc
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Check the tag against the version
+        working-directory: framework
+        run: |
+          set -euo pipefail
+          version=${TAG#framework/}
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$TAG is not framework/X.Y.Z"; exit 1; }
+          declared=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          [ "$declared" = "$version" ] || { echo "::error::Cargo.toml has version $declared, the tag $version"; exit 1; }
+          stamp="$(git log -1 --format=%ct).$(git rev-parse HEAD)"
+          { echo "VERSION=$version"; echo "FACADE_BUILD=$stamp"; echo "BUILD=$version+framework.$stamp"; } >> "$GITHUB_ENV"
+      - name: Install the musl toolchain
+        working-directory: framework
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+          rustup target add "$TARGET"
+      - name: Build static programs
+        working-directory: framework
+        run: cargo build --release --locked --target "$TARGET" -p facade -p facade-relay
+      - name: Package
+        run: |
+          set -euo pipefail
+          mkdir -p dist package
+          cp "framework/target/$TARGET/release/facade" "framework/target/$TARGET/release/facade-mcp" LICENSE.txt package/
+          echo "$BUILD" > package/VERSION
+          tar -C package --owner=0 --group=0 -czf "dist/$ASSET" facade facade-mcp VERSION LICENSE.txt
+          echo "$BUILD" > dist/facade-framework-version.txt
+          cp framework/install.sh dist/
+          cd dist
+          sha256sum "$ASSET" > SHA256SUMS
+          cat SHA256SUMS
+      - name: Install the package in a temporary home
+        run: |
+          set -euo pipefail
+          home=$RUNNER_TEMP/parley-home
+          sh dist/install.sh --package "$PWD/dist/$ASSET" --expected-build "$BUILD" --install-root "$home" --no-path --no-activate
+          [ "$(FACADE_HOME=$home "$home/framework/bin/parley" --version)" = "parley $BUILD" ]
+          [ "$(FACADE_HOME=$home "$home/framework/bin/facade" --version)" = "facade $BUILD" ]
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<EOF
+          Linux x64 (static, runs on any distribution).
+
+          Install:
+
+          \`\`\`sh
+          curl -fsSL https://github.com/$GH_REPO/releases/latest/download/install.sh | sh
+          \`\`\`
+
+          Already installed: \`parley upgrade\`
+
+          Build \`$BUILD\`. A fork of [Facade](https://github.com/y5ez3g/facadecode), MIT licensed.
+          EOF
+          gh release create "$TAG" dist/* --verify-tag --latest --title "parley $VERSION" --notes-file notes.md
