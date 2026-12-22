@@ -37,6 +37,14 @@ jobs:
             os: windows-2025
             target: x86_64-pc-windows-msvc
             asset: facade-framework-win32-x64.zip
+          - name: macOS arm64
+            os: macos-15
+            target: aarch64-apple-darwin
+            asset: facade-framework-darwin-arm64.tar.gz
+          - name: macOS x64
+            os: macos-15-intel
+            target: x86_64-apple-darwin
+            asset: facade-framework-darwin-x64.tar.gz
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
@@ -83,18 +91,28 @@ jobs:
             "$SYSTEMROOT/System32/tar.exe" -acf "dist/$ASSET" -C package facade.exe facade-mcp.exe conpty VERSION LICENSE.txt
           else
             cp "$built/facade" "$built/facade-mcp" package/
-            tar -C package --owner=0 --group=0 -czf "dist/$ASSET" facade facade-mcp VERSION LICENSE.txt
+            if [ "$RUNNER_OS" = macOS ]; then
+              # Apple silicon runs only signed programs; the linker's ad hoc signature is enough.
+              [ "$RUNNER_ARCH" != ARM64 ] || codesign --verify --strict package/facade package/facade-mcp
+              owner=(--uid 0 --gid 0) sum=(shasum -a 256)
+            else
+              owner=(--owner=0 --group=0) sum=(sha256sum)
+            fi
+            COPYFILE_DISABLE=1 tar -C package "${owner[@]}" -czf "dist/$ASSET" facade facade-mcp VERSION LICENSE.txt
           fi
-          hash=$(sha256sum "dist/$ASSET")
+          [ "$RUNNER_OS" != Windows ] || sum=(sha256sum)
+          hash=$("${sum[@]}" "dist/$ASSET")
           printf '%s  %s\n' "${hash:0:64}" "$ASSET" | tee dist/SHA256SUMS
-      - name: Install the package in a temporary home (Linux)
-        if: runner.os == 'Linux'
+      - name: Install the package in a temporary home and start it (Linux, macOS)
+        if: runner.os != 'Windows'
         run: |
           set -euo pipefail
           home=$RUNNER_TEMP/parley-home
           sh framework/install.sh --package "$PWD/dist/$ASSET" --expected-build "$BUILD" --install-root "$home" --no-path --no-activate
           [ "$(FACADE_HOME=$home "$home/framework/bin/parley" --version)" = "parley $BUILD" ]
           [ "$(FACADE_HOME=$home "$home/framework/bin/facade" --version)" = "facade $BUILD" ]
+          FACADE_HOME=$home "$home/framework/bin/parley" status
+          FACADE_HOME=$home "$home/framework/bin/parley" list
       - name: Install the package in a temporary home (Windows)
         if: runner.os == 'Windows'
         # Windows PowerShell 5.1, which every Windows has.
@@ -146,15 +164,17 @@ jobs:
           set -euo pipefail
           version=${TAG#framework/}
           build="$version+framework.$(git log -1 --format=%ct).$(git rev-parse HEAD)"
-          [ "$(tar -xzOf dist/facade-framework-linux-x64.tar.gz VERSION)" = "$build" ]
+          for target in linux-x64 darwin-x64 darwin-arm64; do
+            [ "$(tar -xzOf "dist/facade-framework-$target.tar.gz" VERSION)" = "$build" ]
+          done
           [ "$(unzip -p dist/facade-framework-win32-x64.zip VERSION)" = "$build" ]
           (cd dist && sha256sum facade-framework-* > SHA256SUMS && cat SHA256SUMS)
           echo "$build" > dist/facade-framework-version.txt
           cp framework/install.sh framework/install.ps1 framework/install.cmd dist/
           cat > notes.md <<EOF
-          Packages: Linux x64 (static, any distribution) and Windows x64 (not code-signed).
+          Packages: Linux x64 (static, any distribution), macOS on Intel and Apple silicon, and Windows x64. The macOS and Windows programs carry no developer signature.
 
-          Install on Linux:
+          Install on Linux or macOS:
 
           \`\`\`sh
           curl -fsSL https://github.com/$GH_REPO/releases/latest/download/install.sh | sh
