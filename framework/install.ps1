@@ -238,7 +238,7 @@ function Update-StandalonePath {
 function Write-PathSummary([hashtable] $Change) {
     if ($Change.Added) { Write-Host '  PATH: Added to your user PATH' } else { Write-Host '  PATH: Already in your user PATH' }
     Write-Host ''
-    Write-Host '  Next: Run facade --help'
+    Write-Host '  Next: Run parley --help'
     if (-not $Change.Reachable) { Write-Host '        Reopen other terminals to use the updated PATH.' }
 }
 
@@ -333,7 +333,7 @@ try {
     if ([IO.Directory]::Exists($work)) { [IO.Directory]::Delete($work, $true) }
 }
 $version = ($selected -split '\+', 2)[0]
-$location = Join-Path $bin 'facade.exe'
+$location = Join-Path $bin 'parley.exe'
 if (-not $forPerson) {
     # Keep the receipts readable by older facade upgrade callers.
     if ($upToDate) {
@@ -366,7 +366,7 @@ if (-not $forPerson) {
     if ($NoPath) {
         Write-Host '  PATH: Unchanged'
         Write-Host ''
-        Write-Host "  Next: Add $bin to your PATH, then run facade --help"
+        Write-Host "  Next: Add $bin to your PATH, then run parley --help"
     } else {
         Write-PathSummary $pathChange
     }

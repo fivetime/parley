@@ -15,6 +15,9 @@ use crate::platform::system::{env_var, home_folder_in};
 /// The file in the programs' folder that names the build the launchers are copies of, alone.
 const CURRENT_BUILD: &str = "current-build";
 
+/// The name a person types for `facade.exe`: a copy of it beside the launchers.
+const PARLEY: &str = "parley.exe";
+
 /// The extensions Windows tries where `PATHEXT` is not set.
 const DEFAULT_PATHEXT: &str = ".COM;.EXE;.BAT;.CMD";
 
@@ -539,6 +542,7 @@ impl Bin {
             let source = self.0.join(build).join(name);
             place_file(&source, &launcher)?;
         }
+        place_file(&self.0.join(build).join(PROGRAMS[0]), &self.0.join(PARLEY))?;
         if current.as_deref() != Some(build) {
             replace(&self.0.join(CURRENT_BUILD), |fresh| {
                 std::fs::write(fresh, build)
