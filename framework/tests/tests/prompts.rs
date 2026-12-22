@@ -272,7 +272,7 @@ fn start_child(boss: &mut McpTestClient, path: &str, prompt: &str) -> Value {
     started
 }
 
-/// Starts `facade send` in the background, from the command line.
+/// Starts `parley send` in the background, from the command line.
 fn send_in_background(home: &TestHome, args: &[&str]) -> Child {
     let mut command = home.command(&test_binaries().facade);
     command
@@ -281,7 +281,7 @@ fn send_in_background(home: &TestHome, args: &[&str]) -> Child {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    command.spawn().expect("could not run facade send")
+    command.spawn().expect("could not run parley send")
 }
 
 /// What the test CLIs submitted that starts with `start`: a message's 📨 or a result's 🔔.

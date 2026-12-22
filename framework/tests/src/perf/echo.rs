@@ -104,7 +104,7 @@ pub struct EchoProbe {
 }
 
 impl EchoProbe {
-    /// Opens `facade attach` and waits for the CLI to display its empty input.
+    /// Opens `parley attach` and waits for the CLI to display its empty input.
     pub fn spawn(command: &mut Command, cli: &str, cols: u16, rows: u16) -> io::Result<Self> {
         let rule = facade_rules::find(cli)
             .map_err(io::Error::other)?

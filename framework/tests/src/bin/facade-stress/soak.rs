@@ -6,7 +6,7 @@
 //!   repeated receipt, an Error, a turn longer than `--busy-timeout` is a fault, printed as it
 //!   happens; that agent's sender stops. One waiting for the person, or showing an external limit,
 //!   stops its sender without a fault.
-//! - Keys are echoed through `facade attach` to the probe the whole time.
+//! - Keys are echoed through `parley attach` to the probe the whole time.
 //! - Every second: daemon and keeper memory, threads and handles, the relays' memory, and the
 //!   operations so far (sends, turns, keys); the home's disk use (database, screens, logs, all)
 //!   every 10 s. Samples in the first `--warmup-seconds` (300) are marked as warm-up.
@@ -390,7 +390,7 @@ pub(super) fn soak(
             }
             (soaked, idled)
         });
-        // Keys to the probe through `facade attach`.
+        // Keys to the probe through `parley attach`.
         let echo = scope.spawn(|| {
             let mut failed = 0usize;
             let mut times = Vec::new();

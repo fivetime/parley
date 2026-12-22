@@ -31,13 +31,13 @@ reach Facade Framework. A command then connects to the daemon of its Facade home
 1. **SHELL-1** The public commands are `start`, `stop`, `list`, `resume`, `rename`, `attach`, `send`, `screen`,
    `type`, `status`, `machine` (`add`, `connect`, `list`, `remove`, `rename`) and `upgrade`. Each visible command
    appears in exactly one group of the root help.
-2. **SHELL-2** `facade` alone, `facade help`, `facade -h` and `facade --help` print the root page; `facade machine`
-   prints the machine page; `facade <COMMAND> --help`, `-h` and `facade help <COMMAND>` print that command's page.
+2. **SHELL-2** `facade` alone, `facade help`, `parley -h` and `parley --help` print the root page; `parley machine`
+   prints the machine page; `parley <COMMAND> --help`, `-h` and `facade help <COMMAND>` print that command's page.
    Help goes to standard output with exit code 0.
 3. **SHELL-3** A command that needs arguments, run without any (`start`, `attach`, `stop`, `screen`, `rename`,
    `send`, `type`, `machine add`, `machine connect`, `machine remove`, `machine rename`), prints its help on
    standard error and exits 2.
-4. **SHELL-4** `facade -V` and `facade --version` print `facade <build>` and exit 0. An unknown command, retired
+4. **SHELL-4** `parley -V` and `parley --version` print `facade <build>` and exit 0. An unknown command, retired
    commands included, or an unknown option is an error with a tip, exit code 2. None of these reach Facade
    Framework.
 5. **SHELL-5** Facade Framework's options come before the CLI name in `start` and before the SSH arguments in
@@ -49,7 +49,7 @@ reach Facade Framework. A command then connects to the daemon of its Facade home
 7. **SHELL-7** Results and completion receipts go to standard output. Guidance for an empty result, diagnostics,
    warnings, progress and errors go to standard error. A failed project configuration restore can give the local
    Shell a warning with the cause and the path to a recovery copy (STORE-16). A reader that closes early, as in
-   `facade list | head`, ends the command quietly with code 0. When a start or resume waits for capacity on its
+   `parley list | head`, ends the command quietly with code 0. When a start or resume waits for capacity on its
    destination (START-63), Shell prints
    `Waiting to start. This machine is already starting {limit} agents.` on standard error.
 8. **SHELL-8** An error prints what happened and, where there is one, the next step on its own line, with the
@@ -73,7 +73,7 @@ reach Facade Framework. A command then connects to the daemon of its Facade home
     A route that supplies only the final response keeps the command waiting for that response (DAPI-21).
 14. **SHELL-14** `resume` with no reference lists the resumable agents and saved sessions; `resume [-d] REFERENCE`
     resumes one. A reference is an ended agent's reference, number or name, or a session ID, alone or as
-    `<CLI>:<ID>`. Right after `facade stop`, the resume waits until the CLI has exited and then resumes the agent
+    `<CLI>:<ID>`. Right after `parley stop`, the resume waits until the CLI has exited and then resumes the agent
     (LIFE-24). When a holder of Facade Framework 0.0.4 answers that the run is still stopping, the Shell prints
     `{target} is stopping.` and the tip `Wait until the CLI exits, then try again.` and exits 1.
 15. **SHELL-15** `screen [-n|--lines N] AGENT` prints the last N lines (1–2,000, default 50) of the screen and
@@ -87,7 +87,7 @@ reach Facade Framework. A command then connects to the daemon of its Facade home
     (default 30). The daemon spends the time left from receipt of the send, including admission. A wait that
     expires exits 1. If the send call reaches the local deadline without a delivery or reply receipt, the
     diagnostic names the wait and explains that the message may never have been saved, may still be queued,
-    or may already have been delivered. It gives the `facade screen` command to look for the message in a
+    or may already have been delivered. It gives the `parley screen` command to look for the message in a
     managed agent's terminal. Confirm the outcome with the recipient before resending.
 18. **SHELL-18** `status` prints four parts: state, local home, Guest MCP launcher, and the CLIs each machine can
     start. `status AGENT` shows one agent's state, folder, session and launch details. If the running
@@ -109,26 +109,26 @@ reach Facade Framework. A command then connects to the daemon of its Facade home
 
 | Command | Usage | Notes |
 | --- | --- | --- |
-| `start` | `facade start [OPTIONS] <CLI> [CLI_ARGS]...` | `-n/--name`, `--machine`, `--workdir`, `--worktree`, `--trust`, `-d/--detach`; `--machine` installs or upgrades Facade Framework there when needed (DAPI-15, DAPI-44) |
-| `list` | `facade list [--local \| --machine <MACHINE>]` | Running managed agents and connected Guests, newest first |
-| `stop` | `facade stop <AGENT>...`, `--local`, `--machine <MACHINE>`, `--all` | Records, screens and inboxes are kept; agents it started keep running |
-| `resume` | `facade resume [--local \| --machine <MACHINE>]`; `facade resume [-d] [--trust] <REFERENCE>` | Lists, or resumes one; resuming onto another machine installs or upgrades Facade Framework there when needed |
-| `rename` | `facade rename <AGENT> <NAME>` | Running or ended agent, or connected Guest; the reference stays |
-| `attach` | `facade attach <AGENT>` | Running managed agent; Ctrl+] detaches |
-| `send` | `facade send [-w \| -r] [-t <SECONDS>] <RECIPIENT> <TEXT>` | `-w/--wait-delivery`, `-r/--wait-reply`, `-t/--timeout` |
-| `screen` | `facade screen [-n <N>] <AGENT>` | `-n/--lines` |
-| `type` | `facade type <AGENT> (<TEXT> \| -k <KEY>)...` | `-k/--key`; keys are listed in `facade type --help` |
-| `status` | `facade status [AGENT]` | Starts the local Facade Framework when it sleeps |
-| `machine add` | `facade machine add [--home <PATH>] [--bidirectional] <SSH_ARGS>...` | Saves the verified SSH arguments and installs or upgrades Facade Framework there. To update an address, add the same remote Facade home with the new SSH destination. |
-| `machine connect` | `facade machine connect [--home <PATH>] <SSH_ARGS>...` | Two-way connection while it runs; installs nothing |
-| `machine list` | `facade machine list` | No SSH |
-| `machine remove` | `facade machine remove [--bidirectional] <MACHINE>` | Logs in over the saved connection to take this machine's key back (NET-35) |
-| `machine rename` | `facade machine rename <MACHINE> <NAME>` | Lowercase letters, digits, hyphens |
-| `upgrade` | `facade upgrade [--version X.Y.Z]` | Hands off running services without stopping agents |
+| `start` | `parley start [OPTIONS] <CLI> [CLI_ARGS]...` | `-n/--name`, `--machine`, `--workdir`, `--worktree`, `--trust`, `-d/--detach`; `--machine` installs or upgrades Facade Framework there when needed (DAPI-15, DAPI-44) |
+| `list` | `parley list [--local \| --machine <MACHINE>]` | Running managed agents and connected Guests, newest first |
+| `stop` | `parley stop <AGENT>...`, `--local`, `--machine <MACHINE>`, `--all` | Records, screens and inboxes are kept; agents it started keep running |
+| `resume` | `parley resume [--local \| --machine <MACHINE>]`; `parley resume [-d] [--trust] <REFERENCE>` | Lists, or resumes one; resuming onto another machine installs or upgrades Facade Framework there when needed |
+| `rename` | `parley rename <AGENT> <NAME>` | Running or ended agent, or connected Guest; the reference stays |
+| `attach` | `parley attach <AGENT>` | Running managed agent; Ctrl+] detaches |
+| `send` | `parley send [-w \| -r] [-t <SECONDS>] <RECIPIENT> <TEXT>` | `-w/--wait-delivery`, `-r/--wait-reply`, `-t/--timeout` |
+| `screen` | `parley screen [-n <N>] <AGENT>` | `-n/--lines` |
+| `type` | `parley type <AGENT> (<TEXT> \| -k <KEY>)...` | `-k/--key`; keys are listed in `parley type --help` |
+| `status` | `parley status [AGENT]` | Starts the local Facade Framework when it sleeps |
+| `machine add` | `parley machine add [--home <PATH>] [--bidirectional] <SSH_ARGS>...` | Saves the verified SSH arguments and installs or upgrades Facade Framework there. To update an address, add the same remote Facade home with the new SSH destination. |
+| `machine connect` | `parley machine connect [--home <PATH>] <SSH_ARGS>...` | Two-way connection while it runs; installs nothing |
+| `machine list` | `parley machine list` | No SSH |
+| `machine remove` | `parley machine remove [--bidirectional] <MACHINE>` | Logs in over the saved connection to take this machine's key back (NET-35) |
+| `machine rename` | `parley machine rename <MACHINE> <NAME>` | Lowercase letters, digits, hyphens |
+| `upgrade` | `parley upgrade [--version X.Y.Z]` | Hands off running services without stopping agents |
 
 `AGENT` accepts a reference such as `a3@devbox`, a number such as `a3` (or the legacy `#a3`) or a name; a name or
 number alone searches the awake reachable machines (DAPI-10, DAPI-11). `MACHINE` accepts a name or an ID from
-`facade machine list`.
+`parley machine list`.
 
 ### Command details
 
@@ -150,7 +150,7 @@ An ended agent reads `Ended (stopped)`, `Ended (code N)`, `Ended (signal <SIGNAL
 #### resume
 
 The list wakes each machine it can reach and names those it could not. It has `Ended` rows for managed agents whose
-run ended, however it ended, and `Saved` rows for sessions in the CLIs' own history in the current folder. Copy the `Reference` column to `facade resume <REFERENCE>` in the same folder. A
+run ended, however it ended, and `Saved` rows for sessions in the CLIs' own history in the current folder. Copy the `Reference` column to `parley resume <REFERENCE>` in the same folder. A
 `Saved` row's reference is the first eight characters of the session ID when they match no other session the
 command searches there, and the full ID otherwise. Resume waits up to 30 seconds for the previous run to let go.
 A resume whose CLI program is missing on that machine fails with, for example, `Could not resume Ada (a1@devbox).
@@ -174,7 +174,7 @@ instead.
 
 #### machine add
 
-If a saved machine's address changes, run `facade machine add` again with the new address. If you used `--home`
+If a saved machine's address changes, run `parley machine add` again with the new address. If you used `--home`
 the first time, use it again. Facade Framework confirms the machine ID before updating the saved connection
 (NET-6, NET-33). A saved SSH login failure names the machine and its saved SSH address, describes the failure,
 and gives repair guidance where it applies (NET-15).
@@ -183,8 +183,8 @@ and gives repair guidance where it applies (NET-15).
 
 The connection lasts while the command runs (Ctrl+C disconnects) and keeps the daemons at both ends running. It
 uses the build the other machine has; a newer one is refused. Where that home has no Facade Framework, it fails
-with `Facade Framework is not installed on staging. 'facade machine connect' can only start an existing
-installation.` and the tip `Please install it with 'facade machine add --home /srv/facade staging'.` (DAPI-37)
+with `Facade Framework is not installed on staging. 'parley machine connect' can only start an existing
+installation.` and the tip `Please install it with 'parley machine add --home /srv/facade staging'.` (DAPI-37)
 
 ### Exit codes
 
@@ -210,13 +210,13 @@ installation.` and the tip `Please install it with 'facade machine add --home /s
 
 ### Scenarios
 
-- You run `facade start -d -n Nova codex --model gpt-6.2-sol`. The Shell sends `codex --model gpt-6.2-sol` with your
+- You run `parley start -d -n Nova codex --model gpt-6.2-sol`. The Shell sends `codex --model gpt-6.2-sol` with your
   folder and environment. You see `Nova` and its reference, and the code is 0.
-- You run `facade stop a1 missing`. a1 stops; `missing` is not found. You see a1's receipt on standard output, the
+- You run `parley stop a1 missing`. a1 stops; `missing` is not found. You see a1's receipt on standard output, the
   error on standard error, and the code is 1.
-- You run `facade send`. You see the send help on standard error, and the code is 2.
-- You run `facade list | head -1`. You see one line, and the code is 0.
-- You run `facade attach Nova`, and Nova's CLI exits with 3. You return to your shell page, see one receipt, and the
+- You run `parley send`. You see the send help on standard error, and the code is 2.
+- You run `parley list | head -1`. You see one line, and the code is 0.
+- You run `parley attach Nova`, and Nova's CLI exits with 3. You return to your shell page, see one receipt, and the
   code is 3.
 
 ### Why it works this way
@@ -284,5 +284,5 @@ installation.` and the tip `Please install it with 'facade machine add --home /s
 ### Inconsistencies and open questions
 
 - SHELL-20 has no test of the machine name rule. Option: a unit test beside the rename command.
-- `facade type --enter` works but is not on the help page. Effect: people only learn `-k Enter`. Options: keep it as
+- `parley type --enter` works but is not on the help page. Effect: people only learn `-k Enter`. Options: keep it as
   an undocumented older form, or list it.

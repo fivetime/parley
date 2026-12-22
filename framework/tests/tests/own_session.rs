@@ -1,5 +1,5 @@
 //! START-64: a start chooses its session with the CLI's own words. The CLI gets them unchanged, the
-//! agent saves its words without that choice, and `facade resume` names the session the agent
+//! agent saves its words without that choice, and `parley resume` names the session the agent
 //! recorded once, with the rule's resume arguments, for each built-in CLI. A record that holds the
 //! choice, as an earlier version saved it, resumes the same way. A start prompt goes to the CLI at
 //! the start and not at a resume.
@@ -318,7 +318,7 @@ fn grok_refuses_a_start_that_does_not_name_its_session() {
         stderr(&output),
         "Error: Grok Build does not report which session --continue opens, so Facade Framework \
          could not resume this agent.\n  Tip: Use '--resume <session ID>' to name the session, or \
-         run 'facade resume' to choose a saved session.\n"
+         run 'parley resume' to choose a saved session.\n"
     );
     assert!(!args.exists());
 }

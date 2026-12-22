@@ -109,7 +109,7 @@ fn report_session(home: &TestHome, agent: &str, name: &str) {
     );
 }
 
-/// `facade send <name> <text> -w`: whether it was delivered, and what it said.
+/// `parley send <name> <text> -w`: whether it was delivered, and what it said.
 fn send(home: &TestHome, name: &str, text: &str) -> (bool, String) {
     let sent = home.run_facade(&["send", name, text, "-w", "-t", &SEND_TIMEOUT.to_string()]);
     (

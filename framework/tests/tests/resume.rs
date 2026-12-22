@@ -1,5 +1,5 @@
 //! Sessions and resume: a CLI's session-start hook reports its session, the daemon records it, and
-//! `facade resume` starts an ended agent's CLI again in the same terminal, continuing that session.
+//! `parley resume` starts an ended agent's CLI again in the same terminal, continuing that session.
 
 use std::io::Write;
 use std::path::Path;
@@ -30,8 +30,8 @@ fn inspected_agent(home: &TestHome, agent: &str) -> Value {
     home.inspect_agent(agent)["agent"].clone()
 }
 
-/// SHELL-14, LIFE-4: while a stop the daemon accepted waits for the CLI to exit, `facade list`
-/// omits the agent, `facade status` and the resume list show it as stopped, and a resume by name
+/// SHELL-14, LIFE-4: while a stop the daemon accepted waits for the CLI to exit, `parley list`
+/// omits the agent, `parley status` and the resume list show it as stopped, and a resume by name
 /// waits for the stop and then resumes the agent in its session.
 #[test]
 #[cfg_attr(not(debug_assertions), ignore = "uses the debug keeper gate")]
@@ -45,7 +45,7 @@ fn shell_14_a_resume_right_after_a_stop_waits_for_it_and_resumes() {
     assert_eq!(
         stderr(&running),
         format!(
-            "Error: painter ({address}) is already running.\n  Tip: Run 'facade attach {address}' to open its terminal.\n",
+            "Error: painter ({address}) is already running.\n  Tip: Run 'parley attach {address}' to open its terminal.\n",
             address = worker.address
         )
     );
@@ -91,7 +91,7 @@ fn shell_14_a_resume_right_after_a_stop_waits_for_it_and_resumes() {
 }
 
 /// SHELL-14, LIFE-4: a hundred agents stopped at once resume right away by name. Once the stop
-/// returns, `facade list` omits them and `facade status` shows them as stopped. Each agent is Idle
+/// returns, `parley list` omits them and `parley status` shows them as stopped. Each agent is Idle
 /// before the stop and comes back to Idle after its resume.
 #[test]
 fn a_hundred_agents_stopped_at_once_resume_right_away_by_name() {
@@ -289,7 +289,7 @@ fn muse_code_s_session_start_hook_reports_the_session_through_cmd_s_standard_quo
 
 /// Muse Code runs its hooks without the run's variables, so a run in a Facade home other than the
 /// default one, as every test's is, finds its home only through its hooks' commands. The run
-/// records its session, and once it ends, `facade resume` lists it and resumes that session.
+/// records its session, and once it ends, `parley resume` lists it and resumes that session.
 #[cfg(windows)]
 #[test]
 fn a_muse_code_run_outside_the_default_facade_home_records_its_session_and_resumes() {
@@ -345,7 +345,7 @@ fn antigravity_s_title_command_reports_the_session_through_cmd_s_standard_quotin
     reports_session_through_cmd_quoted("agy");
 }
 
-/// Runs `facade resume -d <agent>` without a terminal, with the test programs on `PATH` so the fake
+/// Runs `parley resume -d <agent>` without a terminal, with the test programs on `PATH` so the fake
 /// CLI's rule finds its program.
 fn resume(home: &TestHome, agent: &str) -> Output {
     home.command(&test_binaries().facade)
@@ -356,7 +356,7 @@ fn resume(home: &TestHome, agent: &str) -> Output {
         .unwrap()
 }
 
-/// Starts `facade resume <agent>` as `resume` does, without waiting for it.
+/// Starts `parley resume <agent>` as `resume` does, without waiting for it.
 fn start_resume(home: &TestHome, agent: &str) -> Child {
     let mut command = home.command(&test_binaries().facade);
     command
@@ -434,7 +434,7 @@ fn a_session_the_cli_reports_is_recorded_and_follows_the_cli() {
 }
 
 /// A session the CLI names the file of counts once the CLI saved it there, as after its first
-/// message: a session it never saved cannot be resumed, and `facade resume` says so before anything
+/// message: a session it never saved cannot be resumed, and `parley resume` says so before anything
 /// starts, the same for every CLI.
 #[test]
 fn a_session_counts_once_its_cli_saved_it() {
@@ -792,7 +792,7 @@ fn a_resumed_agent_keeps_its_id_name_and_session_and_starts_with_an_empty_screen
 }
 
 /// An ended agent of a CLI rule this build no longer has, as Cursor's `agent`, removed in 0.0.2, is
-/// not offered by `facade resume`; resuming it by name still says why it cannot (LIFE-23).
+/// not offered by `parley resume`; resuming it by name still says why it cannot (LIFE-23).
 #[test]
 fn resume_does_not_list_an_agent_whose_cli_rule_this_build_lacks() {
     let home = TestHome::new("resume-gone-rule");
@@ -1111,7 +1111,7 @@ fn resume_refuses_a_running_agent_one_without_a_rule_and_one_without_a_session()
     assert_eq!(
         refused(&home, "running"),
         format!(
-            "Error: running ({0}) is already running.\n  Tip: Run 'facade attach {0}' to open its terminal.\n",
+            "Error: running ({0}) is already running.\n  Tip: Run 'parley attach {0}' to open its terminal.\n",
             running.address
         )
     );
@@ -1283,7 +1283,7 @@ fn recovery_commits_a_resume_the_interrupted_daemon_could_not_save() {
         (
             String::new(),
             format!(
-                "Error: held ({0}) is already running.\n  Tip: Run 'facade attach {0}' to open its terminal.\n",
+                "Error: held ({0}) is already running.\n  Tip: Run 'parley attach {0}' to open its terminal.\n",
                 held.address
             ),
             Some(1),
@@ -1719,7 +1719,7 @@ fn resuming_a_saved_session_after_removal_creates_a_new_agent() {
         assert_eq!(listed.status.code(), Some(0), "{}", stderr(&listed));
         assert_eq!(
             stderr(&listed),
-            "  Tip: Run 'facade resume <REFERENCE>' to resume an agent or saved session.\n"
+            "  Tip: Run 'parley resume <REFERENCE>' to resume an agent or saved session.\n"
         );
         let table = Table::parse(&stdout(&listed));
         assert_eq!(table.column("Type"), ["Session"]);
@@ -2223,7 +2223,7 @@ fn claude_and_pi_show_current_native_names_through_resume() {
 
 /// A `Saved` row's `Reference` selects its session alone among every saved session of the folder,
 /// the ones managed agents use included: a prefix one of them shares gives the full ID, and an
-/// unshared one stays eight characters. Either value, copied into `facade resume -d`, resumes
+/// unshared one stays eight characters. Either value, copied into `parley resume -d`, resumes
 /// that session, and no managed session is listed twice.
 #[test]
 fn a_saved_row_s_reference_resumes_its_session_where_managed_sessions_share_its_prefix() {
@@ -2257,13 +2257,13 @@ fn a_saved_row_s_reference_resumes_its_session_where_managed_sessions_share_its_
             .unwrap();
         assert!(
             outcome.status.success(),
-            "facade resume -d {reference}: {}",
+            "parley resume -d {reference}: {}",
             stderr(&outcome)
         );
         let words = recorded_cli_args(&args);
         assert!(
             words.windows(2).any(|pair| pair == ["--resume", session]),
-            "facade resume -d {reference}: {words:?}"
+            "parley resume -d {reference}: {words:?}"
         );
     };
     resume_in_background(ENDED, ENDED, "ended.args");
@@ -2344,7 +2344,7 @@ fn an_ended_agent_s_session_id_resumes_that_agent() {
         let outcome = home.run_facade(&["resume", "-d", reference]);
         assert!(
             outcome.status.success(),
-            "facade resume -d {reference}: {}",
+            "parley resume -d {reference}: {}",
             stderr(&outcome)
         );
         stdout(&outcome)

@@ -52,7 +52,7 @@
 	// - env: environment variables for the CLI; one set to null is removed. Default: none.
 	// - model: default model for CLIs that take one. Not supported for custom entries or OpenCode.
 	// - effort: default effort for CLIs that take it. Not supported for custom entries, OpenCode, Devin, or Grok Build.
-	// - enabled: false hides the entry from New Agent and from the CLIs that facade status lists.
+	// - enabled: false hides the entry from New Agent and from the CLIs that parley status lists.
 	//   Default: true.
 	//
 	// Why Facade Framework adds command-line options and environment variables:

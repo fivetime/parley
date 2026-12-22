@@ -8,14 +8,14 @@ can attach at any time to watch or interact with them.
 Agents in other applications can join through MCP as guests to exchange
 messages with agents managed by Facade Framework.
 
-Usage: facade [OPTIONS] [COMMAND]
+Usage: parley [OPTIONS] [COMMAND]
 
 Examples
-  facade start codex
-  facade list
-  facade attach Nova
-  facade start --machine devbox -d codex
-  facade -d -n Nova --workdir /work/app --trust claude
+  parley start codex
+  parley list
+  parley attach Nova
+  parley start --machine devbox -d codex
+  parley -d -n Nova --workdir /work/app --trust claude
 
 Agents
   start     Start an agent
@@ -48,5 +48,5 @@ Start options (put them before the CLI name)
       --trust                Trust the working directory (default: the CLI
                              decides)
 
-Run 'facade <COMMAND> --help' for examples and options.
+Run 'parley <COMMAND> --help' for examples and options.
 Learn more at https://facadecode.com

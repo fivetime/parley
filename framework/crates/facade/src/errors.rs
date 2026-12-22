@@ -95,7 +95,7 @@ impl Problem {
             Problem::Ended { diagnostic, agent } => (
                 service_words(diagnostic),
                 Some(format!(
-                    "Run 'facade screen {agent}' to read its final terminal output or 'facade resume {agent}' to resume it."
+                    "Run 'parley screen {agent}' to read its final terminal output or 'parley resume {agent}' to resume it."
                 )),
             ),
             Problem::MissingCli { available } => {
@@ -107,9 +107,9 @@ impl Problem {
                 (
                     format!(
                         "No coding CLI was specified.\n{choices}\n\
-                     Usage: facade start [OPTIONS] <CLI> [CLI_ARGS]...\n\
-                     Example: facade start codex\n\
-                     Run 'facade start --help' for examples and options."
+                     Usage: parley start [OPTIONS] <CLI> [CLI_ARGS]...\n\
+                     Example: parley start codex\n\
+                     Run 'parley start --help' for examples and options."
                     ),
                     None,
                 )
@@ -125,15 +125,15 @@ impl Problem {
             ),
             Problem::NoMachine { given } => (
                 format!("No machine matches '{given}'."),
-                Some("Run 'facade machine list' to find a machine.".into()),
+                Some("Run 'parley machine list' to find a machine.".into()),
             ),
             Problem::MachineUnreachable { diagnostic } => (
                 service_words(diagnostic),
-                Some("Run 'facade machine list' to check the connection status.".into()),
+                Some("Run 'parley machine list' to check the connection status.".into()),
             ),
             Problem::MachineStoppedResponding { machine } => (
                 format!("Could not confirm the result because {machine} stopped responding."),
-                Some("Run 'facade machine list' to check the connection status.".into()),
+                Some("Run 'parley machine list' to check the connection status.".into()),
             ),
             Problem::NoFacade { destination } => (
                 format!("Could not find Facade Framework on {destination}."),
@@ -199,9 +199,9 @@ fn detail<T: DeserializeOwned>(error: &ErrorBody, key: &str) -> Option<T> {
     T::deserialize(error.data.details.as_ref()?.get(key)?).ok()
 }
 
-pub(crate) const CHECK_MACHINES: &str = "Run 'facade machine list' to check the connection status.";
-const FIND_AGENT: &str = "Run 'facade list' to find an agent.";
-const FIND_MACHINE: &str = "Run 'facade machine list' to find a machine.";
+pub(crate) const CHECK_MACHINES: &str = "Run 'parley machine list' to check the connection status.";
+const FIND_AGENT: &str = "Run 'parley list' to find an agent.";
+const FIND_MACHINE: &str = "Run 'parley machine list' to find a machine.";
 const STOP_GUEST: &str = "Stop the guest from the application running it.";
 
 pub(crate) fn quoted(text: &str) -> String {
@@ -283,7 +283,7 @@ fn connection_failed(machine: &str, detail: &str, unreached: Option<Unreached>) 
         Some(Unreached::NoSavedConnection) => {
             let machine = single_line(machine);
             Problem::Operation(format!(
-                "{}\n  Tip: On {machine}, run 'facade machine connect' to connect to this machine, or run 'facade machine add' here to save a connection to {machine}.",
+                "{}\n  Tip: On {machine}, run 'parley machine connect' to connect to this machine, or run 'parley machine add' here to save a connection to {machine}.",
                 single_line(detail)
             ))
         }
@@ -336,15 +336,15 @@ fn machine_failure(command: &str, selector: &str, error: &ErrorBody) -> Option<P
             };
             let cli = if command == "start" { " codex" } else { "" };
             let example = if matches!(command, "start" | "list" | "resume") {
-                format!("Example: facade {command} --machine {example}{cli}")
+                format!("Example: parley {command} --machine {example}{cli}")
             } else if command == "stop --machine" {
-                format!("Example: facade stop --machine {example}")
+                format!("Example: parley stop --machine {example}")
             } else {
                 "Use the machine ID in the agent address.".into()
             };
             Some(Problem::Operation(format!(
                 "More than one machine {selection} {}.\n{}\n  \
-                 Tip: Run 'facade machine list' and use the full machine ID.\n{example}",
+                 Tip: Run 'parley machine list' and use the full machine ID.\n{example}",
                 quoted(selector),
                 candidate_rows(&rows)
             )))
@@ -400,7 +400,7 @@ pub(crate) fn query_failed(
     error
 }
 
-/// Why `facade start --machine <MACHINE>` without a CLI could not list that machine's CLIs, and
+/// Why `parley start --machine <MACHINE>` without a CLI could not list that machine's CLIs, and
 /// how to go on: a start that names its CLI can install Facade Framework there.
 pub(crate) fn cli_list_failed(machine: &str, error: anyhow::Error) -> anyhow::Error {
     let Some(body) = service_error(&error) else {
@@ -410,7 +410,7 @@ pub(crate) fn cli_list_failed(machine: &str, error: anyhow::Error) -> anyhow::Er
         return problem.into();
     }
     Problem::Operation(format!(
-        "Could not list the CLIs on {}: {}\n  Tip: Specify a CLI to start, for example 'facade start --machine {} codex'.",
+        "Could not list the CLIs on {}: {}\n  Tip: Specify a CLI to start, for example 'parley start --machine {} codex'.",
         quoted(machine),
         single_line(&service_words(&body.message)),
         single_line(machine)
@@ -449,7 +449,7 @@ pub(crate) fn start_failed(
                     "Please add the custom CLI to facade.json{on} (default: ~/.facade/facade.json)."
                 )
             } else {
-                "Please add the custom CLI to facade.json. Run 'facade status' to find the file."
+                "Please add the custom CLI to facade.json. Run 'parley status' to find the file."
                     .into()
             };
             let choices = if choices.is_empty() {
@@ -587,7 +587,7 @@ impl AgentCommand {
             Self::Type => " -k Enter",
             _ => "",
         };
-        format!("Example: facade {} {address}{args}", self.name())
+        format!("Example: parley {} {address}{args}", self.name())
     }
 }
 
@@ -773,7 +773,7 @@ fn agent_refusal(
                 String::new()
             };
             format!(
-                "{target} has stopped.\n  Tip: Run 'facade screen {address}' to read its final terminal output.{resume}"
+                "{target} has stopped.\n  Tip: Run 'parley screen {address}' to read its final terminal output.{resume}"
             )
         }
         (AgentCommand::Stop, "ended") => {
@@ -796,12 +796,12 @@ fn agent_refusal(
         }
         (AgentCommand::Type, "unsupported") if agent.kind == AgentKind::Guest => {
             format!(
-                "{target} is a guest and has no terminal.\n  Tip: Use 'facade send {address} ...' to send it a message."
+                "{target} is a guest and has no terminal.\n  Tip: Use 'parley send {address} ...' to send it a message."
             )
         }
         (AgentCommand::Attach, "unsupported") if agent.kind == AgentKind::Guest => {
             format!(
-                "{target} is a guest and has no terminal.\n  Tip: Use 'facade send {address} ...' to send it a message."
+                "{target} is a guest and has no terminal.\n  Tip: Use 'parley send {address} ...' to send it a message."
             )
         }
         (AgentCommand::Resume, "unsupported") if agent.kind == AgentKind::Guest => {
@@ -813,7 +813,7 @@ fn agent_refusal(
                     || diagnostic.contains("is already open in")) =>
         {
             format!(
-                "This session is already open in {target}.\n  Tip: Run 'facade attach {address}' to open its terminal."
+                "This session is already open in {target}.\n  Tip: Run 'parley attach {address}' to open its terminal."
             )
         }
         (AgentCommand::Resume, "unavailable" | "refused")
@@ -821,7 +821,7 @@ fn agent_refusal(
                 || diagnostic.contains("is already running") =>
         {
             format!(
-                "{target} is already running.\n  Tip: Run 'facade attach {address}' to open its terminal."
+                "{target} is already running.\n  Tip: Run 'parley attach {address}' to open its terminal."
             )
         }
         (AgentCommand::Resume, "unavailable" | "unsupported")
@@ -863,7 +863,7 @@ pub(crate) fn stop_diagnostic(
             error.downcast_ref::<Problem>()
     {
         let follow_up = match *follow_up {
-            FIND_AGENT => Some("Run 'facade list' to check running agents and connected guests."),
+            FIND_AGENT => Some("Run 'parley list' to check running agents and connected guests."),
             FIND_MACHINE => Some(CHECK_MACHINES),
             STOP_GUEST => None,
             other => Some(other),
@@ -875,7 +875,7 @@ pub(crate) fn stop_diagnostic(
 
 fn stop_unconfirmed(agent: &AgentLabel) -> Problem {
     Problem::Operation(format!(
-        "Could not confirm that {} stopped.\n  Tip: Run 'facade status {}' to check its state.",
+        "Could not confirm that {} stopped.\n  Tip: Run 'parley status {}' to check its state.",
         label(agent),
         agent.address,
     ))
@@ -905,7 +905,7 @@ fn resume_tip(address: &str, resumable: bool) -> String {
 }
 
 fn resume_step(address: &str) -> String {
-    format!("Run 'facade resume {address}' to resume it.")
+    format!("Run 'parley resume {address}' to resume it.")
 }
 
 /// `machine_part` gives the address form of a machine ID, as the service writes it.
@@ -982,10 +982,10 @@ pub(crate) fn send_failed(
         } else {
             "delivery confirmation"
         };
-        let words = ["facade", "screen", "--", input].map(str::to_owned);
+        let words = ["parley", "screen", "--", input].map(str::to_owned);
         let check = match repair_command(&words) {
             Ok(command) => format!("For a managed agent, run '{command}' to check its terminal."),
-            Err(_) => "For a managed agent, run 'facade screen' with the same recipient to check its terminal.".into(),
+            Err(_) => "For a managed agent, run 'parley screen' with the same recipient to check its terminal.".into(),
         };
         return Problem::Operation(format!(
             "The send to {target} timed out while waiting for {awaited}.\n\
@@ -1014,7 +1014,7 @@ pub(crate) fn type_failed(input: &str, sequence: bool, error: anyhow::Error) -> 
                 let address = single_line(agent.as_ref().map_or(input, |agent| &agent.address));
                 return Problem::Operation(format!(
                     "Only part of the input reached {target}'s terminal.\n  \
-                     Tip: Run 'facade screen {address}' to check its terminal before typing it again."
+                     Tip: Run 'parley screen {address}' to check its terminal before typing it again."
                 ))
                 .into();
             }
@@ -1037,9 +1037,9 @@ pub(crate) fn delivery_receipt(
     if delivery.status == DeliveryStatus::Success {
         return Ok(format!("Delivered {id} to {target}."));
     }
-    let open = format!("Open its terminal with 'facade attach {address}'");
+    let open = format!("Open its terminal with 'parley attach {address}'");
     let check = format!(
-        "Check the recipient's terminal with 'facade attach {address}' or 'facade screen {address}'"
+        "Check the recipient's terminal with 'parley attach {address}' or 'parley screen {address}'"
     );
     let detail = match delivery.reason {
         Some(DeliveryFailure::Ended) => {
@@ -1099,7 +1099,7 @@ pub(crate) fn delivery_receipt(
         Some(DeliveryFailure::Timeout) => {
             format!(
                 "The delivery deadline passed before its terminal was ready.\n  \
-                 Tip: Check its terminal with 'facade attach {address}' or 'facade screen {address}', then try again."
+                 Tip: Check its terminal with 'parley attach {address}' or 'parley screen {address}', then try again."
             )
         }
         _ => sentence(&delivery.failure_words(&address)),
@@ -1174,7 +1174,8 @@ pub(crate) fn about_machine(machine: &str, error: anyhow::Error) -> anyhow::Erro
                 return error;
             };
             // NET-14, SEC-13. A saved login can name the repair command without replaying its options.
-            if repair == ["facade", "machine", "add"] {
+            if matches!(repair.as_slice(), [_, machine, add] if machine == "machine" && add == "add")
+            {
                 return Problem::Operation(body.message.clone()).into();
             }
             Problem::SshLogin {
@@ -1227,7 +1228,7 @@ pub(crate) fn repair_tip(words: &[String]) -> String {
         Ok(command) => format!("Run '{command}'."),
         Err(words) => {
             let mut tip =
-                "Run 'facade machine add' with these arguments, listed one per line:".to_string();
+                "Run 'parley machine add' with these arguments, listed one per line:".to_string();
             for word in words {
                 tip.push_str("\n        ");
                 tip.push_str(&word);
@@ -1394,7 +1395,7 @@ impl fmt::Display for ServeFailure {
                 f.write_str("The Facade Framework data folder path must be absolute.")
             }
             Self::NotMachineHello => f.write_str(
-                "'facade machine serve' requires a machine hello message as its first frame.",
+                "'parley machine serve' requires a machine hello message as its first frame.",
             ),
             Self::NoHelloAnswer => {
                 f.write_str("The daemon did not respond to the machine hello message.")
@@ -1420,7 +1421,7 @@ pub(crate) fn serve_copy_ended(to_daemon: bool, error: &io::Error) -> String {
         "daemon output to SSH"
     };
     format!(
-        "Error: 'facade machine serve' stopped forwarding {direction}: {:?} ({error})",
+        "Error: 'parley machine serve' stopped forwarding {direction}: {:?} ({error})",
         error.kind()
     )
 }
@@ -1446,7 +1447,7 @@ pub(crate) fn desktop_start_failed(why: &str) -> String {
         "Warning: Facade Framework started in this SSH session, not in the Windows desktop \
          session, because {}.\n  Tip: After Facade Framework's agents on this machine end, open a \
          terminal on the Windows desktop using the same account as this SSH session, then run \
-         'facade status'.",
+         'parley status'.",
         why.trim_end_matches('.')
     )
 }

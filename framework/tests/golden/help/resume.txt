@@ -8,16 +8,16 @@ terminal. Add '-d' to resume in the background.
 Press Ctrl+] to detach and leave the agent running in the background.
 
 Usage:
-  facade resume [--local | --machine <MACHINE>]
-  facade resume [-d|--detach] [--trust] <REFERENCE>
+  parley resume [--local | --machine <MACHINE>]
+  parley resume [-d|--detach] [--trust] <REFERENCE>
 
 Examples
-  facade resume
-  facade resume --local
-  facade resume --machine devbox
-  facade resume a5@laptop
-  facade resume 7f3e9a1c
-  facade resume -d a5@laptop
+  parley resume
+  parley resume --local
+  parley resume --machine devbox
+  parley resume a5@laptop
+  parley resume 7f3e9a1c
+  parley resume -d a5@laptop
 
 Arguments
   <REFERENCE>  Ended agent address, agent ID, unique name, or session ID

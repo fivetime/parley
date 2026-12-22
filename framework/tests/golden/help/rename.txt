@@ -6,11 +6,11 @@ the address stays the same.
 Running agents and connected guests take priority over ended agents
 with the same name.
 
-Usage: facade rename <AGENT> <NAME>
+Usage: parley rename <AGENT> <NAME>
 
 Examples
-  facade rename Nova review
-  facade rename a5@laptop "Shell review"
+  parley rename Nova review
+  parley rename a5@laptop "Shell review"
 
 Arguments
   <AGENT>  Agent or guest address, ID, or unique name

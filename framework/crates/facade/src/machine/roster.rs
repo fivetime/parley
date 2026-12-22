@@ -86,7 +86,7 @@ pub(super) fn list(daemon: &mut DaemonClient) -> anyhow::Result<()> {
     }
     if matches!(ordered.as_slice(), [machine] if machine.machine_id == local_id) {
         eprintln!(
-            "No other machines are connected.\n  Tip: Run 'facade machine add devbox' to connect a machine."
+            "No other machines are connected.\n  Tip: Run 'parley machine add devbox' to connect a machine."
         );
     }
     Ok(())
@@ -159,7 +159,7 @@ pub(super) fn remove(daemon: &mut DaemonClient, machine: String) -> anyhow::Resu
             );
             let lead = format!("When {name} is reachable, run");
             let add = machine_command_tip(&saved_login(saved), "add", &lead);
-            let remove = again(&["facade", "machine", "remove"]);
+            let remove = again(&["parley", "machine", "remove"]);
             match add.strip_suffix("'.") {
                 Some(add) => eprintln!("  Tip: {add}' and then '{remove}'."),
                 None => eprintln!("  Tip: {add}\nThen run '{remove}'."),
@@ -170,7 +170,7 @@ pub(super) fn remove(daemon: &mut DaemonClient, machine: String) -> anyhow::Resu
     if removed.transport.is_none() {
         println_or_end!(
             "  Tip: To revoke {name}'s access to this machine, run '{}'.",
-            again(&["facade", "machine", "remove", "--bidirectional"])
+            again(&["parley", "machine", "remove", "--bidirectional"])
         );
     }
     Ok(code)
@@ -206,7 +206,7 @@ pub(super) fn remove_both(daemon: &mut DaemonClient, machine: String) -> anyhow:
                         .map(|row| row.short_id)
                         .collect();
                     Err(anyhow::anyhow!(
-                        "More than one machine matches \"{}\".\n  Tip: Use a full machine ID from 'facade machine list': {}.",
+                        "More than one machine matches \"{}\".\n  Tip: Use a full machine ID from 'parley machine list': {}.",
                         display_name(&machine),
                         ids.join(", ")
                     ))
@@ -303,7 +303,7 @@ pub(super) fn remove_both(daemon: &mut DaemonClient, machine: String) -> anyhow:
             "  Tip: Please check the return connection and SSH authorization on {remote_name}."
         );
         eprintln!(
-            "On {remote_name}, run 'facade machine list' and find the saved return connection to {local_name} (machine ID {local_id}). If it is still listed, run 'facade machine remove <MACHINE>' with the ID shown in that row."
+            "On {remote_name}, run 'parley machine list' and find the saved return connection to {local_name} (machine ID {local_id}). If it is still listed, run 'parley machine remove <MACHINE>' with the ID shown in that row."
         );
     }
     if let Some(detail) = authorization_unconfirmed {
@@ -383,7 +383,7 @@ fn edit_error(
             anyhow::anyhow!("{name} has no saved SSH connection to remove.")
         }
         ("not_found", "No machine matches that address") => anyhow::anyhow!(
-            "No machine matches \"{name}\".\n  Tip: Run 'facade machine list' to find a machine."
+            "No machine matches \"{name}\".\n  Tip: Run 'parley machine list' to find a machine."
         ),
         ("ambiguous_reference", _) if !machines.is_empty() => {
             use std::fmt::Write as _;
@@ -404,18 +404,18 @@ fn edit_error(
                     example = Some(id);
                 }
             }
-            message.push_str("\n  Tip: Run 'facade machine list' and use the full machine ID.");
+            message.push_str("\n  Tip: Run 'parley machine list' and use the full machine ID.");
             if let Some(id) = example {
                 match new_name {
                     Some(name) => {
                         let _ = write!(
                             message,
-                            "\nExample: facade machine rename {id} {}",
+                            "\nExample: parley machine rename {id} {}",
                             display_name(name)
                         );
                     }
                     None => {
-                        let _ = write!(message, "\nExample: facade machine remove {id}");
+                        let _ = write!(message, "\nExample: parley machine remove {id}");
                     }
                 }
             }

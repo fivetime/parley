@@ -6,11 +6,11 @@ among them. The size updates when an attached terminal is resized.
 
 Press Ctrl+] to detach and leave the agent running in the background.
 
-Usage: facade attach <AGENT>
+Usage: parley attach <AGENT>
 
 Examples
-  facade attach Nova
-  facade attach a5@laptop
+  parley attach Nova
+  parley attach a5@laptop
 
 Arguments
   <AGENT>  Running agent address, ID, or unique name

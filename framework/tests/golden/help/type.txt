@@ -3,15 +3,15 @@ Type text or press keys in a running agent's terminal.
 Use '-k' to press a key. Text and keys are sent in the order you specify.
 Put text that contains spaces in quotes.
 
-Use 'facade send' to send a complete message without overwriting a draft.
-Use 'facade type' to edit a draft, navigate menus, or answer prompts.
+Use 'parley send' to send a complete message without overwriting a draft.
+Use 'parley type' to edit a draft, navigate menus, or answer prompts.
 
-Usage: facade type <AGENT> (<TEXT> | -k <KEY>)...
+Usage: parley type <AGENT> (<TEXT> | -k <KEY>)...
 
 Examples
-  facade type Nova "hello world"
-  facade type Nova -k Down -k Enter
-  facade type Nova "hello" -k Enter "again" -k Enter
+  parley type Nova "hello world"
+  parley type Nova -k Down -k Enter
+  parley type Nova "hello" -k Enter "again" -k Enter
 
 Arguments
   <AGENT>  Running agent address, ID, or unique name

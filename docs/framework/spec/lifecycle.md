@@ -5,7 +5,7 @@
 This document covers an agent's life in Facade Framework, from its start to the removal of its record, and the life
 of the two local services that hold the agents. It says how a number such as `a5`, a name, or an address such as
 `a5@laptop` or `Pixel@laptop` finds one agent, and which agent wins when several share a name. It covers
-`facade stop`, the scope stops, a CLI that exits by itself, the Ended state and its reasons, `facade rename`, how long
+`parley stop`, the scope stops, a CLI that exits by itself, the Ended state and its reasons, `parley rename`, how long
 records and files are kept, what can be resumed and what a resume restores, agents started by agents, `--workdir`
 and `--worktree`, and the keeper and the daemon: how they start, exit when idle, replace each other after a crash
 and hand over to a newer build. Machine routes, wakes and installs are in `network.md`; message and notice delivery
@@ -18,9 +18,9 @@ stateDiagram-v2
     direction LR
     [*] --> Running: start (its number aN is committed first)
     Running --> Ended: the CLI exits (normal or crashed)
-    Running --> Ended: facade stop (stopped)
+    Running --> Ended: parley stop (stopped)
     Running --> Ended: no service held its terminal (terminal closed)
-    Ended --> Running: facade resume (same aN, a new run)
+    Ended --> Running: parley resume (same aN, a new run)
     Ended --> [*]: 30 days after its exit (expired)
     Running --> [*]: Facade Extension remove (stops it first)
     Ended --> [*]: Facade Extension remove
@@ -41,9 +41,9 @@ stateDiagram-v2
    selector, the reference names that machine.
 4. **LIFE-4** A number or name without a machine is looked up on this machine and on every machine that is awake
    and reachable. Sleeping machines are not woken. Ended agents count. When nothing matches, the error names the
-   machines that were not searched and suggests `<input>@<machine>` or `facade resume`. A name also finds a run
-   whose stop has been accepted (LIFE-12), as its number does, and counts it as ended, so `facade status` and
-   `facade resume` find the agent right after `facade stop`.
+   machines that were not searched and suggests `<input>@<machine>` or `parley resume`. A name also finds a run
+   whose stop has been accepted (LIFE-12), as its number does, and counts it as ended, so `parley status` and
+   `parley resume` find the agent right after `parley stop`.
 5. **LIFE-5** `aN@machine` goes straight to that machine's `aN`, without a search.
 6. **LIFE-6** `Name@machine` looks for agents named `Name` on that machine, waking it if needed but never
    installing, and also for agents whose name is literally `Name@machine`. When no known machine matches the
@@ -59,10 +59,10 @@ stateDiagram-v2
 9. **LIFE-9** A start or rename without a name gets one from `names` in `facade.json`, or from the built-in list
    of 140 names. It prefers a name no running agent uses, ignoring case and surrounding spaces, and repeats one
    only when all are taken. A name a person gives is only trimmed and may repeat.
-10. **LIFE-10** `facade stop <AGENT>...` returns once each distinct target has an admission result, in first-seen
+10. **LIFE-10** `parley stop <AGENT>...` returns once each distinct target has an admission result, in first-seen
     order. It prints `Stopping {agent}.` for accepted stops and `Stopped {agent}.` for exits confirmed by the
     final response. It then reports the failures and exits 1 if any target failed (SHELL-13, DAPI-21).
-11. **LIFE-11** `facade stop --all`, `--local` and `--machine M` stop every running managed agent of the scope,
+11. **LIFE-11** `parley stop --all`, `--local` and `--machine M` stop every running managed agent of the scope,
     newest first, on machines that are awake. A sleeping machine is not woken: it runs no agent. They skip
     connected Guests with a note. The command returns with the scope's complete admission result. Only a person
     can stop by scope. The options exclude each other and agent names.
@@ -90,9 +90,9 @@ stateDiagram-v2
     its process group.
 17. **LIFE-17** When no service held a CLI's terminal, as when both services ended, the next daemon lists that
     agent as Ended with the reason `terminal_closed`. It never signals the recorded process ID.
-18. **LIFE-18** A foreground `facade start`, `resume` or `attach` whose agent ends returns the agent's exit code,
+18. **LIFE-18** A foreground `parley start`, `resume` or `attach` whose agent ends returns the agent's exit code,
     or 128 plus the signal's number, or 1 when neither is known.
-19. **LIFE-19** `facade rename <AGENT> <NAME>` renames a running or ended managed agent, or a Guest, within the
+19. **LIFE-19** `parley rename <AGENT> <NAME>` renames a running or ended managed agent, or a Guest, within the
     caller's reach. The number, address, folder and session stay. The Shell refuses a blank name; the daemon gives
     a blank name a default (LIFE-9).
 20. **LIFE-20** An ended agent's record, inbox, screen folder and run folders are kept until 30 days after its
@@ -102,7 +102,7 @@ stateDiagram-v2
     its inbox, then its screen and run folders, and remembers the cause `removed`.
 22. **LIFE-22** Records outlive the services: an idle exit, a crash or a takeover keeps every record, and the next
     daemon lists them again.
-23. **LIFE-23** `facade resume` lists, newest first, the ended managed agents, and those whose stop has been
+23. **LIFE-23** `parley resume` lists, newest first, the ended managed agents, and those whose stop has been
     accepted, that have a recorded session and a CLI rule this build has, on every reachable machine (the Shell wakes sleeping ones without installing), and the sessions the CLIs saved
     for the current folder on this machine that no agent's record holds, for CLIs whose program starts there.
     `--local` stays on this machine; `--machine M` lists M's managed agents. Only a person can list or resume.
@@ -111,7 +111,7 @@ stateDiagram-v2
     Grok Build (`grok`) and Copilot (`copilot`) the CLI must also have saved the session in its history; Grok
     Build saves one only once a prompt was sent in it. The CLI's entry must still be in `facade.json` for that
     CLI and its program must be found; otherwise the resume says why, naming the file the login shell reads when
-    the environment came from it. A resume right after `facade stop` first waits until that stop has ended the
+    the environment came from it. A resume right after `parley stop` first waits until that stop has ended the
     CLI.
 25. **LIFE-25** A resume keeps the agent's number, address, name, folder, session, creator, CLI arguments, model
     and effort. It reads YOLO and the CLI's entry from `facade.json` as it is now, runs with the caller's
@@ -184,7 +184,7 @@ stateDiagram-v2
     session without naming its ID, as `--continue`, `--fork-session`, a bare `--resume` or `--resume <title>`,
     Grok Build would open a session Facade Framework cannot know, and the start is refused before the CLI runs:
     "Grok Build does not report which session --continue opens, so Facade Framework could not resume this agent.
-    Use '--resume <session ID>' to name the session, or run 'facade resume' to choose a saved session." The shared
+    Use '--resume <session ID>' to name the session, or run 'parley resume' to choose a saved session." The shared
     error body is one line. The Shell prints the first sentence with `Error:`, then the second sentence
     on a new line with two spaces and `Tip: `. A resume passes `--resume <id>`.
     During the run, Grok Build's native `SessionStart` hook reports session changes, including `/new`.
@@ -197,22 +197,22 @@ stateDiagram-v2
 
 | Command | What it does | Machines it wakes | Who can |
 | --- | --- | --- | --- |
-| `facade stop <AGENT>...` | Accepts each named running managed agent's stop and reports the batch (LIFE-10) | A machine named in the reference; never installs | A person; a model with `stop_agent`, within its reach |
-| `facade stop --all` | Stops every running managed agent here and on every awake machine; skips Guests | None | A person |
-| `facade stop --local`, `--machine M` | The same, on this machine or on `M` | None | A person |
-| `facade rename <AGENT> <NAME>` | Renames a managed agent, running or ended, or a Guest | A machine named in the reference | A person, the Facade Extension |
-| `facade resume` | Lists ended agents and saved sessions (LIFE-23) | Every sleeping machine with a saved route; never installs | A person |
-| `facade resume --local`, `--machine M` | `--local`: this machine's ended agents and saved sessions; `--machine M`: M's ended managed agents | `M` only | A person |
-| `facade resume [-d] <REFERENCE>` | Resumes an agent or starts one from a saved session | The agent's machine; that route may install or upgrade | A person |
-| `facade start --workdir D --worktree B` | Chooses the folder, or makes a worktree (LIFE-33, LIFE-34) | The target machine; a start may install or upgrade | A person; a model with `start_agent` (`folder`, `worktree`, `machine`) |
+| `parley stop <AGENT>...` | Accepts each named running managed agent's stop and reports the batch (LIFE-10) | A machine named in the reference; never installs | A person; a model with `stop_agent`, within its reach |
+| `parley stop --all` | Stops every running managed agent here and on every awake machine; skips Guests | None | A person |
+| `parley stop --local`, `--machine M` | The same, on this machine or on `M` | None | A person |
+| `parley rename <AGENT> <NAME>` | Renames a managed agent, running or ended, or a Guest | A machine named in the reference | A person, the Facade Extension |
+| `parley resume` | Lists ended agents and saved sessions (LIFE-23) | Every sleeping machine with a saved route; never installs | A person |
+| `parley resume --local`, `--machine M` | `--local`: this machine's ended agents and saved sessions; `--machine M`: M's ended managed agents | `M` only | A person |
+| `parley resume [-d] <REFERENCE>` | Resumes an agent or starts one from a saved session | The agent's machine; that route may install or upgrade | A person |
+| `parley start --workdir D --worktree B` | Chooses the folder, or makes a worktree (LIFE-33, LIFE-34) | The target machine; a start may install or upgrade | A person; a model with `start_agent` (`folder`, `worktree`, `machine`) |
 
 ### How an agent ends
 
-| Cause | `state_detail` | `facade status` shows | Creator notice |
+| Cause | `state_detail` | `parley status` shows | Creator notice |
 | --- | --- | --- | --- |
 | A person stops it in the Shell | `how: stopped`, `stopped_by: {kind: command_line}` | `Ended (stopped by Shell)` | One |
 | A person stops or removes it in the Facade Extension, or the Extension stops it as its window closes ([WIN-21](../../extension/spec/window.md#rules)) | `how: stopped`, `stopped_by: {kind: vs_code}` | `Ended (stopped by VS Code)` | One |
-| An agent stops it, with `stop_agent` or `facade stop` in its terminal | `how: stopped`, `stopped_by: {kind: agent, machine_id, agent_id}` | `Ended (stopped by a3@devbox)` | None when that agent is its creator, else one |
+| An agent stops it, with `stop_agent` or `parley stop` in its terminal | `how: stopped`, `stopped_by: {kind: agent, machine_id, agent_id}` | `Ended (stopped by a3@devbox)` | None when that agent is its creator, else one |
 | A stop whose caller is not known: one a replaced daemon accepted, or one an earlier build saved | `how: stopped` | `Ended (stopped)` | One |
 | The CLI exits with code 0 | `how: normal` | `Ended (code 0)` | One |
 | The CLI exits with another code, or a signal ends it | `how: crashed` | `Ended (code N)` or `Ended (signal SIGNAME)` | One |
@@ -227,7 +227,7 @@ Facade Framework picks a new session's ID at launch and passes it with `-s`, so 
 with the CLI's own words, such as `claude --continue`, `codex resume <id>` or `kiro-cli chat --resume-id <id>`: the
 CLI reports the session it opened, and a resume uses only the arguments below, since the saved words leave the
 choice out (START-64). Each rule lists those words in `session.options` and `session.subcommands`. The saved words
-leave out the start prompt too, as `facade start codex "Fix the bug"` gives it, in the form `session.prompt` says the
+leave out the start prompt too, as `parley start codex "Fix the bug"` gives it, in the form `session.prompt` says the
 CLI takes it, so a resumed agent does not get its first task again (START-64).
 
 | CLI (rule) | Resume arguments | Saved history session required |
@@ -284,35 +284,35 @@ Paths are inside the Facade home unless they say otherwise.
 
 ### Scenarios
 
-- You run `facade stop worker` while `worker` runs as `a3@laptop` and an ended agent has the same name. Facade
+- You run `parley stop worker` while `worker` runs as `a3@laptop` and an ended agent has the same name. Facade
   Framework stops `a3`, hangs it up and waits for its exit. You see `Stopped worker (a3@laptop).`
-- You run `facade stop worker` while agents on `laptop` and `gpu` are both named `worker` and running. Nothing is
+- You run `parley stop worker` while agents on `laptop` and `gpu` are both named `worker` and running. Nothing is
   stopped. You see an error naming `a3@laptop` and `a1@gpu`; you stop one of them by its address.
-- You run `facade stop --all`. Facade Framework stops each running managed agent on this machine and on awake
+- You run `parley stop --all`. Facade Framework stops each running managed agent on this machine and on awake
   machines, newest first. A sleeping machine stays asleep. A Guest is skipped and named in a note.
-- You type `/exit` in an agent's CLI. The keeper reports exit code 0. `facade status a3` shows `Ended (code 0)`, and
+- You type `/exit` in an agent's CLI. The keeper reports exit code 0. `parley status a3` shows `Ended (code 0)`, and
   the agent that started it gets a notice that it ended and can be resumed.
-- You run `facade resume` in a project folder. You see the ended agents of every machine you can reach and the
-  CLI sessions saved for this folder. `facade resume a3@laptop` brings back `a3` in its own folder, with its
+- You run `parley resume` in a project folder. You see the ended agents of every machine you can reach and the
+  CLI sessions saved for this folder. `parley resume a3@laptop` brings back `a3` in its own folder, with its
   session and an empty screen.
-- You run `facade resume -d 0f3c9a1b`, a saved Codex session from that list. Facade Framework starts a new agent
+- You run `parley resume -d 0f3c9a1b`, a saved Codex session from that list. Facade Framework starts a new agent
   from it. You see `Started Bolt (a7@laptop) in the background from a saved codex session.`
-- You run `facade rename a3 reviewer`. You see `Renamed "worker" to "reviewer" (a3@laptop).` Messages keep
+- You run `parley rename a3 reviewer`. You see `Renamed "worker" to "reviewer" (a3@laptop).` Messages keep
   reaching `a3`.
 - An agent starts a helper with `start_agent`. The helper works in the agent's folder and joins its tree. When the
   helper waits 30 seconds for permission, the agent gets a notice; when the helper ends, another.
-- You run `facade start -d --worktree fix/login codex` in a repository. Facade Framework makes branch `fix/login`
+- You run `parley start -d --worktree fix/login codex` in a repository. Facade Framework makes branch `fix/login`
   at HEAD and its worktree in `<repository>.worktrees/fix/login`. You see `Worktree: <path>`.
 - No agent runs, no client is connected and no machine session is open. After 30 seconds the daemon exits, then
   the keeper. Your next command starts both, and every record is listed again.
-- You run `facade list` on a machine with no agents, and it reaches the awake `gpu`. Both daemons now stay while
+- You run `parley list` on a machine with no agents, and it reaches the awake `gpu`. Both daemons now stay while
   that session is open; 10 minutes after its last work it closes, and each daemon exits 30 seconds later if
   nothing else holds it.
 - The daemon crashes while three agents run. The keeper starts another, which takes the three terminals back. An
   attached Shell reconnects; keys typed meanwhile are reported as not sent.
 - You install a newer build and run a command. The running daemon hands over and the keeper starts the new one.
   You see that the new build took over 3 agents; the CLIs never stopped.
-- 31 days after `a3` ended, it is gone from `facade resume`, and `facade status a3@laptop` finds no agent.
+- 31 days after `a3` ended, it is gone from `parley resume`, and `parley status a3@laptop` finds no agent.
 
 ### Why it works this way
 
@@ -358,7 +358,7 @@ Paths are inside the Facade home unless they say otherwise.
 | LIFE-7 | WHEN matches are chosen, THE daemon MUST drop agents outside the caller's reach and those the operation rejects, MUST return the single remaining agent, MUST refuse several as `ambiguous_reference` with every candidate address, and with none MUST report the first rejected match (an ended one before other reasons), else `refused`, else `not_found`. | `framework/crates/daemon/src/records.rs` `lookup_matches`, `OperationTarget::rejection` | `framework/tests/tests/machines.rs` `a_saved_destination_refuses_a_different_peer_and_keeps_exact_agent_refs`; `framework/tests/tests/yolo.rs` `an_agent_whose_run_has_yolo_off_reaches_only_its_creation_tree`; `framework/tests/tests/agents.rs` `stop_returns_process_exit` | implemented |
 | LIFE-8 | WHEN a name matches usable agents and at least one is running, THE daemon MUST keep only the running ones. | `framework/crates/daemon/src/records.rs` `lookup_matches` | none | implemented |
 | LIFE-9 | WHEN a start or rename gives no name, THE daemon MUST pick from `names` in `facade.json`, else the built-in pool, a name no running agent on this machine or a connected one uses (case and surrounding spaces ignored), at random, and MAY repeat a name only when all are taken; a given name MUST only be trimmed. | `framework/crates/daemon/src/operations.rs` `Daemon::reserve_name`; `framework/crates/daemon/src/records.rs` `Records::reserve_active_name`, `default_name` | `framework/crates/daemon/src/records.rs` `a_name_is_one_no_agent_has_while_one_is_left`; `framework/tests/tests/agents.rs` `concurrent_starts_reserve_unused_default_names`, `blank_names_get_defaults_and_supplied_names_are_trimmed` | implemented |
-| LIFE-10 | WHEN `facade stop` gets agent references, THE daemon MUST resolve each with the stop operation and admit each distinct run once in first-seen order; THE Shell MUST print accepted and confirmed-ended items before the failures and exit 1 if any failed. | `framework/crates/daemon/src/stops/batch.rs` `stop_selection`; `framework/crates/facade/src/commands.rs` `stop`, `report_stop` | `framework/tests/tests/cli.rs` `stop_confirms_each_explicit_target_once`, `stop_keeps_successful_receipts_when_other_targets_fail_and_scopes_skip_guests` | implemented |
+| LIFE-10 | WHEN `parley stop` gets agent references, THE daemon MUST resolve each with the stop operation and admit each distinct run once in first-seen order; THE Shell MUST print accepted and confirmed-ended items before the failures and exit 1 if any failed. | `framework/crates/daemon/src/stops/batch.rs` `stop_selection`; `framework/crates/facade/src/commands.rs` `stop`, `report_stop` | `framework/tests/tests/cli.rs` `stop_confirms_each_explicit_target_once`, `stop_keeps_successful_receipts_when_other_targets_fail_and_scopes_skip_guests` | implemented |
 | LIFE-11 | WHEN a person stops by scope (`--all`, `--local`, `--machine`), THE daemon MUST stop every running managed agent of the scope that answers a passive probe, newest start first, MUST NOT wake a machine, and MUST report connected Guests as skipped; THE Shell MUST refuse combined scopes or a scope with agents. | `framework/crates/daemon/src/stops/batch.rs` `stop_selection`; `framework/crates/daemon/src/network_operations.rs` `query_scoped_agents`; `framework/crates/facade/src/commands.rs` `report_stop` | `framework/tests/tests/cli.rs` `conflicting_list_resume_and_stop_scopes_are_usage_errors_without_starting_facade`, `stop_keeps_successful_receipts_when_other_targets_fail_and_scopes_skip_guests`; `framework/tests/tests/machines.rs` `reachable_list_and_stop_query_awake_peers_without_waking_sleeping_ones` | implemented |
 | LIFE-12 | WHEN the holder accepts a stop, THE daemon MUST keep the work without the caller and run up to 32 stops concurrently; THE keeper MUST hang up the run and kill what remains after 3 seconds; IF the holder does not confirm exit within its 30-second stop wait, THEN it MUST settle failure and restore visibility to the running agent, on the `agents` watch too (DAPI-13). | `framework/crates/daemon/src/stops.rs` `accept_stop`, `dispatch_stops`; `framework/crates/daemon/src/operations.rs` `stop_run`; `framework/crates/daemon/src/agent/mod.rs` `AgentHandle::finish_stop`; `framework/crates/keeper/src/cli.rs` `begin_stop` | `framework/crates/daemon/src/startup_slots.rs` `life_12_at_most_thirty_two_stops_hold_a_place`; `framework/tests/tests/agents.rs` `stop_sends_sigkill_after_the_kill_delay`, `a_stop_ends_a_cli_that_holds_its_console_s_closing_up_and_its_children_at_3_seconds`; `framework/crates/daemon/src/agent/tests.rs` `start_46_a_keeper_refusal_releases_the_previous_tools_reading` | implemented |
 | LIFE-13 | IF a stop names an ended agent or a Guest, THEN THE daemon MUST refuse it as `ended` or `unsupported` and signal nothing. | `framework/crates/daemon/src/records.rs` `OperationTarget::rejection`; `framework/crates/daemon/src/stops.rs` `accept_stop`; `framework/crates/daemon/src/stops/batch.rs` `stop_selection` | `framework/tests/tests/agents.rs` `stop_returns_process_exit`; `framework/tests/tests/cli.rs` `stop_keeps_successful_receipts_when_other_targets_fail_and_scopes_skip_guests` | implemented |
@@ -446,12 +446,12 @@ for example `--test lifecycle --test resume`, and unit tests the same way with `
   exited members (#122 `c27abb6e0`).
 - An ended run whose relay was still closing postponed the idle exit (#122 `bca16c818`); idle time now counts from
   the run's end (`framework/crates/daemon/src/lifecycle/mod.rs` `Work::EndedRunRelay`).
-- `facade status`, `facade resume` and `list_agents` skipped sleeping machines (#124 `da1c64815`, `4ed90d946`,
+- `parley status`, `parley resume` and `list_agents` skipped sleeping machines (#124 `da1c64815`, `4ed90d946`,
   `f7cad00a9`).
 - Services woken over SSH on Windows ended with the SSH session (#124 `aa9cd5ad0`, `616f849dc`, `f9d225a45`).
 - A first independent Framework build could rank below an installed legacy build and be refused a takeover
   (#123 `77bb607c2`).
-- `facade status` said `Ended (stopped by Facade)` after the product rename (#125 `fc178a9b9`, `6e4b1e88b`).
+- `parley status` said `Ended (stopped by Facade)` after the product rename (#125 `fc178a9b9`, `6e4b1e88b`).
 - Sends, Attach, stops, renames and the lookups behind them could install or upgrade Facade Framework on the
   agent's machine; since `6f5b121e8` only `machine add`, a start there and a resume onto it can.
 - A start or resume onto an older machine that was already connected ran on its older build (fixed in `46bf81a6b`),
@@ -466,7 +466,7 @@ for example `--test lifecycle --test resume`, and unit tests the same way with `
 1. **A resume by a shared name picks the running agent.** `framework/crates/daemon/src/records.rs`
    `OperationTarget::rejection` lets a running agent stay a Resume candidate, `lookup_matches` then keeps only the
    running match (LIFE-8), and `framework/crates/daemon/src/operations.rs` `Daemon::resume` refuses it as "running
-   or already resuming". Effect: `facade resume worker` fails while an ended `worker` exists; the person must use
+   or already resuming". Effect: `parley resume worker` fails while an ended `worker` exists; the person must use
    its address. Options: reject running agents for Resume in `rejection`; or prefer ended matches for Resume.
 3. **Blank rename.** `framework/crates/facade/src/cli.rs` `validate` refuses an all-space name, while
    `framework/crates/daemon/src/operations.rs` `Daemon::rename` gives the Facade Extension a default name. Effect:
@@ -487,7 +487,7 @@ for example `--test lifecycle --test resume`, and unit tests the same way with `
    is kept 30 days from that later time. Options: keep; or date it from the last known activity.
 8. **No Shell removal.** Only the Facade Extension calls `agent.remove` (`extension/src/host/framework/agents.ts`);
    the Shell has no command, so from the Shell an ended agent's record stays up to 30 days, listed by
-   `facade resume` when it has a session. Is that the intended product surface?
+   `parley resume` when it has a session. Is that the intended product surface?
 9. **Rules without a test:** LIFE-8, LIFE-32, LIFE-35 and LIFE-47. Parts without a test: the session-in-use refusal
    of LIFE-24 (`framework/crates/daemon/src/operations.rs` `Daemon::claim_session`), the restart delays of
    LIFE-41, the keeper's prune schedule of LIFE-45, LIFE-28's failed upgrade for a resume (only a start's is

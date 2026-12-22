@@ -42,7 +42,7 @@ fn reaches(home: &TestHome, name: &str, state: &str) -> Value {
     agent
 }
 
-/// Submits `text` with Enter, as `facade type --enter` does.
+/// Submits `text` with Enter, as `parley type --enter` does.
 fn submit(home: &TestHome, name: &str, text: &str) {
     home.run_facade_ok(&["type", name, text, "--enter"]);
 }
@@ -354,7 +354,7 @@ fn a_wait_for_the_person_is_published_at_once() {
     );
 }
 
-/// DAPI-13: `facade status` reads the agent's record and its stop together, once the agent has
+/// DAPI-13: `parley status` reads the agent's record and its stop together, once the agent has
 /// answered, so a stop that settles in between shows the agent ended by that stop.
 #[test]
 #[cfg_attr(not(debug_assertions), ignore = "uses the debug inspect gate")]

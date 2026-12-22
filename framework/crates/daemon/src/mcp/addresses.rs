@@ -74,7 +74,7 @@ pub(super) fn machine_selector(
         ErrorBody::new(
             Reason::AmbiguousReference,
             format!(
-                "{error}; use the CLI command 'facade machine rename <MACHINE> <NAME>' to \
+                "{error}; use the CLI command 'parley machine rename <MACHINE> <NAME>' to \
                  assign a unique machine name"
             ),
         )

@@ -5,11 +5,11 @@ plain text. You can read output from running or ended agents.
 
 Running agents take priority over ended agents with the same name.
 
-Usage: facade screen [-n|--lines <N>] <AGENT>
+Usage: parley screen [-n|--lines <N>] <AGENT>
 
 Examples
-  facade screen Nova
-  facade screen -n 200 a5@laptop
+  parley screen Nova
+  parley screen -n 200 a5@laptop
 
 Arguments
   <AGENT>  Agent address, ID, or unique name

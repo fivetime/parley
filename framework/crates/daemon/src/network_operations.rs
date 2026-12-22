@@ -41,7 +41,7 @@ const RECORDS_TIME: Duration = Duration::from_secs(1);
 /// The queries that can wake the machines they ask.
 #[derive(Clone, Copy)]
 pub(crate) enum Query {
-    /// `facade status`: what each machine can start.
+    /// `parley status`: what each machine can start.
     Status,
     /// The CLIs one machine can start, as a start without a CLI lists them.
     Clis,
@@ -1231,7 +1231,7 @@ mod tests {
         assert_eq!(
             error.message,
             "No agent \"Later\" was found. ssh-us is sleeping and was not searched; use \
-             Later@ssh-us to target it, or run 'facade resume' to list resumable agents and \
+             Later@ssh-us to target it, or run 'parley resume' to list resumable agents and \
              sessions there"
         );
         assert_eq!(error.data.machines.len(), 1);
@@ -1245,7 +1245,7 @@ mod tests {
         assert!(
             error.message.ends_with(
                 "ssh-us, ssh-eu and ssh-asia are sleeping and were not searched; use a \
-                 machine-qualified address, e.g. Later@ssh-us, or run 'facade resume' to list \
+                 machine-qualified address, e.g. Later@ssh-us, or run 'parley resume' to list \
                  resumable agents and sessions there"
             ),
             "{}",
@@ -1304,7 +1304,7 @@ mod tests {
     }
 
     /// A name alone that misses because a machine runs a newer build reaches the client with that
-    /// machine in `machines`, so the command line says why, as `facade list` does.
+    /// machine in `machines`, so the command line says why, as `parley list` does.
     #[test]
     fn a_name_not_found_keeps_the_unsearched_machines_on_the_wire() {
         let newer = MachineQueryResult {

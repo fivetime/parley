@@ -27,7 +27,7 @@ managed agent whose run started the relay, or a Guest that the connection become
 
 1. **MCP-1** An external app registers `facade-mcp` as a stdio server, for example
    `{"mcpServers": {"facade": {"command": "facade-mcp"}}}`. The launcher uses its installation's Facade home;
-   `FACADE_HOME` in the server's environment overrides it. `facade status` shows the launcher's path.
+   `FACADE_HOME` in the server's environment overrides it. `parley status` shows the launcher's path.
 2. **MCP-2** `initialize` answers with the protocol version the client asked for when it is one of
    `2025-11-25`, `2025-06-18`, `2025-03-26` and `2024-11-05`, else the newest; with `serverInfo` named `facade`;
    with tools whose list does not change; and with `instructions` containing the managed run's or Guest's text.
@@ -61,7 +61,7 @@ managed agent whose run started the relay, or a Guest that the connection become
    with `data` when there are facts, or `{"status": "failure", "reason", "message"}` with optional `data`. A
    failure sets `isError`. The message says what went wrong, whether anything was done and what to do next.
    A reconnect without a saved or recoverable native binding gets a refusal with instructions to reopen the MCP
-   server. It names `/mcp reload` for Qoder and `facade stop AGENT` followed by `facade resume -d AGENT`.
+   server. It names `/mcp reload` for Qoder and `parley stop AGENT` followed by `parley resume -d AGENT`.
    For `not_found` with a program-not-on-PATH detail, MCP presents recognized login-shell advice as a
    direct action. It converts the message and its existing `login_shell` text together only when the
    complete hint matches the message suffix before any Available CLIs line. It retains the setting,

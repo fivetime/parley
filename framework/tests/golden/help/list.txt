@@ -4,14 +4,14 @@ By default, the list includes agents and guests across reachable
 machines, newest first. Facade Framework connects as needed without
 waking sleeping machines.
 
-Use 'facade resume' to find ended agents and saved sessions.
+Use 'parley resume' to find ended agents and saved sessions.
 
-Usage: facade list [--local | --machine <MACHINE>]
+Usage: parley list [--local | --machine <MACHINE>]
 
 Examples
-  facade list
-  facade list --local
-  facade list --machine devbox
+  parley list
+  parley list --local
+  parley list --machine devbox
 
 Options
       --local              List local agents and guests without using SSH

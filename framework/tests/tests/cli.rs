@@ -7,7 +7,7 @@ use facade_base::files::real_path;
 use facade_scenarios::serde_json::json;
 use facade_scenarios::*;
 
-/// `facade <args>` with the test programs on `PATH`, so that `fake` names the test CLI.
+/// `parley <args>` with the test programs on `PATH`, so that `fake` names the test CLI.
 fn facade(home: &TestHome, args: &[&str]) -> Output {
     home.command(&test_binaries().facade)
         .env("PATH", home.path_with_test_programs())
@@ -48,7 +48,7 @@ fn stop_confirms_each_explicit_target_once() {
         said(&home.run_facade(&["stop", "nobody"])),
         (
             String::new(),
-            "Error: No active agent or guest matches \"nobody\".\n  Tip: Run 'facade list' to find an agent.\n".into(),
+            "Error: No active agent or guest matches \"nobody\".\n  Tip: Run 'parley list' to find an agent.\n".into(),
             Some(1)
         )
     );
@@ -176,7 +176,7 @@ fn stop_keeps_successful_receipts_when_other_targets_fail_and_scopes_skip_guests
             format!(
                 "Error: No active agent or guest matches \"nobody\".\n\
                  Error: Cursor ({guest_ref}) is a guest and cannot be stopped by Facade Framework.\n  \
-                 Tip: Run 'facade list' to check running agents and connected guests.\n"
+                 Tip: Run 'parley list' to check running agents and connected guests.\n"
             ),
             Some(1)
         )
@@ -240,18 +240,18 @@ fn dapi_21_accepted_stops_survive_cancel_and_eof() {
 fn conflicting_list_resume_and_stop_scopes_are_usage_errors_without_starting_facade() {
     let home = TestHome::new("scopeusage");
     let conflict = "Error: Cannot combine '--local' with '--machine'.\n";
-    let resume_usage = "Usage:\n  facade resume [--local | --machine <MACHINE>]\n  facade resume [-d|--detach] [--trust] <REFERENCE>\nRun 'facade resume --help' for examples and options.\n";
+    let resume_usage = "Usage:\n  parley resume [--local | --machine <MACHINE>]\n  parley resume [-d|--detach] [--trust] <REFERENCE>\nRun 'parley resume --help' for examples and options.\n";
     for (args, expected) in [
         (
             &["list", "--local", "--machine", "devbox"][..],
             format!(
-                "{conflict}Usage: facade list [--local | --machine <MACHINE>]\n  Tip: Run 'facade list --help' for examples and options.\n"
+                "{conflict}Usage: parley list [--local | --machine <MACHINE>]\n  Tip: Run 'parley list --help' for examples and options.\n"
             ),
         ),
         (
             &["resume", "--local", "--machine", "devbox"],
             format!(
-                "{conflict}Usage: facade resume [--local | --machine <MACHINE>]\n  Tip: Run 'facade resume --help' for examples and options.\n"
+                "{conflict}Usage: parley resume [--local | --machine <MACHINE>]\n  Tip: Run 'parley resume --help' for examples and options.\n"
             ),
         ),
         (
@@ -269,9 +269,9 @@ fn conflicting_list_resume_and_stop_scopes_are_usage_errors_without_starting_fac
         (
             &["resume", "-d"],
             "Error: '-d' requires an agent or saved session to resume.\n\
-             Usage: facade resume [-d|--detach] [--trust] <REFERENCE>\n\
-             Example: facade resume -d a5@laptop\n  \
-             Tip: Run 'facade resume' to find resumable agents and saved sessions.\n"
+             Usage: parley resume [-d|--detach] [--trust] <REFERENCE>\n\
+             Example: parley resume -d a5@laptop\n  \
+             Tip: Run 'parley resume' to find resumable agents and saved sessions.\n"
                 .into(),
         ),
         (
@@ -307,8 +307,8 @@ fn misplaced_machine_add_options_never_reach_ssh() {
             String::new(),
             "Error: '--bidirectional' was placed after the SSH arguments.\n  \
              Tip: Put Facade Framework options before SSH options and the destination.\n\
-             Usage: facade machine add [OPTIONS] <SSH_ARGS>...\n\
-             Run 'facade machine add --help' for examples and options.\n"
+             Usage: parley machine add [OPTIONS] <SSH_ARGS>...\n\
+             Run 'parley machine add --help' for examples and options.\n"
                 .into(),
             Some(2)
         )
@@ -365,7 +365,7 @@ fn roster_refs_work_for_operations_and_removal_keeps_the_empty_roster() {
         said(&home.run_facade(&["list"])),
         (
             String::new(),
-            "No running agents or connected guests.\n  Tip: Run 'facade start codex' to start an agent, or 'facade resume' to find resumable agents and saved sessions.\n".into(),
+            "No running agents or connected guests.\n  Tip: Run 'parley start codex' to start an agent, or 'parley resume' to find resumable agents and saved sessions.\n".into(),
             Some(0)
         )
     );
@@ -641,8 +641,8 @@ fn an_unknown_option_before_the_program_exits_2_without_reaching_facade() {
             concat!(
                 "Error: Unknown option '--model' before <CLI>.\n",
                 "  Tip: Put Facade Framework options before the CLI name and CLI options after it.\n",
-                "Example: facade start codex --model ...\n",
-                "Run 'facade start --help' for examples and options.\n"
+                "Example: parley start codex --model ...\n",
+                "Run 'parley start --help' for examples and options.\n"
             )
             .into(),
             Some(2)
@@ -787,7 +787,7 @@ fn machine_list_and_remove_on_a_lone_machine() {
     assert_eq!(
         (err.as_str(), code),
         (
-            "No other machines are connected.\n  Tip: Run 'facade machine add devbox' to connect a machine.\n",
+            "No other machines are connected.\n  Tip: Run 'parley machine add devbox' to connect a machine.\n",
             Some(0)
         )
     );
@@ -795,7 +795,7 @@ fn machine_list_and_remove_on_a_lone_machine() {
         said(&facade(&home, &["machine", "remove", "nowhere"])),
         (
             String::new(),
-            "Error: No machine matches \"nowhere\".\n  Tip: Run 'facade machine list' to find a machine.\n".into(),
+            "Error: No machine matches \"nowhere\".\n  Tip: Run 'parley machine list' to find a machine.\n".into(),
             Some(1)
         )
     );
@@ -898,8 +898,8 @@ fn attach_without_a_console_explains_how_to_read_the_screen() {
         said(&facade(&home, &["attach", "a3"])),
         (
             String::new(),
-            "Error: 'facade attach' requires an interactive terminal.\n  \
-             Tip: Run 'facade screen a3' to read its recent terminal output.\n"
+            "Error: 'parley attach' requires an interactive terminal.\n  \
+             Tip: Run 'parley screen a3' to read its recent terminal output.\n"
                 .into(),
             Some(1)
         )
@@ -925,7 +925,7 @@ fn version_flags_and_retired_commands_reach_no_facade() {
         said(&home.run_facade(&["-v"])),
         (
             String::new(),
-            "Error: Unknown option '-v'.\n  Tip: Run 'facade --version' to show the CLI version.\n"
+            "Error: Unknown option '-v'.\n  Tip: Run 'parley --version' to show the CLI version.\n"
                 .into(),
             Some(2)
         )
@@ -937,7 +937,7 @@ fn version_flags_and_retired_commands_reach_no_facade() {
                 (
                     String::new(),
                     format!(
-                        "Error: Unknown command {name:?}.\n  Tip: Run 'facade --help' to see available commands.\n"
+                        "Error: Unknown command {name:?}.\n  Tip: Run 'parley --help' to see available commands.\n"
                     ),
                     Some(2)
                 )

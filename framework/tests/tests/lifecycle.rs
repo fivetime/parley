@@ -222,7 +222,7 @@ fn net_56_a_failed_desktop_start_says_why() {
     assert_eq!(
         tip,
         "  Tip: After Facade Framework's agents on this machine end, open a terminal on the \
-         Windows desktop using the same account as this SSH session, then run 'facade status'."
+         Windows desktop using the same account as this SSH session, then run 'parley status'."
     );
     let log = home.daemon_log();
     assert!(

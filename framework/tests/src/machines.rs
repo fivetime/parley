@@ -324,7 +324,7 @@ case "$1" in
 esac
 if [ -n "$source_ip" ]; then export SSH_CONNECTION="$source_ip 22222 $target_ip 22"; fi
 shift
-if [ "$#" -eq 5 ] && [ "$1 $2 $3 $4 $5" = "facade machine serve --home-hex $encoded_home" ]; then
+if [ "$#" -eq 5 ] && [ "$1 $2 $3 $4 $5" = "parley machine serve --home-hex $encoded_home" ]; then
   printf '%s\n' wake >> "$serves"
   exec "$program" machine serve --home-hex "$encoded_home"
 fi

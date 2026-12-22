@@ -121,7 +121,7 @@ mod release_sources {
         fn upgrade(&self, home: &TestHome, arguments: &[&str]) -> std::process::Output {
             self.upgrade_command(home, arguments)
                 .output()
-                .expect("could not run facade upgrade")
+                .expect("could not run parley upgrade")
         }
 
         fn upgrade_command(&self, home: &TestHome, arguments: &[&str]) -> std::process::Command {
@@ -557,7 +557,7 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
         assert_eq!(
             stderr(&output),
             format!(
-                "Error: Could not update Facade Framework to {version}. The release was not found on GitHub or facadecode.com (HTTP 404).\n  Tip: Check the version, or run 'facade upgrade' to install the latest release.\n"
+                "Error: Could not update Facade Framework to {version}. The release was not found on GitHub or facadecode.com (HTTP 404).\n  Tip: Check the version, or run 'parley upgrade' to install the latest release.\n"
             )
         );
         let mut expected = fixed_marker_requests(&version);
@@ -3416,7 +3416,7 @@ fn relay_replays_sends_in_order() {
     );
 }
 
-/// Messages sent without pause through facade-mcp and `facade send` while a newer Facade Framework takes over
+/// Messages sent without pause through facade-mcp and `parley send` while a newer Facade Framework takes over
 /// are all answered and typed once each. One agent holds a draft, and a message to it from each way
 /// of sending waits through the takeover. Every CLI and the keeper keep their processes, and a new
 /// daemon serves. The longest wait between two deliveries of the messages sent without pause, the
@@ -3661,7 +3661,7 @@ fn messages_sent_through_a_takeover_arrive_once_each_after_a_short_pause() {
     assert_ne!(hello["pid"].as_i64(), Some(daemon as i64));
 }
 
-/// A start, a stop and a `facade type` under way when a newer Facade Framework takes over finish before the
+/// A start, a stop and a `parley type` under way when a newer Facade Framework takes over finish before the
 /// daemon before it ends: its drain waits for them, and each command answers what it did.
 #[test]
 fn a_start_a_stop_and_a_type_under_way_finish_before_the_takeover_ends() {

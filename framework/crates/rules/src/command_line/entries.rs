@@ -525,7 +525,7 @@ impl Entry {
                 format!(
                     "{cli} does not report which session {option} opens, so Facade Framework could \
                      not resume this agent. Use '{resume} <session ID>' to name the session, or run \
-                     'facade resume' to choose a saved session."
+                     'parley resume' to choose a saved session."
                 ),
             ));
         }
@@ -2147,7 +2147,7 @@ mod tests {
                 format!(
                     "Grok Build does not report which session {option} opens, so Facade Framework \
                      could not resume this agent. Use '--resume <session ID>' to name the session, \
-                     or run 'facade resume' to choose a saved session."
+                     or run 'parley resume' to choose a saved session."
                 )
             );
         }

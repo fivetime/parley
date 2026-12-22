@@ -42,7 +42,7 @@ impl std::fmt::Display for Cut {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(
             "The service disconnected before responding. The result is unknown.\n  \
-             Tip: Run 'facade list' to check the current state. Confirm the result of the operation \
+             Tip: Run 'parley list' to check the current state. Confirm the result of the operation \
              before trying again.",
         )
     }

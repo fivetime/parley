@@ -178,7 +178,7 @@ impl Host {
         self.started(profile, machine, &output)
     }
 
-    /// `facade start -d` for one agent, to run beside other starts.
+    /// `parley start -d` for one agent, to run beside other starts.
     pub fn start_command(
         &self,
         name: &str,

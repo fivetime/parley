@@ -252,7 +252,7 @@ sleep 120
             refused["message"],
             "Facade Framework restarted and no longer recognizes this MCP connection. Reload its \
              MCP server in the CLI (Qoder: /mcp reload), or restart the agent with \
-             'facade stop AGENT' and 'facade resume -d AGENT'."
+             'parley stop AGENT' and 'parley resume -d AGENT'."
         );
         assert_eq!(
             facade_scenarios::serde_json::from_str::<Value>(
@@ -1308,7 +1308,7 @@ fn a_cli_started_by_its_rule_gets_facade_s_tools_while_their_server_is_connected
     assert_eq!(listed["state"], "error", "{roster}");
 }
 
-/// A prompt given to `facade start claude` stays its prompt: Claude Code's `--mcp-config` and
+/// A prompt given to `parley start claude` stays its prompt: Claude Code's `--mcp-config` and
 /// `--allowedTools` take every value up to the next option, so an option that takes one value comes
 /// between them and the person's words.
 #[test]

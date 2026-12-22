@@ -8,7 +8,7 @@ use crate::help::{PAGES, Page, page};
 const MACHINE: &str = "laptop";
 
 fn asking_for(words: &[&str]) -> &'static Page {
-    let argv: Vec<_> = std::iter::once("facade")
+    let argv: Vec<_> = std::iter::once("parley")
         .chain(words.iter().copied())
         .map(OsString::from)
         .collect();
@@ -95,7 +95,7 @@ fn every_page_has_examples_that_parse() {
                 .into_iter()
                 .map(OsString::from)
                 .collect();
-            assert_eq!(argv.first().unwrap(), "facade", "{example}");
+            assert_eq!(argv.first().unwrap(), "parley", "{example}");
             assert!(
                 !example.contains("--json"),
                 "an example uses the retired JSON option: {example}"
@@ -124,7 +124,7 @@ fn every_way_of_asking_prints_one_page() {
         let args = [&["help"][..], parts.as_slice()].concat();
         assert_eq!(asking_for(&args).render(MACHINE), expected, "{args:?}");
     }
-    let bare = parse_from(&[OsString::from("facade"), OsString::from("stop")]);
+    let bare = parse_from(&[OsString::from("parley"), OsString::from("stop")]);
     assert!(
         matches!(bare, Err(ParseError::UsageHelp("stop"))),
         "bare stop is a usage error that shows its page"
@@ -167,13 +167,13 @@ fn help_uses_public_terms_and_spellings() {
 #[test]
 fn the_shell_splits_example_lines_as_written() {
     assert_eq!(
-        words(r#"facade rename a3 " ""#),
-        ["facade", "rename", "a3", " "]
+        words(r#"parley rename a3 " ""#),
+        ["parley", "rename", "a3", " "]
     );
     assert_eq!(
-        words(r#"facade send a5@laptop "Run the tests and reply" -r -t 120"#),
+        words(r#"parley send a5@laptop "Run the tests and reply" -r -t 120"#),
         [
-            "facade",
+            "parley",
             "send",
             "a5@laptop",
             "Run the tests and reply",

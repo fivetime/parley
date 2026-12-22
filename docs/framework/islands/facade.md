@@ -84,7 +84,7 @@ machine and open zero SSH connections even if they start the local daemon.
 Both tables show the native session name or preview in `Session`. An agent's name comes from its record, which the
 daemon refreshes at session capture, turn end and agent exit. It also tries to fill a missing name after the first
 recorded submission and when the agent enters Error (DAPI-17). A saved session's name comes from the CLI's files.
-A missing session name or preview displays as `-`. `facade status <AGENT>` shows the same recorded name or preview in
+A missing session name or preview displays as `-`. `parley status <AGENT>` shows the same recorded name or preview in
 `Session` and the full native session ID in `Session ID`. Each field shows `-` when its value is absent. A saved session's `Reference`
 shows the daemon's selector for resuming it from the current folder, or the full session ID if the reply has no selector.
 
@@ -99,7 +99,7 @@ without a final line break gets one, as does `screen`'s text, so the shell's pro
 `-t` or `--timeout` sets the total wait from 1 to 300 seconds, with a default of 30. The budget starts
 after argument validation and applies to connection startup, target resolution, delivery, reply, and receipt
 as applicable to the selected wait. When the local transport reaches that deadline with no receipt for `-w` or
-`-r`, `send_failed` reports unknown delivery and suggests `facade screen` for a managed recipient (SHELL-17).
+`-r`, `send_failed` reports unknown delivery and suggests `parley screen` for a managed recipient (SHELL-17).
 
 During a planned takeover, `send` retries a pre-admission refusal with the same request ID and the remaining
 time. After the retiring daemon announces closing, an unanswered inbox or delivery call can replay once by
@@ -143,7 +143,7 @@ block replacement. After acceptance, Facade Framework waits for the requested bu
 
 `facade daemon --detach` returns success once it verifies that a living daemon holds its service lock.
 The editor or relay confirms readiness with its own hello. An ordinary waking command follows the same
-startup attempt until hello, and `facade start -d` returns the agent ID after starting the agent.
+startup attempt until hello, and `parley start -d` returns the agent ID after starting the agent.
 The startup deadline is the earlier of 75 seconds without progress and 180 seconds from the first claim.
 For a proved startup attempt, that deadline already applies when the caller opens its first hello.
 An explicit caller deadline still applies. Slow starts report the current startup stage on standard error.
@@ -159,7 +159,7 @@ readiness. Lock-only detach can return for a living successor while that earlier
 The installer's `facade daemon --takeover` entry selects an eligible program set in a sleeping home and leaves
 services asleep. For a running service, it applies the build order and the existing daemon and Keeper admission,
 then waits for a compatible hello from the installed build. `--install-only` can select while the services sleep.
-`facade upgrade` checks stable build metadata against the current home's selection. `facade upgrade --version X.Y.Z`
+`parley upgrade` checks stable build metadata against the current home's selection. `parley upgrade --version X.Y.Z`
 uses that release's BUILD marker and the same replacement order. Both pass the complete BUILD to the installer
 and report the selected build and launcher folder when available. An SSH installation pins the complete local BUILD.
 
@@ -169,7 +169,7 @@ and report the selected build and launcher folder when available. An SSH install
 
 | Entry | What it is | Defined in |
 | --- | --- | --- |
-| `facade <command>` | The Shell commands and their exit codes | [Shell interface](../spec/interfaces/shell.md), `framework/crates/facade/src/cli.rs`, `help.rs` |
+| `parley <command>` | The Shell commands and their exit codes | [Shell interface](../spec/interfaces/shell.md), `framework/crates/facade/src/cli.rs`, `help.rs` |
 | `facade hook <event> …` | What a CLI's hooks run | [hooks](#hooks) |
 | `facade daemon`, `facade keeper` | The service entry points | [daemon](daemon.md), [keeper](keeper.md) |
 | `facade daemon --detach`, `--takeover`, `--install-only` | Startup for the editor and relay; the installer's takeover | [Connections and installation](#connections-and-installation) |
@@ -412,5 +412,5 @@ Connect take their logout warning from the verified peer flag in the confirmed `
   before the write reached reconnect handling (`892d5182b`).
 - **The last line of output.** `screen` and `send -r` output without a final line break left the shell prompt on the
   last line (#125 `2c49a8344`).
-- **Login tips.** A suggested `facade machine add` repeated Facade's key-only arguments, so it could never ask for a
+- **Login tips.** A suggested `parley machine add` repeated Facade's key-only arguments, so it could never ask for a
   password (#124 `b37417fb4`, `bf055a8ad`).

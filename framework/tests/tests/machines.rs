@@ -821,7 +821,7 @@ fn cold_roster_and_local_lists_never_use_a_saved_ssh_route() {
     assert!(listed.stdout.is_empty());
     assert_eq!(
         stderr(&listed),
-        "No running agents or connected guests on laptop.\n  Tip: Run 'facade start codex' to start an agent, or 'facade resume' to find resumable agents and saved sessions.\n"
+        "No running agents or connected guests on laptop.\n  Tip: Run 'parley start codex' to start an agent, or 'parley resume' to find resumable agents and saved sessions.\n"
     );
     assert_eq!(ssh_attempts(&remote), attempts);
 
@@ -831,7 +831,7 @@ fn cold_roster_and_local_lists_never_use_a_saved_ssh_route() {
     assert_eq!(resumed.status.code(), Some(0), "{}", stderr(&resumed));
     assert_eq!(
         stderr(&resumed),
-        "  Tip: Run 'facade resume <REFERENCE>' to resume an agent or saved session.\n"
+        "  Tip: Run 'parley resume <REFERENCE>' to resume an agent or saved session.\n"
     );
     let table = Table::parse(&stdout(&resumed));
     assert_eq!(table.column("Reference"), [saved.address.as_str()]);
@@ -918,7 +918,7 @@ fn reachable_list_and_stop_query_awake_peers_without_waking_sleeping_ones() {
         "{warning}"
     );
     assert!(
-        warning.ends_with("  Tip: Run 'facade machine list' to check the connection status.\n"),
+        warning.ends_with("  Tip: Run 'parley machine list' to check the connection status.\n"),
         "{warning}"
     );
     assert_eq!(ssh_serves(&sleeping), format!("{previous}no-start\n"));
@@ -954,7 +954,7 @@ fn reachable_list_and_stop_query_awake_peers_without_waking_sleeping_ones() {
             && stopped_error
                 .contains("Could not connect to gpu at gpu: SSH authentication failed.")
             && stopped_error
-                .ends_with("  Tip: Run 'facade machine list' to check the connection status.\n"),
+                .ends_with("  Tip: Run 'parley machine list' to check the connection status.\n"),
         "{stopped_error}"
     );
     assert_eq!(ssh_serves(&sleeping), format!("{previous}no-start\n"));
@@ -968,7 +968,7 @@ fn reachable_list_and_stop_query_awake_peers_without_waking_sleeping_ones() {
     assert!(named.stdout.is_empty());
     assert_eq!(
         stderr(&named),
-        "No running agents or connected guests on staging.\n  Tip: Run 'facade start --machine staging codex' to start an agent, or 'facade resume --machine staging' to find resumable agents and saved sessions.\n"
+        "No running agents or connected guests on staging.\n  Tip: Run 'parley start --machine staging codex' to start an agent, or 'parley resume --machine staging' to find resumable agents and saved sessions.\n"
     );
     assert_eq!(ssh_serves(&sleeping), format!("{previous}wake\n"));
     assert!(sleeping.hello_result().is_some());
@@ -989,7 +989,7 @@ fn reachable_list_and_stop_query_awake_peers_without_waking_sleeping_ones() {
     assert_eq!(resumable.status.code(), Some(0), "{}", stderr(&resumable));
     assert_eq!(
         stderr(&resumable),
-        "  Tip: Run 'facade resume <REFERENCE>' to resume an agent or saved session.\n"
+        "  Tip: Run 'parley resume <REFERENCE>' to resume an agent or saved session.\n"
     );
     let table = Table::parse(&stdout(&resumable));
     assert_eq!(table.column("Type"), ["Managed"]);
@@ -1087,7 +1087,7 @@ fn a_one_way_add_says_how_to_keep_a_connection_open() {
     assert!(
         notes.contains(&format!(
             "Note: devbox has no saved connection back to this machine. Its agents can reach agents \
-             here only while a connection is open.\n  Tip: To keep a connection open, run: facade \
+             here only while a connection is open.\n  Tip: To keep a connection open, run: parley \
              machine connect --home {home} devbox\n"
         )),
         "{notes}"
@@ -1143,7 +1143,7 @@ fn list_agents_answers_in_time_when_a_machine_never_answers() {
     );
 }
 
-/// `facade status` starts this machine's daemon and wakes each saved machine with the Facade
+/// `parley status` starts this machine's daemon and wakes each saved machine with the Facade
 /// Framework it has: an older build serves as it is, and a machine without one or needing a login
 /// is named with the reason.
 #[cfg(unix)]
@@ -1234,7 +1234,7 @@ fn status_wakes_saved_machines_without_installing() {
             "Error: Could not list the CLIs on \"staging\": Facade Framework is not installed on "
         ) && refused.contains(INSTALLS_IT)
             && refused.contains(
-                "  Tip: Specify a CLI to start, for example 'facade start --machine staging codex'."
+                "  Tip: Specify a CLI to start, for example 'parley start --machine staging codex'."
             ),
         "{refused}"
     );
@@ -1268,7 +1268,7 @@ fn status_wakes_saved_machines_without_installing() {
 /// What a refusal says installs Facade Framework on a machine that has none.
 #[cfg(unix)]
 const INSTALLS_IT: &str = "Start an agent there over a direct connection, or use the CLI command \
-                           'facade machine add' to install it.";
+                           'parley machine add' to install it.";
 
 /// A query that names a machine wakes it with the Facade Framework it has and installs nothing:
 /// `list --machine` and `resume --machine` list an older build as it is, and for a machine
@@ -1545,8 +1545,8 @@ fn a_foreground_connection_installs_nothing() {
     assert_eq!(refused.status.code(), Some(1), "{said}");
     assert!(
         said.contains(&format!(
-            "Facade Framework is not installed on staging. 'facade machine connect' can only start \
-             an existing installation.\n  Tip: Please install it with 'facade machine add --home \
+            "Facade Framework is not installed on staging. 'parley machine connect' can only start \
+             an existing installation.\n  Tip: Please install it with 'parley machine add --home \
              {home} staging'."
         )),
         "{said}"
@@ -4453,7 +4453,7 @@ mod authorization {
         assert_eq!(
             stdout(&removed),
             "No saved connection to laptop was found.\n  Tip: To revoke laptop's access to this \
-             machine, run 'facade machine remove --bidirectional laptop'.\n"
+             machine, run 'parley machine remove --bidirectional laptop'.\n"
         );
         kept_key(&local, &remote_keys, "laptop", &local_id);
 
@@ -4500,7 +4500,7 @@ mod authorization {
         assert_eq!(
             stdout(&removed),
             "No saved connection to laptop was found.\n  Tip: To revoke laptop's access to this \
-             machine, run 'facade machine remove --bidirectional laptop'.\n"
+             machine, run 'parley machine remove --bidirectional laptop'.\n"
         );
         let revoked = remote.run_facade(&["machine", "remove", "--bidirectional", "laptop"]);
         assert_eq!(revoked.status.code(), Some(0), "{}", stderr(&revoked));
@@ -4577,11 +4577,11 @@ mod authorization {
             "{warning}"
         );
         assert!(
-            warning.contains("devbox may still accept it.\n  Tip: When devbox is reachable, run 'facade machine add --home "),
+            warning.contains("devbox may still accept it.\n  Tip: When devbox is reachable, run 'parley machine add --home "),
             "{warning}"
         );
         assert!(
-            warning.ends_with("devbox' and then 'facade machine remove devbox'.\n"),
+            warning.ends_with("devbox' and then 'parley machine remove devbox'.\n"),
             "{warning}"
         );
         kept_key(&local, &remote_keys, "laptop", &local_id);
@@ -4823,7 +4823,7 @@ mod authorization {
                 "  Tip: Please check the return connection and SSH authorization on devbox."
                     .to_owned(),
                 format!(
-                    "On devbox, run 'facade machine list' and find the saved return connection to laptop (machine ID {local_id}). If it is still listed, run 'facade machine remove <MACHINE>' with the ID shown in that row."
+                    "On devbox, run 'parley machine list' and find the saved return connection to laptop (machine ID {local_id}). If it is still listed, run 'parley machine remove <MACHINE>' with the ID shown in that row."
                 ),
             ],
         );
@@ -5350,7 +5350,7 @@ fn a_forwarded_send_uses_its_budget_while_waiting_for_admission() {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("could not run facade send");
+        .expect("could not run parley send");
     peer.wait_for_gate(gate);
     std::thread::sleep(Duration::from_millis(1_250));
     peer.release_gate(gate);
@@ -8004,7 +8004,7 @@ fn three_machines_switch_routes_and_keep_saved_ssh_diagnostics() {
     assert_eq!(
         diagnostic,
         "Could not connect to lookout-host at third: the connection was refused. \
-         If its address changed, run 'facade machine add' again with the new address.",
+         If its address changed, run 'parley machine add' again with the new address.",
     );
     let failed = first.run_facade(&["list", "--machine", &third_id]);
     assert_eq!(failed.status.code(), Some(1), "{}", stderr(&failed));
@@ -8024,12 +8024,12 @@ fn three_machines_switch_routes_and_keep_saved_ssh_diagnostics() {
     assert_eq!(direct["state"], "ssh_interaction_required");
     assert_eq!(direct["transport"], ssh["transport"]);
     let repair = &direct["ssh_interaction"];
-    assert_eq!(repair["command"], json!(["facade", "machine", "add"]));
+    assert_eq!(repair["command"], json!(["parley", "machine", "add"]));
     assert_eq!(repair["message"], "SSH authentication failed.");
     assert_eq!(
         needs_login["ssh_error"],
         "Could not connect to lookout-host at third: SSH authentication failed. \
-         Run 'facade machine add' again with the same address and SSH options. \
+         Run 'parley machine add' again with the same address and SSH options. \
          If you used '--home' the first time, use it again.",
     );
     assert!(needs_login.get("route").is_none(), "{needs_login}");
@@ -8250,7 +8250,7 @@ fn a_one_way_notice_without_a_connection_is_dropped_and_logged_once() {
     assert_eq!(
         stderr(&output).trim_end(),
         format!(
-            "Error: {reach}\n  Tip: On laptop, run 'facade machine connect' to connect to this machine, or run 'facade machine add' here to save a connection to laptop."
+            "Error: {reach}\n  Tip: On laptop, run 'parley machine connect' to connect to this machine, or run 'parley machine add' here to save a connection to laptop."
         )
     );
     assert!(facade_notices(&mut caller).is_empty());
@@ -8388,12 +8388,12 @@ fn a_failed_first_hop_names_the_machine_and_the_machine_in_between() {
     assert!(!output.status.success());
     // NET-15. The saved hop's diagnostic preserves the category of the OpenSSH failure.
     let diagnostic = "Could not connect to middle at middle: the connection was refused. \
-                      If its address changed, run 'facade machine add' again with the new address.";
+                      If its address changed, run 'parley machine add' again with the new address.";
     let expected = format!("Could not reach provider through middle: {diagnostic}");
     assert_eq!(
         stderr(&output).trim_end(),
         format!(
-            "Error: {expected}\n  Tip: Run 'facade machine list' to check the connection status."
+            "Error: {expected}\n  Tip: Run 'parley machine list' to check the connection status."
         ),
         "{}",
         origin.daemon_log()
@@ -8451,7 +8451,7 @@ fn a_saved_ssh_failure_hides_the_destination_and_repair_from_agent_lists() {
     let person = origin.run_facade(&["list", "--machine", "lab-peer"]);
     let detail = stderr(&person);
     assert!(
-        detail.contains(destination) && detail.contains("facade machine add"),
+        detail.contains(destination) && detail.contains("parley machine add"),
         "{detail}"
     );
 
@@ -8464,7 +8464,7 @@ fn a_saved_ssh_failure_hides_the_destination_and_repair_from_agent_lists() {
     assert_eq!(row["ssh_error"], "The SSH connection was refused.", "{row}");
     let reply = listed.to_string();
     assert!(
-        !reply.contains(destination) && !reply.contains("facade machine add"),
+        !reply.contains(destination) && !reply.contains("parley machine add"),
         "{reply}"
     );
 }
@@ -8618,7 +8618,7 @@ fn query_with_one_silent_machine(command: &str, operation: &'static str) -> Outp
     output
 }
 
-/// NET-26. `facade status` names an awake machine whose query timed out and lists the others.
+/// NET-26. `parley status` names an awake machine whose query timed out and lists the others.
 #[test]
 fn status_lists_other_machines_when_one_session_stops_answering() {
     let output = query_with_one_silent_machine("status", "cli.list");
@@ -8636,7 +8636,7 @@ fn status_lists_other_machines_when_one_session_stops_answering() {
     assert!(!row("good").contains("Could not list CLIs"), "{said}");
 }
 
-/// NET-26. `facade resume` warns when an awake machine times out and receives the other machine's reply.
+/// NET-26. `parley resume` warns when an awake machine times out and receives the other machine's reply.
 #[test]
 fn resume_lists_other_machines_when_one_session_stops_answering() {
     let output = query_with_one_silent_machine("resume", "internal.resume_records");

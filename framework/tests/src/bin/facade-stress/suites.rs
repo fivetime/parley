@@ -200,7 +200,7 @@ pub fn run(options: SuiteOptions) {
     }
 }
 
-/// `facade --version` of the build under test.
+/// `parley --version` of the build under test.
 fn build_version() -> String {
     Command::new(&test_binaries().facade)
         .arg("--version")
@@ -305,7 +305,7 @@ impl<'a> Bench<'a> {
         command
     }
 
-    /// Runs `facade <args>` and times it from its start to its exit.
+    /// Runs `parley <args>` and times it from its start to its exit.
     fn timed(&self, args: &[&str]) -> (f64, Output) {
         let mut command = self.facade(args);
         let began = Instant::now();
@@ -328,7 +328,7 @@ impl<'a> Bench<'a> {
         ]
     }
 
-    /// `facade start -d --name <name> <stand-in>`: the agent, and how long the command took.
+    /// `parley start -d --name <name> <stand-in>`: the agent, and how long the command took.
     fn start(&self, name: &str) -> Result<(Agent, f64), String> {
         self.start_with(name, &[])
     }
@@ -383,7 +383,7 @@ impl<'a> Bench<'a> {
         count
     }
 
-    /// The controls taken right before a sample: `facade --version` (a process of the same
+    /// The controls taken right before a sample: `parley --version` (a process of the same
     /// program, start to exit) and a hello on a new connection to the daemon (one local round
     /// trip with its connect).
     fn control(&self, recorder: &mut Recorder, batch: u32, i: u32) -> (f64, f64) {
@@ -391,7 +391,7 @@ impl<'a> Bench<'a> {
         let mut sample =
             Sample::new(&self.options.suite, "control.version", batch, i).total(version_ms);
         if !output.status.success() {
-            sample = sample.failed("facade --version failed");
+            sample = sample.failed("parley --version failed");
         }
         record(recorder, sample);
         let began = Instant::now();
@@ -1013,7 +1013,7 @@ fn c2(bench: &Bench, recorder: &mut Recorder, guest: &mut Guest, agent: &Agent) 
     }
 }
 
-/// The stand-in's terminal input: `facade attach` to the agent, or the stand-in run directly.
+/// The stand-in's terminal input: `parley attach` to the agent, or the stand-in run directly.
 fn attach_terminal(bench: &Bench, agent: &Agent) -> TestTerminal {
     let term = TestTerminal::spawn(&mut bench.facade(&["attach", &agent.id]), 100, 30);
     assert!(
@@ -1132,7 +1132,7 @@ fn clear_input(term: &TestTerminal, draft: &mut String) {
     std::thread::sleep(Duration::from_millis(300));
 }
 
-/// S3: a key's echo through `facade attach`, each after the same key into the stand-in run
+/// S3: a key's echo through `parley attach`, each after the same key into the stand-in run
 /// directly (the control: the CLI's own echo and one terminal).
 fn s3(bench: &Bench, recorder: &mut Recorder, agent: &Agent) {
     let suite = &bench.options.suite;
@@ -1185,7 +1185,7 @@ fn s3(bench: &Bench, recorder: &mut Recorder, agent: &Agent) {
     }
 }
 
-/// S5: `facade start -d` until the agent is Idle, each after the control: the stand-in started
+/// S5: `parley start -d` until the agent is Idle, each after the control: the stand-in started
 /// directly in a terminal until it draws its input.
 fn s5(bench: &Bench, recorder: &mut Recorder, wire: &mut Wire) {
     let suite = &bench.options.suite;
@@ -1460,7 +1460,7 @@ fn slope(points: &[(f64, f64)]) -> Option<f64> {
 }
 
 /// R3: `--flooders` agents printing continuously for `--flood-seconds`, while keys are echoed
-/// through `facade attach` and messages sent with `send -w` to one quiet agent; the Facade
+/// through `parley attach` and messages sent with `send -w` to one quiet agent; the Facade
 /// processes' memory every 5 s.
 fn r3(options: &SuiteOptions, recorder: &mut Recorder) {
     let bench = Bench::new(options, "perfflood");

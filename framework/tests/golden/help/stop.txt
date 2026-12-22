@@ -1,24 +1,24 @@
 Stop one or more running agents.
 
 Stopping an agent keeps its record, final screen, and any saved session.
-Use 'facade screen' to read its final output or 'facade resume' to
+Use 'parley screen' to read its final output or 'parley resume' to
 resume a saved session.
 
 Facade Framework cannot stop guests. They are skipped when stopping
 all agents on a machine or across machines.
 
 Usage:
-  facade stop <AGENT>...
-  facade stop --local
-  facade stop --machine <MACHINE>
-  facade stop --all
+  parley stop <AGENT>...
+  parley stop --local
+  parley stop --machine <MACHINE>
+  parley stop --all
 
 Examples
-  facade stop Nova
-  facade stop a1 a2@devbox
-  facade stop --local
-  facade stop --machine devbox
-  facade stop --all
+  parley stop Nova
+  parley stop a1 a2@devbox
+  parley stop --local
+  parley stop --machine devbox
+  parley stop --all
 
 Arguments
   <AGENT>...  Agent addresses (e.g. a1@devbox), IDs, or unique names

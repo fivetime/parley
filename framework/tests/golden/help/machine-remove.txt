@@ -7,15 +7,15 @@ Add '--bidirectional' to also remove the return connection and the
 other machine's Facade Framework SSH access to this machine.
 Agents on both machines keep running.
 
-Usage: facade machine remove [--bidirectional] <MACHINE>
+Usage: parley machine remove [--bidirectional] <MACHINE>
 
 Examples
-  facade machine remove devbox
-  facade machine remove 9a0d44b2
-  facade machine remove --bidirectional devbox
+  parley machine remove devbox
+  parley machine remove 9a0d44b2
+  parley machine remove --bidirectional devbox
 
 Arguments
-  <MACHINE>  Machine name or ID from 'facade machine list'
+  <MACHINE>  Machine name or ID from 'parley machine list'
 
 Options
       --bidirectional  Remove the saved connection and Facade Framework

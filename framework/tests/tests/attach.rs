@@ -27,7 +27,7 @@ fn assert_detach_receipt(term: &TestTerminal, name: &str, address: &str) {
         term.text()
     );
     assert_eq!(term.output_count(&detached), 1);
-    assert_eq!(term.output_count("Tip: Run 'facade attach"), 0);
+    assert_eq!(term.output_count("Tip: Run 'parley attach"), 0);
 }
 
 fn wait_for_title(term: &TestTerminal, from: usize, title: &str) {
@@ -1274,7 +1274,7 @@ fn attach_refuses_the_removed_mouse_option() {
     let error = stderr(&refused);
     assert_eq!(refused.status.code(), Some(2), "{error}");
     assert!(error.contains("Unknown option '--mouse'."), "{error}");
-    assert!(error.contains("Usage: facade attach <AGENT>"), "{error}");
+    assert!(error.contains("Usage: parley attach <AGENT>"), "{error}");
     assert!(
         !home.path.join("framework").exists(),
         "invalid arguments reached Facade Framework"
@@ -2214,7 +2214,7 @@ fn claude_is_the_test_cli(home: &TestHome) -> DaemonTestClient {
     connect(home)
 }
 
-/// Runs `facade <args>` in the background with `env`, and returns its output.
+/// Runs `parley <args>` in the background with `env`, and returns its output.
 fn facade_with(home: &TestHome, args: &[&str], env: &[(&str, &str)]) -> String {
     let output = home
         .command(&test_binaries().facade)
@@ -2227,7 +2227,7 @@ fn facade_with(home: &TestHome, args: &[&str], env: &[(&str, &str)]) -> String {
     stdout(&output)
 }
 
-/// The Agent State `facade status` gives `agent`.
+/// The Agent State `parley status` gives `agent`.
 fn state_of(home: &TestHome, agent: &str) -> String {
     let status = home.run_facade_ok(&["status", agent]);
     status_field(&status, "State")
@@ -2235,7 +2235,7 @@ fn state_of(home: &TestHome, agent: &str) -> String {
         .to_string()
 }
 
-/// The Agent State `facade list` gives the agent named `name`.
+/// The Agent State `parley list` gives the agent named `name`.
 fn listed_state(home: &TestHome, name: &str) -> String {
     let list = home.run_facade_ok(&["list"]);
     let table = Table::parse(&list);
@@ -2245,7 +2245,7 @@ fn listed_state(home: &TestHome, name: &str) -> String {
     table.cell(row, "State").to_string()
 }
 
-/// A host shell that sets its own title, then runs `facade <args>` in the foreground with `env`,
+/// A host shell that sets its own title, then runs `parley <args>` in the foreground with `env`,
 /// and says HOST-RETURN when it ends. Returned once the CLI's input box shows.
 fn host_running(home: &TestHome, args: &[&str], env: &[(&str, &str)]) -> TestTerminal {
     let mut host = home.command(shell());
@@ -2493,7 +2493,7 @@ fn a_resumed_claude_code_shows_no_glyph_until_it_reports_again() {
     ends_with_the_host_s_title(&mut term, b"\x04", "resume");
 }
 
-/// Claude Code that already set its negotiated title shows its glyph to each viewer: `facade attach`
+/// Claude Code that already set its negotiated title shows its glyph to each viewer: `parley attach`
 /// and an editor watching the `attach` topic get it in the snapshot's title, and both see the
 /// working frames and the resting glyph that follow.
 #[test]

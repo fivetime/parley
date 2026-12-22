@@ -100,7 +100,7 @@ impl fmt::Display for AddressError {
             Self::EmptyAgent => "An agent reference cannot be empty",
             Self::BareAgentNumber => "Expected an agent ID such as a42 or an agent name",
             Self::NoUniqueMachineSelector => {
-                "No unique machine selector is available. Use 'facade machine rename' to rename a conflicting machine, then retry."
+                "No unique machine selector is available. Use 'parley machine rename' to rename a conflicting machine, then retry."
             }
         })
     }

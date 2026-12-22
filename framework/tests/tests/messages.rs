@@ -1,4 +1,4 @@
-//! Messages: `facade send` and `facade rename`, delivery by each agent's typist with its draft
+//! Messages: `parley send` and `parley rename`, delivery by each agent's typist with its draft
 //! protected, a read that takes a waiting message so it is never typed, what a send's receipt and
 //! its repeat by request ID say across a daemon crash, and a command in an agent's terminal acting
 //! as the command line.
@@ -19,7 +19,7 @@ fn facade_as(home: &TestHome, agent: &str, args: &[&str]) -> Output {
         .expect("could not run facade")
 }
 
-/// Starts `facade send` in the background.
+/// Starts `parley send` in the background.
 fn send_in_background(home: &TestHome, args: &[&str]) -> Child {
     let mut command = home.command(&test_binaries().facade);
     command
@@ -28,7 +28,7 @@ fn send_in_background(home: &TestHome, args: &[&str]) -> Child {
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    command.spawn().expect("could not run facade send")
+    command.spawn().expect("could not run parley send")
 }
 
 /// An `agent.send` from the command line under way: its connection and the call's ID.
@@ -534,7 +534,7 @@ fn messages_go_into_a_cli_that_redraws_without_a_pause() {
     }
 }
 
-/// Opens the person's window on agent `agent`: `facade attach` in a terminal of its own.
+/// Opens the person's window on agent `agent`: `parley attach` in a terminal of its own.
 fn attached(home: &TestHome, agent: &str) -> TestTerminal {
     let term = TestTerminal::spawn(
         home.command(&test_binaries().facade)
@@ -901,7 +901,7 @@ fn rename_trims_a_name_and_gives_a_blank_one_a_default() {
     assert!(
         unknown.status.code() == Some(1)
             && stderr(&unknown)
-                == "Error: No agent or guest matches \"nobody\".\n  Tip: Run 'facade list' to find an agent.\n",
+                == "Error: No agent or guest matches \"nobody\".\n  Tip: Run 'parley list' to find an agent.\n",
         "{}",
         stderr(&unknown)
     );
@@ -1425,8 +1425,8 @@ fn an_unrecognized_composer_reports_why_it_holds_delivery() {
         format!(
             "Error: Could not deliver {} to worker ({address}). Facade Framework could not \
              recognize the recipient's message input: the CLI showed no cursor.\n  \
-             Tip: Check the recipient's terminal with 'facade attach {address}' or \
-             'facade screen {address}', then try again.\n",
+             Tip: Check the recipient's terminal with 'parley attach {address}' or \
+             'parley screen {address}', then try again.\n",
             receipt_id(&home, &worker.id, "m1")
         )
     );
@@ -1496,7 +1496,7 @@ fn a_send_whose_recipient_is_removed_before_its_answer_still_answers() {
     home.wait_for_gate("before-send-answer");
     home.remove_agent("worker");
     home.release_gate("before-send-answer");
-    let sent = output_within(send, secs(10)).expect("facade send answers");
+    let sent = output_within(send, secs(10)).expect("parley send answers");
     assert_eq!(stdout(&sent).trim(), receipt, "{}", stderr(&sent));
 }
 
@@ -2270,7 +2270,7 @@ fn a_message_whose_recipient_is_not_listed_after_a_restart_fails_at_its_deadline
     assert!(home.submitted_messages().is_empty());
 }
 
-/// `facade send` takes its options before the text or after it, and a usage error shows them
+/// `parley send` takes its options before the text or after it, and a usage error shows them
 /// first, as its help does.
 #[test]
 fn send_takes_its_options_before_or_after_the_text() {
@@ -2281,8 +2281,8 @@ fn send_takes_its_options_before_or_after_the_text() {
         (
             Some(2),
             "Error: Unknown option '--bogus'.\n\
-             Usage: facade send [OPTIONS] <RECIPIENT> <TEXT>\n  \
-             Tip: Run 'facade send --help' for examples and options.\n"
+             Usage: parley send [OPTIONS] <RECIPIENT> <TEXT>\n  \
+             Tip: Run 'parley send --help' for examples and options.\n"
                 .into()
         )
     );

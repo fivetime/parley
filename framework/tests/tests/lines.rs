@@ -8,7 +8,7 @@ use std::process::{Command, Output, Stdio};
 use facade_scenarios::serde_json::{Value, json};
 use facade_scenarios::*;
 
-/// Runs `facade <words>` as a CLI runs a hook line, with a session-start event on standard input.
+/// Runs `parley <words>` as a CLI runs a hook line, with a session-start event on standard input.
 fn hook_line(home: &TestHome, words: &[&str]) -> Output {
     let mut command = home.command(&test_binaries().facade);
     let mut child = command

@@ -1182,7 +1182,7 @@ fn metric(values: impl Iterator<Item = Option<f64>>) -> Value {
     })
 }
 
-/// The addresses `facade stop` printed a receipt for (SHELL-13).
+/// The addresses `parley stop` printed a receipt for (SHELL-13).
 pub(super) fn stop_receipts(text: &str) -> HashSet<&str> {
     text.lines()
         .filter_map(|line| {
@@ -1427,7 +1427,7 @@ fn facade_rows(level: &Value) -> Vec<(&'static str, String)> {
             decimal(&metrics["cpu_psi_some_avg10"]["peak"]),
         ),
         (
-            "Stop accepted (facade stop --all)",
+            "Stop accepted (parley stop --all)",
             seconds(&stop["accepted_seconds"]),
         ),
         (

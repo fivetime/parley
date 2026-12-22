@@ -16,11 +16,11 @@ and the real-CLI ramps and soaks below report elapsed time and resources under s
 
 | Metric | What | Reported as |
 | --- | --- | --- |
-| S1 Local send | `facade send -w` and MCP `send_message` to an agent on the same machine: Facade's own time; and the time until each real CLI has taken and submitted the message | Facade's own time p95; each CLI's median |
+| S1 Local send | `parley send -w` and MCP `send_message` to an agent on the same machine: Facade's own time; and the time until each real CLI has taken and submitted the message | Facade's own time p95; each CLI's median |
 | S2 Remote send | The same to an agent on another machine with the connection open | Round trips over the local send, plus the residual ms |
-| S3 Keystroke echo | A key typed through `facade attach` until the CLI's echo shows | Local p95; remote: round trips plus residual ms |
+| S3 Keystroke echo | A key typed through `parley attach` until the CLI's echo shows | Local p95; remote: round trips plus residual ms |
 | S4 Cold connect | The first operation on a machine whose SSH session has closed | Extra time over the system `ssh` logging in and running one command, with the same options |
-| S5 Agent start | `facade start -d` until the agent is Idle | Extra time over the same CLI started alone in a terminal |
+| S5 Agent start | `parley start -d` until the agent is Idle | Extra time over the same CLI started alone in a terminal |
 | R1 Idle | Keeper and daemon memory with one idle agent, and their CPU | Median over 60 s |
 | R2 Per agent | Memory added by each agent: the daemon's share, its relay, and on Windows its OpenConsole | Slope from 1 to 100 agents |
 | R3 Many agents | 100 agents printing continuously for 10 minutes | Total memory; echo and message p95 |
@@ -62,7 +62,7 @@ signed packages. Facade's own time counts Grok Build's measured 80 ms wait befor
 
 The released Linux x64 musl 0.0.3 package (`05c12ec94`) and the CI candidate from run `46962183480`
 (`67a0a8468`) were checked against their package checksums and build stamps. Each pair compares a cold
-`facade list --machine` with awake daemons and an empty roster against a fresh system SSH login using the
+`parley list --machine` with awake daemons and an empty roster against a fresh system SSH login using the
 same options and login profile. The runs alternate which command starts first and compare the builds in the
 same period. The extra time is the difference between commands within a pair.
 
@@ -179,7 +179,7 @@ flood. In the three pairs above, send p95 fell by 1.3, 0.5 and 1.6 ms.
   pool is 64 threads with idle threads retired after a second on every platform. 0.0.2's Linux package fell to about a
   dozen messages a minute, each 1.5-3.6 s, when 100 printing agents checkpointed together; the candidate kept
   message p99 under 170 ms with 71 threads instead of 302.
-- **Resuming saved sessions.** `facade resume --local` reads a Claude Code transcript's title records without
+- **Resuming saved sessions.** `parley resume --local` reads a Claude Code transcript's title records without
   parsing every line: 58% faster on a 200 MB project on Windows, the same output.
 - **Deliveries under load.** Found by the real-CLI ramps and fixed: Codex's and OpenCode's submissions confirmed
   across the console's lost paints on Windows; Muse Code's Enter taken as a newline; Grok Build 1.0.97 on Windows
@@ -314,8 +314,8 @@ Windows, which this measurement does not reach. The numbers below compare the tw
 The route is a veth pair between two network namespaces with 60 ms of netem delay at each end: 120.0 ms by ping and
 120.1 ms over TCP. Each build completed 24 pairs in each of two runs, one pair a round, alternating which command starts
 first, with test CLIs only. Unlike 0.0.4's runs, the SSH server was a test sshd in the namespace with its own
-configuration and port; both builds were installed in the remote test home before `facade machine add`, as the namespace
-has no route out for it to download them; each home's `facade machine link` was ended before the pairs, so that the
+configuration and port; both builds were installed in the remote test home before `parley machine add`, as the namespace
+has no route out for it to download them; each home's `parley machine link` was ended before the pairs, so that the
 session the tool ends is the daemon's own; and the tool was built from `b09f4c153` without its `perf` feature.
 
 | Run | 0.0.4 extra p50 / p95 | Candidate extra p50 / p95 | Candidate extra less TCP RTT, p50 | Median saving (95% interval) |
@@ -631,7 +631,7 @@ recompute and compare.
 and the first route is the baseline; `framework/scripts/perf/cold-connect.example.json` compares two. A route's
 initiating home and the remote home it reaches run the same build and no agent: install each build in its own
 test home with `lab.sh install` or `lab.sh install-release`, then save the route in it with
-`facade machine add --home <remote home>`, which installs that build there (SHELL-19). The cell runs alone. Each
+`parley machine add --home <remote home>`, which installs that build there (SHELL-19). The cell runs alone. Each
 round takes one pair on every route, and every other round reverses their order, so the builds share each period of
 the network.
 
@@ -815,7 +815,7 @@ cannot reconstruct missing initial state and rejects a log requiring its own che
 untouched, including the predecessor's delivery-replay utility, which is not a memory benchmark.
 
 Each level runs in a new Facade home with YOLO on and the entries `flower-claude`, `flower-codex`, `flower-opencode`
-and `flower-pi`. Each seat starts with `facade start -d` from its own `HOME`, which holds its CLI's settings and
+and `flower-pi`. Each seat starts with `parley start -d` from its own `HOME`, which holds its CLI's settings and
 sessions, and the CLI gets that environment (START-1) with the operator's `PATH`, user, shell, locale and `TZ`.
 The controller, version probes, gateway and seats each get isolated home and temporary folders. On Windows,
 `USERPROFILE`, `APPDATA`, `LOCALAPPDATA` and `ProgramData` also name folders inside that profile; the system's
@@ -844,7 +844,7 @@ flowers the level did not put in, as a model may, so the level stops at once as 
 the seat, its CLI and the text. A turn that ends on the CLI's error, such as a provider's incomplete reply, has
 ended too, and the report counts it. Then the level puts the flowers `FLOWER <run> <n>` into random seats. A seat
 that receives one sends the same text to another seat with MCP `send_message`. After `seconds`, or when the gateway
-stops, the gateway refuses new calls, the accepted messages get `drain_seconds`, and one `facade stop --all` ends
+stops, the gateway refuses new calls, the accepted messages get `drain_seconds`, and one `parley stop --all` ends
 the seats (SHELL-12). Each process of the home is watched by PID and birth until it ends. The daemon and the keeper
 end on their own (LIFE-39, LIFE-40); what still runs after `stop_seconds` is ended by its recorded identity and
 counted. On Windows, the termination handle's creation time must match the recorded birth before that same
@@ -911,7 +911,7 @@ reference; the remote worker and seats receive no provider key. There is no seco
 redistribution. The optional absent port is for same-host fake station fixtures, not a remote model path.
 
 `sites.connect` supplies the SSH arguments for the held, ordinary
-`facade machine connect --home <remote.home>` link (SHELL-19). Worker transport and this Facade link are
+`parley machine connect --home <remote.home>` link (SHELL-19). Worker transport and this Facade link are
 separate connections to the same assigned peer. Setup failure ends the run. A guard failure on either
 station stops the whole round. At load end the controller seals the gateway, drains the receiving
 inboxes, closes the held Facade connection and asks each station for `stop --local` (SHELL-12). Each station
@@ -962,7 +962,7 @@ at once on Windows, that took longer than START-44's 30 seconds. A person's Code
 already migrated, and `codex_home` gives the seats one: a folder made by one earlier start of the same Codex version,
 without its sessions, logs and settings. Each Codex seat's home starts as its own copy of it.
 
-Every level times its start this way. The clock starts just before the first `facade start -d`. A queued start
+Every level times its start this way. The clock starts just before the first `parley start -d`. A queued start
 (START-63) returns only once its CLI runs, so the seats are watched from the first start on: each round lists the home's
 agents once with `agent.list` and inspects the seats that list as idle, and a seat is ready at the round that finds
 it idle with Facade's tools available. Rounds are 200 ms apart. `summary.json` gives, for the level and for each

@@ -4,10 +4,10 @@ The list shows each machine's name, ID, connection status,
 Facade Framework version, connection route, and whether its SSH
 connection is saved.
 
-Usage: facade machine list
+Usage: parley machine list
 
 Examples
-  facade machine list
+  parley machine list
 
 Options
   -h, --help  Show help

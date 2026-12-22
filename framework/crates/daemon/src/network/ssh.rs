@@ -35,7 +35,7 @@ const UPGRADE_DIALER: &str = "The machine opening this saved connection runs an 
 fn missing_installation(machine: &str) -> String {
     format!(
         "Facade Framework is not installed on {machine}; nothing was installed. Start an agent \
-         there over a direct connection, or use the CLI command 'facade machine add' to install \
+         there over a direct connection, or use the CLI command 'parley machine add' to install \
          it."
     )
 }
@@ -103,7 +103,7 @@ impl FailedAttempt {
             // NET-14, SEC-13. Name the repair command without copying saved option values.
             interaction = Some(SshInteraction {
                 message: message.into(),
-                command: ["facade", "machine", "add"].map(str::to_owned).into(),
+                command: ["parley", "machine", "add"].map(str::to_owned).into(),
             });
         } else if let Some(cause) = cause {
             error.message = cause.message().into();
@@ -129,7 +129,7 @@ impl FailedAttempt {
         }
         self.interaction.as_ref().map(|_| {
             format!(
-                "{} Run 'facade machine add' again with the saved SSH options and remote data folder.",
+                "{} Run 'parley machine add' again with the saved SSH options and remote data folder.",
                 self.error.message
             )
         })
@@ -221,13 +221,13 @@ impl FailedAttempt {
 
         if interaction {
             message.push_str(
-                " Run 'facade machine add' again with the same address and SSH options. \
+                " Run 'parley machine add' again with the same address and SSH options. \
                  If you used '--home' the first time, use it again.",
             );
         } else if !recognized {
             // NET-33. Adding the same verified machine again updates its saved connection.
             message.push_str(
-                " If its address changed, run 'facade machine add' again with the new address.",
+                " If its address changed, run 'parley machine add' again with the new address.",
             );
         }
         self.person_message = Some(message);
@@ -1029,7 +1029,7 @@ mod tests {
         assert!(agent.data.details.is_none());
         assert!(person.message.contains("saved-peer"));
         assert!(person.message.contains("SSH authentication failed."));
-        assert!(person.message.contains("facade machine add"));
+        assert!(person.message.contains("parley machine add"));
         for value in [agent, person] {
             let response = serde_json::to_string(&value).unwrap();
             assert!(!response.contains("private-key-7"), "{response}");
@@ -1048,7 +1048,7 @@ mod tests {
         assert_eq!(failure.for_caller(false), wire::error("unavailable", cause));
         assert_eq!(failure.ssh_error().as_deref(), Some(cause));
         let diagnostic = "Could not connect to lab-peer at user@192.0.2.7: the SSH login did not respond within 10 seconds. \
-                          If its address changed, run 'facade machine add' again with the new address.";
+                          If its address changed, run 'parley machine add' again with the new address.";
         assert_eq!(failure.person_diagnostic().as_deref(), Some(diagnostic));
         assert_eq!(failure.for_caller(true).message, diagnostic);
     }
@@ -1057,8 +1057,8 @@ mod tests {
     #[test]
     fn saved_login_diagnostics_match_the_cause_and_stage() {
         let update =
-            " If its address changed, run 'facade machine add' again with the new address.";
-        let repair = " Run 'facade machine add' again with the same address and SSH options. \
+            " If its address changed, run 'parley machine add' again with the new address.";
+        let repair = " Run 'parley machine add' again with the same address and SSH options. \
                       If you used '--home' the first time, use it again.";
         let cases = [
             (
@@ -1256,7 +1256,7 @@ mod tests {
         assert_eq!(
             missing.message,
             "Facade Framework is not installed on lab-peer; nothing was installed. Start an \
-             agent there over a direct connection, or use the CLI command 'facade machine add' \
+             agent there over a direct connection, or use the CLI command 'parley machine add' \
              to install it."
         );
     }

@@ -30,7 +30,7 @@ pub(super) struct Plan {
     /// The EU loopback port reserved for the reverse forward; absent for local fake stations.
     #[serde(default)]
     gateway_port: Option<u16>,
-    /// SSH arguments to `facade machine connect --home <remote.home>`.
+    /// SSH arguments to `parley machine connect --home <remote.home>`.
     connect: Vec<String>,
 }
 

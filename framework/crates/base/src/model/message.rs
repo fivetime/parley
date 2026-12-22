@@ -316,7 +316,7 @@ pub fn start_result_text_at(
                 lines.push(format!("The agent {exit}."));
                 lines.push(match &agent.session {
                     Some(session) => format!(
-                        "Facade Framework recorded session {}. Use the CLI command `facade resume` \
+                        "Facade Framework recorded session {}. Use the CLI command `parley resume` \
                          to check this session before starting a new agent.",
                         display_name(session)
                     ),
@@ -1030,7 +1030,7 @@ mod tests {
         };
         assert!(words(&ended_with_session, ended).ends_with(
             "The agent ended with exit code 7.\n\
-             Facade Framework recorded session recorded-session. Use the CLI command `facade \
+             Facade Framework recorded session recorded-session. Use the CLI command `parley \
              resume` to check this session before starting a new agent."
         ));
         let unconfirmed = delivery(

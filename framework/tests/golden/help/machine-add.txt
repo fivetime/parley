@@ -15,13 +15,13 @@ If the machine's address changes, run this command again with its new
 address. If you used '--home' before, use it again with the same path.
 The path must be absolute; '~' is not expanded on the remote machine.
 
-Usage: facade machine add [OPTIONS] <SSH_ARGS>...
+Usage: parley machine add [OPTIONS] <SSH_ARGS>...
 
 Examples
-  facade machine add --bidirectional devbox
-  facade machine add devbox
-  facade machine add user@devbox
-  facade machine add -p 2222 -i ~/.ssh/work user@devbox
+  parley machine add --bidirectional devbox
+  parley machine add devbox
+  parley machine add user@devbox
+  parley machine add -p 2222 -i ~/.ssh/work user@devbox
 
 Arguments
   <SSH_ARGS>...  SSH options and destination, passed directly to ssh

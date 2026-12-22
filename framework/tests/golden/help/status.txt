@@ -8,12 +8,12 @@ Pass an agent address, ID, or name to see its status, working directory,
 and launch details. Running agents and connected guests take priority
 over ended agents with the same name.
 
-Usage: facade status [AGENT]
+Usage: parley status [AGENT]
 
 Examples
-  facade status
-  facade status Nova
-  facade status a5@laptop
+  parley status
+  parley status Nova
+  parley status a5@laptop
 
 Arguments
   [AGENT]  Agent or guest address, ID, or unique name

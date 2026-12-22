@@ -32,7 +32,7 @@ Other programs and protocols keep their own words: the standard library's `spawn
 | run | One execution of a managed agent's CLI, from a start or a resume until it ends | process, child, session (for this) |
 | process | An operating system's process: its ID, its group (on Windows, its job), its exit | run (for this) |
 | session | A CLI's own session, the one it can resume | conversation |
-| session name | A name the CLI saved for its session. Shell shows it in the `Session` column and on the `Session` line of `facade status` | terminal title |
+| session name | A name the CLI saved for its session. Shell shows it in the `Session` column and on the `Session` line of `parley status` | terminal title |
 | session preview | Text from the native session history that Shell shows for an unnamed session where it shows a session name | session ID (for this), conversation preview |
 | Guest | An agent created for a single `facade-mcp` connection with its own identity. It has a name and inbox for the life of that connection | MCP member, hook-based guest |
 | CLI | A coding program Facade Framework runs, such as Claude Code or Codex | tool, client (for this) |
@@ -155,7 +155,7 @@ the identity of that run or matches the agent's own CLI session. Each other conn
 |---|---|---|
 | window | A VS Code window. A viewer can supply its name when it attaches | — |
 | workspace | The VS Code context that remembers agents opened or started there and shares Pins between its windows | logical window, member window (for the list) |
-| Attach | Open a live view of an agent's terminal and type into it. Shell uses `facade attach` for the same action | adopt, take over |
+| Attach | Open a live view of an agent's terminal and type into it. Shell uses `parley attach` for the same action | adopt, take over |
 | Pin | Keep an agent on the workspace's list of agents to resume when it reopens | pinning an editor tab (for this) |
 | location | A machine and folder offered when starting an agent. The folder can be a checkout, worktree or ordinary folder | place |
 | folder | A folder on disk | directory, dir |
@@ -237,8 +237,8 @@ For a Guest, YOLO determines reach. Shell and VS Code have full reach for the ac
 | machine selector | A machine name, short ID or full ID. Look it up by name and by ID. If it matches different machines, report the ambiguity | `id:` selector |
 | daemon start ID | A random UUID v4 generated each time the daemon starts and kept in memory. Machine introductions and tables carry it as `boot_id` to recognize the same running daemon on several connections | machine ID, OS boot ID |
 | connection | A direct SSH channel between two machines that carries one bidirectional machine session | link, route (for this) |
-| saved connection | An SSH connection saved by `facade machine add` so awake machines can reconnect in the background | — |
-| temporary connection | A connection held by a foreground `facade machine connect` command until that command exits | saved connection (for this) |
+| saved connection | An SSH connection saved by `parley machine add` so awake machines can reconnect in the background | — |
+| temporary connection | A connection held by a foreground `parley machine connect` command until that command exits | saved connection (for this) |
 | remote probe | What Facade Framework runs first over a new SSH login: it learns the login shell and the version of Facade Framework installed there, `RemoteProbe` | probe (for this) |
 | machine session | The two-way JSON-RPC exchange on a live connection. The daemons introduce themselves with `hello` before exchanging requests, responses, notifications and cancellations | CLI session, SSH login (for this) |
 | machine table sync | A daemon sending its machine table over a machine session, as an id-less `advertise`, after the table changes or a machine joins | advertisement (for this) |
@@ -248,7 +248,7 @@ For a Guest, YOLO determines reach. Shell and VS Code have full reach for the ac
 | wake | Start a sleeping machine's Facade Framework over SSH when an operation names it or needs it along the saved route to the named machine | reconnect (for this) |
 | unreachable | A known machine Facade Framework could not reach over the network | sleeping, ended, removed (for this) |
 | disconnected | A saved connection appears as `Disconnected` in the machine table when it has no live connection or connection attempt in progress and the current daemon has recorded no probe or connection failure. A remote card or attached terminal is disconnected after losing its live feed and keeps the last view until a fresh snapshot arrives | sleeping, unreachable, ended, removed |
-| SSH interaction required | The state of a saved connection when background SSH needs a person to authenticate or verify the host. Shell shows `needs SSH login` and gives the `facade machine add` command to run | unreachable (for this reason) |
+| SSH interaction required | The state of a saved connection when background SSH needs a person to authenticate or verify the host. Shell shows `needs SSH login` and gives the `parley machine add` command to run | unreachable (for this reason) |
 | machine ID conflict | Two live daemons claim the same machine ID with different daemon start IDs. Facade Framework refuses the conflicting connection and reports both paths with `machine_id_conflict` | duplicate machine name, alternate route (for this) |
 
 ## Agent and message addresses
@@ -261,8 +261,8 @@ For a Guest, YOLO determines reach. Shell and VS Code have full reach for the ac
 | address | A number qualified by a machine, such as `a3@devbox`, `a3@9a0d44b2` or `m17@devbox`. Facade Framework gives a machine-qualified agent address, including for agents on the local machine. MCP lists an agent's address in `id`. An explicit `id:` machine selector works when names or ID spellings collide | `@name` |
 | command-line reply address | An address such as `c42@devbox`, derived from the original message `m42@devbox`. The waiting Shell command receives the first linked reply from the original recipient | agent reference (for this) |
 | agent reference | The Shell term in prose for a copyable agent address such as `a3@devbox`. Tables use the heading `Reference`, and output templates use `{ref}` | — |
-| session ID | The CLI's full identifier for a session, such as a lowercase UUID, OpenCode's `ses_…` or Devin's `pickled-fighter`. `facade status` shows an agent's on its `Session ID` line | saved session ID |
-| session selector | The text that selects one saved session for `facade resume` in a folder: the first eight characters of its session ID when they select no other saved session that `agent.resume` searches in that folder, including those of managed agents, which have no `Saved` row; otherwise the full session ID. `agent.resume_list` gives it as `session_selector`, and a `Saved` row's `Reference` shows it | short ID, prefix (for this) |
+| session ID | The CLI's full identifier for a session, such as a lowercase UUID, OpenCode's `ses_…` or Devin's `pickled-fighter`. `parley status` shows an agent's on its `Session ID` line | saved session ID |
+| session selector | The text that selects one saved session for `parley resume` in a folder: the first eight characters of its session ID when they select no other saved session that `agent.resume` searches in that folder, including those of managed agents, which have no `Saved` row; otherwise the full session ID. `agent.resume_list` gives it as `session_selector`, and a `Saved` row's `Reference` shows it | short ID, prefix (for this) |
 
 Use a machine name when it resolves to one machine, then its short ID, then its full ID. A bare agent number or name
 searches awake, reachable machines for agents the caller can use for the operation. Send results give a qualified message
@@ -349,7 +349,7 @@ code that mirrors them keeps it too.
 |---|---|
 | `address` in an agent record | The copyable address that Shell calls an agent reference |
 | `reference` of type `AgentRef` | The agent's structured identity, with its full `machine_id` and `agent_id` |
-| `session_name` | The session name or preview, for the Shell tables' `Session` column and the `Session` line of `facade status` |
+| `session_name` | The session name or preview, for the Shell tables' `Session` column and the `Session` line of `parley status` |
 | `advertise` | A machine table sync. The first one, which has an ID, is part of the machine introduction |
 | `attach.shell` | A dedicated Shell Attach watch. On the target run's exit, the daemon gives the client time to read the final output and exit result before closing the connection |
 | `clis` and `cli_error` in MCP | The available CLI names in a machine's discovery context, or the reason the lookup failed |
@@ -357,7 +357,7 @@ code that mirrors them keeps it too.
 | `reply_timeout` | The wait expired before it returned a linked reply |
 | `returned_to_request` | Facade Framework handed the reply to the waiting Shell command |
 | `daemon.upgrade`, reason `upgrading` | A newer build taking over: take over |
-| `status`: the MCP result's field, the `facade status` command, the Program Status Protocol (OSC 7501) | The outcome of a call; Facade Framework's own state; a CLI reporting its state |
+| `status`: the MCP result's field, the `parley status` command, the Program Status Protocol (OSC 7501) | The outcome of a call; Facade Framework's own state; a CLI reporting its state |
 | reason `configuration_invalid` | The settings file has problems |
 | `process` in an agent's record | The state of the run's operating system process |
 | the rule file keys `launch` and `status` | The rule's launch command and state sections |
@@ -407,4 +407,4 @@ stay.
 | `_INTERVAL`, not `_EVERY` | `FOLLOW_EVERY` |
 | process, not one system's name, for code on every system | `unix_process` |
 | console, not terminal, for the person's | facade's `terminal_size`, `RESTORE_TERMINAL_SEQUENCE` |
-| machine and machine session, not peer and link | the network's `Peer`, `peer`, `links`, `pending_links` and `close_link`; the hidden command `facade machine link` |
+| machine and machine session, not peer and link | the network's `Peer`, `peer`, `links`, `pending_links` and `close_link`; the hidden command `parley machine link` |

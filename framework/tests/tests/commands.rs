@@ -326,7 +326,7 @@ fn commands_start_list_read_and_stop_agents() {
     assert!(home.agent_from_watch("w2").expect("w2 is recorded")["process"] == "running");
 }
 
-/// `facade list` and `inspect` show a name on one line whatever it holds, and each list column is
+/// `parley list` and `inspect` show a name on one line whatever it holds, and each list column is
 /// as wide as its widest cell, so a long name or state shifts no other column.
 #[test]
 fn list_and_inspect_show_names_on_one_line_in_aligned_columns() {
@@ -366,7 +366,7 @@ fn list_and_inspect_show_names_on_one_line_in_aligned_columns() {
     );
 }
 
-/// A command whose reader closes before it prints, as `facade list | head -0` does, ends quietly.
+/// A command whose reader closes before it prints, as `parley list | head -0` does, ends quietly.
 #[test]
 fn a_command_whose_reader_closes_early_ends_quietly() {
     let home = TestHome::new("closedout");
@@ -384,7 +384,7 @@ fn a_command_whose_reader_closes_early_ends_quietly() {
     assert!(!stderr(&output).contains("panicked"), "{}", stderr(&output));
 }
 
-/// `facade start` takes its own options before the CLI's name and gives the CLI every word after
+/// `parley start` takes its own options before the CLI's name and gives the CLI every word after
 /// it, a `--name` of its own among them.
 #[test]
 fn start_takes_its_options_before_the_cli_and_forwards_every_word_after_it() {
@@ -440,7 +440,7 @@ fn commands_resolve_agent_ids_numbers_and_names() {
     assert!(
         none.status.code() == Some(1)
             && stderr(&none)
-                == "Error: No agent or guest matches \"a9\".\n  Tip: Run 'facade list' to find an agent.\n",
+                == "Error: No agent or guest matches \"a9\".\n  Tip: Run 'parley list' to find an agent.\n",
         "{}",
         stderr(&none)
     );
@@ -448,7 +448,7 @@ fn commands_resolve_agent_ids_numbers_and_names() {
 
 /// No real CLI can start in a test, and no agent of a test reads or writes the person's settings: a
 /// test's commands get no variable of the environment the tests run in besides [`PASSED_THROUGH`],
-/// neither the harness's `PATH` nor an agent's finds the program of any CLI, and an agent started with `facade start` and one started through the protocol keep
+/// neither the harness's `PATH` nor an agent's finds the program of any CLI, and an agent started with `parley start` and one started through the protocol keep
 /// their home and the CLIs' settings folders inside the test. A protocol start that names a home
 /// outside the test stops the test.
 #[test]

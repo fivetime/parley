@@ -3,7 +3,7 @@
 //!
 //! - messages: MCP `send_message` to each of `--load-agents` idle agents in turn, kept no more
 //!   than two rounds ahead of their delivery, and a `send -w` every tenth round;
-//! - keys: keystroke echo through `facade attach` to one more agent, an Enter every 13 keys;
+//! - keys: keystroke echo through `parley attach` to one more agent, an Enter every 13 keys;
 //! - starts: `start -d` of one more agent, until Idle, then `stop`.
 //!
 //! Every `--sample-seconds` (30) the Facade processes' memory, threads and handles, the home's
@@ -364,7 +364,7 @@ fn messages(
     }
 }
 
-/// Keystroke echo through `facade attach`, an Enter every 13 keys.
+/// Keystroke echo through `parley attach`, an Enter every 13 keys.
 fn keys(
     bench: &Bench,
     agent: &Agent,

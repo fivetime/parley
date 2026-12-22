@@ -38,22 +38,22 @@ Put Facade Framework options before the CLI name. Everything after the
 CLI name is passed to that CLI unchanged. Use the CLI's own options for
 the model, reasoning level, and prompt.
 
-For well-known CLIs you can leave out 'start': 'facade -d -n Nova claude'
-is the same as 'facade start -d -n Nova claude'.
+For well-known CLIs you can leave out 'start': 'parley -d -n Nova claude'
+is the same as 'parley start -d -n Nova claude'.
 
 Each CLI decides whether it trusts the working directory. If it asks in
-the background, 'facade list' shows 'Waiting for you'; run
-'facade attach <AGENT>' to answer, or start with '--trust'.
+the background, 'parley list' shows 'Waiting for you'; run
+'parley attach <AGENT>' to answer, or start with '--trust'.
 
-Run 'facade status' to see the CLIs you can start."#,
-    usage: r#"Usage: facade start [OPTIONS] <CLI> [CLI_ARGS]..."#,
-    examples: r#"  facade start codex
-  facade start grok
-  facade start kiro-cli
-  facade start -d -n Nova codex --model gpt-6.2-sol
-  facade start --machine devbox --workdir /work/app -d codex
-  facade start -d --workdir /work/new-app --trust claude
-  facade claude"#,
+Run 'parley status' to see the CLIs you can start."#,
+    usage: r#"Usage: parley start [OPTIONS] <CLI> [CLI_ARGS]..."#,
+    examples: r#"  parley start codex
+  parley start grok
+  parley start kiro-cli
+  parley start -d -n Nova codex --model gpt-6.2-sol
+  parley start --machine devbox --workdir /work/app -d codex
+  parley start -d --workdir /work/new-app --trust claude
+  parley claude"#,
     details: r#"Arguments
   <CLI>          Built-in CLI command or configured name (e.g. claude, codex)
   [CLI_ARGS]...  Arguments passed to the CLI unchanged
@@ -83,12 +83,12 @@ can attach at any time to watch or interact with them.
 
 Agents in other applications can join through MCP as guests to exchange
 messages with agents managed by Facade Framework."#,
-        usage: r#"Usage: facade [OPTIONS] [COMMAND]"#,
-        examples: r#"  facade start codex
-  facade list
-  facade attach Nova
-  facade start --machine devbox -d codex
-  facade -d -n Nova --workdir /work/app --trust claude"#,
+        usage: r#"Usage: parley [OPTIONS] [COMMAND]"#,
+        examples: r#"  parley start codex
+  parley list
+  parley attach Nova
+  parley start --machine devbox -d codex
+  parley -d -n Nova --workdir /work/app --trust claude"#,
         details: r#"Agents
   start     Start an agent
   stop      Stop running agents
@@ -120,7 +120,7 @@ Start options (put them before the CLI name)
       --trust                Trust the working directory (default: the CLI
                              decides)
 
-Run 'facade <COMMAND> --help' for examples and options.
+Run 'parley <COMMAND> --help' for examples and options.
 Learn more at https://facadecode.com"#,
     },
     START,
@@ -129,21 +129,21 @@ Learn more at https://facadecode.com"#,
         intro: r#"Stop one or more running agents.
 
 Stopping an agent keeps its record, final screen, and any saved session.
-Use 'facade screen' to read its final output or 'facade resume' to
+Use 'parley screen' to read its final output or 'parley resume' to
 resume a saved session.
 
 Facade Framework cannot stop guests. They are skipped when stopping
 all agents on a machine or across machines."#,
         usage: r#"Usage:
-  facade stop <AGENT>...
-  facade stop --local
-  facade stop --machine <MACHINE>
-  facade stop --all"#,
-        examples: r#"  facade stop Nova
-  facade stop a1 a2@devbox
-  facade stop --local
-  facade stop --machine devbox
-  facade stop --all"#,
+  parley stop <AGENT>...
+  parley stop --local
+  parley stop --machine <MACHINE>
+  parley stop --all"#,
+        examples: r#"  parley stop Nova
+  parley stop a1 a2@devbox
+  parley stop --local
+  parley stop --machine devbox
+  parley stop --all"#,
         details: r#"Arguments
   <AGENT>...  Agent addresses (e.g. a1@devbox), IDs, or unique names
 
@@ -161,11 +161,11 @@ By default, the list includes agents and guests across reachable
 machines, newest first. Facade Framework connects as needed without
 waking sleeping machines.
 
-Use 'facade resume' to find ended agents and saved sessions."#,
-        usage: r#"Usage: facade list [--local | --machine <MACHINE>]"#,
-        examples: r#"  facade list
-  facade list --local
-  facade list --machine devbox"#,
+Use 'parley resume' to find ended agents and saved sessions."#,
+        usage: r#"Usage: parley list [--local | --machine <MACHINE>]"#,
+        examples: r#"  parley list
+  parley list --local
+  parley list --machine devbox"#,
         details: r#"Options
       --local              List local agents and guests without using SSH
       --machine <MACHINE>  List agents and guests on the specified machine
@@ -182,14 +182,14 @@ terminal. Add '-d' to resume in the background.
 
 Press Ctrl+] to detach and leave the agent running in the background."#,
         usage: r#"Usage:
-  facade resume [--local | --machine <MACHINE>]
-  facade resume [-d|--detach] [--trust] <REFERENCE>"#,
-        examples: r#"  facade resume
-  facade resume --local
-  facade resume --machine devbox
-  facade resume a5@laptop
-  facade resume 7f3e9a1c
-  facade resume -d a5@laptop"#,
+  parley resume [--local | --machine <MACHINE>]
+  parley resume [-d|--detach] [--trust] <REFERENCE>"#,
+        examples: r#"  parley resume
+  parley resume --local
+  parley resume --machine devbox
+  parley resume a5@laptop
+  parley resume 7f3e9a1c
+  parley resume -d a5@laptop"#,
         details: r#"Arguments
   <REFERENCE>  Ended agent address, agent ID, unique name, or session ID
 
@@ -210,9 +210,9 @@ the address stays the same.
 
 Running agents and connected guests take priority over ended agents
 with the same name."#,
-        usage: r#"Usage: facade rename <AGENT> <NAME>"#,
-        examples: r#"  facade rename Nova review
-  facade rename a5@laptop "Shell review""#,
+        usage: r#"Usage: parley rename <AGENT> <NAME>"#,
+        examples: r#"  parley rename Nova review
+  parley rename a5@laptop "Shell review""#,
         details: r#"Arguments
   <AGENT>  Agent or guest address, ID, or unique name
   <NAME>   New name
@@ -229,9 +229,9 @@ terminals share a screen size, using the smallest width and height
 among them. The size updates when an attached terminal is resized.
 
 Press Ctrl+] to detach and leave the agent running in the background."#,
-        usage: r#"Usage: facade attach <AGENT>"#,
-        examples: r#"  facade attach Nova
-  facade attach a5@laptop"#,
+        usage: r#"Usage: parley attach <AGENT>"#,
+        examples: r#"  parley attach Nova
+  parley attach a5@laptop"#,
         details: r#"Arguments
   <AGENT>  Running agent address, ID, or unique name
 
@@ -248,10 +248,10 @@ the agent's terminal or read by the guest. Use '-r' to wait for a reply,
 and '-t' to set the total wait time in seconds.
 
 Messages can contain up to 8,000 characters and 540 lines."#,
-        usage: r#"Usage: facade send [OPTIONS] <RECIPIENT> <TEXT>"#,
-        examples: r#"  facade send Nova "Check the build"
-  facade send -w Nova "Check the build"
-  facade send -r -t 120 a5@laptop "Run the tests and reply""#,
+        usage: r#"Usage: parley send [OPTIONS] <RECIPIENT> <TEXT>"#,
+        examples: r#"  parley send Nova "Check the build"
+  parley send -w Nova "Check the build"
+  parley send -r -t 120 a5@laptop "Run the tests and reply""#,
         details: r#"Arguments
   <RECIPIENT>  Running agent or connected guest address, ID, or unique name
   <TEXT>       Message text
@@ -270,9 +270,9 @@ The output includes the last lines of the screen and scrollback as
 plain text. You can read output from running or ended agents.
 
 Running agents take priority over ended agents with the same name."#,
-        usage: r#"Usage: facade screen [-n|--lines <N>] <AGENT>"#,
-        examples: r#"  facade screen Nova
-  facade screen -n 200 a5@laptop"#,
+        usage: r#"Usage: parley screen [-n|--lines <N>] <AGENT>"#,
+        examples: r#"  parley screen Nova
+  parley screen -n 200 a5@laptop"#,
         details: r#"Arguments
   <AGENT>  Agent address, ID, or unique name
 
@@ -287,12 +287,12 @@ Options
 Use '-k' to press a key. Text and keys are sent in the order you specify.
 Put text that contains spaces in quotes.
 
-Use 'facade send' to send a complete message without overwriting a draft.
-Use 'facade type' to edit a draft, navigate menus, or answer prompts."#,
-        usage: r#"Usage: facade type <AGENT> (<TEXT> | -k <KEY>)..."#,
-        examples: r#"  facade type Nova "hello world"
-  facade type Nova -k Down -k Enter
-  facade type Nova "hello" -k Enter "again" -k Enter"#,
+Use 'parley send' to send a complete message without overwriting a draft.
+Use 'parley type' to edit a draft, navigate menus, or answer prompts."#,
+        usage: r#"Usage: parley type <AGENT> (<TEXT> | -k <KEY>)..."#,
+        examples: r#"  parley type Nova "hello world"
+  parley type Nova -k Down -k Enter
+  parley type Nova "hello" -k Enter "again" -k Enter"#,
         details: r#"Arguments
   <AGENT>  Running agent address, ID, or unique name
   <TEXT>   Text to type
@@ -315,10 +315,10 @@ if it is not already running.
 Pass an agent address, ID, or name to see its status, working directory,
 and launch details. Running agents and connected guests take priority
 over ended agents with the same name."#,
-        usage: r#"Usage: facade status [AGENT]"#,
-        examples: r#"  facade status
-  facade status Nova
-  facade status a5@laptop"#,
+        usage: r#"Usage: parley status [AGENT]"#,
+        examples: r#"  parley status
+  parley status Nova
+  parley status a5@laptop"#,
         details: r#"Arguments
   [AGENT]  Agent or guest address, ID, or unique name
 
@@ -328,10 +328,10 @@ Options
     Page {
         path: "machine",
         intro: r#"Connect and manage machines over SSH."#,
-        usage: r#"Usage: facade machine <COMMAND>"#,
-        examples: r#"  facade machine add --bidirectional devbox
-  facade machine connect devbox
-  facade machine list"#,
+        usage: r#"Usage: parley machine <COMMAND>"#,
+        examples: r#"  parley machine add --bidirectional devbox
+  parley machine connect devbox
+  parley machine list"#,
         details: r#"Commands
   add      Connect to a machine over SSH and save the connection
   connect  Connect over SSH while this command runs
@@ -342,7 +342,7 @@ Options
 Options
   -h, --help  Show help
 
-Run 'facade machine <COMMAND> --help' for examples and options."#,
+Run 'parley machine <COMMAND> --help' for examples and options."#,
     },
     Page {
         path: "machine add",
@@ -362,11 +362,11 @@ The SSH options and destination are passed to ssh unchanged.
 If the machine's address changes, run this command again with its new
 address. If you used '--home' before, use it again with the same path.
 The path must be absolute; '~' is not expanded on the remote machine."#,
-        usage: r#"Usage: facade machine add [OPTIONS] <SSH_ARGS>..."#,
-        examples: r#"  facade machine add --bidirectional devbox
-  facade machine add devbox
-  facade machine add user@devbox
-  facade machine add -p 2222 -i ~/.ssh/work user@devbox"#,
+        usage: r#"Usage: parley machine add [OPTIONS] <SSH_ARGS>..."#,
+        examples: r#"  parley machine add --bidirectional devbox
+  parley machine add devbox
+  parley machine add user@devbox
+  parley machine add -p 2222 -i ~/.ssh/work user@devbox"#,
         details: r#"Arguments
   <SSH_ARGS>...  SSH options and destination, passed directly to ssh
 
@@ -384,14 +384,14 @@ SSH runs in this terminal, and the connection stays open while this
 command runs. Press Ctrl+C to disconnect. The connection is not saved.
 
 This command does not install or upgrade Facade Framework.
-Use 'facade machine add' to install it and save the connection.
+Use 'parley machine add' to install it and save the connection.
 
 Put '--home' before SSH options and the destination. The SSH options
 and destination are passed to ssh unchanged. If you specify '--home',
 use an absolute path; '~' is not expanded on the remote machine."#,
-        usage: r#"Usage: facade machine connect [--home <PATH>] <SSH_ARGS>..."#,
-        examples: r#"  facade machine connect devbox
-  facade machine connect -p 2222 user@devbox"#,
+        usage: r#"Usage: parley machine connect [--home <PATH>] <SSH_ARGS>..."#,
+        examples: r#"  parley machine connect devbox
+  parley machine connect -p 2222 user@devbox"#,
         details: r#"Arguments
   <SSH_ARGS>...  SSH options and destination, passed directly to ssh
 
@@ -407,8 +407,8 @@ Options
 The list shows each machine's name, ID, connection status,
 Facade Framework version, connection route, and whether its SSH
 connection is saved."#,
-        usage: r#"Usage: facade machine list"#,
-        examples: r#"  facade machine list"#,
+        usage: r#"Usage: parley machine list"#,
+        examples: r#"  parley machine list"#,
         details: r#"Options
   -h, --help  Show help"#,
     },
@@ -422,12 +422,12 @@ this machine installed on the other machine.
 Add '--bidirectional' to also remove the return connection and the
 other machine's Facade Framework SSH access to this machine.
 Agents on both machines keep running."#,
-        usage: r#"Usage: facade machine remove [--bidirectional] <MACHINE>"#,
-        examples: r#"  facade machine remove devbox
-  facade machine remove 9a0d44b2
-  facade machine remove --bidirectional devbox"#,
+        usage: r#"Usage: parley machine remove [--bidirectional] <MACHINE>"#,
+        examples: r#"  parley machine remove devbox
+  parley machine remove 9a0d44b2
+  parley machine remove --bidirectional devbox"#,
         details: r#"Arguments
-  <MACHINE>  Machine name or ID from 'facade machine list'
+  <MACHINE>  Machine name or ID from 'parley machine list'
 
 Options
       --bidirectional  Remove the saved connection and Facade Framework
@@ -439,11 +439,11 @@ Options
         intro: r#"Rename a machine.
 
 Names can contain lowercase letters, digits, and hyphens ('-')."#,
-        usage: r#"Usage: facade machine rename <MACHINE> <NAME>"#,
-        examples: r#"  facade machine rename devbox lab
-  facade machine rename 9a0d44b2 devbox-east"#,
+        usage: r#"Usage: parley machine rename <MACHINE> <NAME>"#,
+        examples: r#"  parley machine rename devbox lab
+  parley machine rename 9a0d44b2 devbox-east"#,
         details: r#"Arguments
-  <MACHINE>  Machine name or ID from 'facade machine list'
+  <MACHINE>  Machine name or ID from 'parley machine list'
   <NAME>     New machine name
 
 Options
@@ -459,9 +459,9 @@ nothing is downloaded.
 
 Use '--version' to choose a release; it must also be newer than your
 installed version. Running agents keep running during the upgrade."#,
-        usage: r#"Usage: facade upgrade [--version X.Y.Z]"#,
-        examples: r#"  facade upgrade
-  facade upgrade --version 0.0.4"#,
+        usage: r#"Usage: parley upgrade [--version X.Y.Z]"#,
+        examples: r#"  parley upgrade
+  parley upgrade --version 0.0.4"#,
         details: r#"Options
       --version X.Y.Z  Upgrade to this release if it is newer
   -h, --help           Show help"#,

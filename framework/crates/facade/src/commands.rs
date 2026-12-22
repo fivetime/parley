@@ -279,13 +279,13 @@ pub(crate) fn resume_list(client: &mut DaemonClient, scope: Scope) -> anyhow::Re
     if listed.items.is_empty() {
         let (on, option) = query_scope(&scope, &listed.machines);
         eprintln!("No resumable agents or saved sessions found{on}.");
-        eprintln!("  Tip: Run 'facade start{option} codex' to start an agent.");
+        eprintln!("  Tip: Run 'parley start{option} codex' to start an agent.");
     } else {
         println_or_end!(
             "{}",
             resume_list_text(&listed.items, &listed.machines, SystemTime::now())
         );
-        eprintln!("  Tip: Run 'facade resume <REFERENCE>' to resume an agent or saved session.");
+        eprintln!("  Tip: Run 'parley resume <REFERENCE>' to resume an agent or saved session.");
     }
     if matches!(scope, Scope::Reachable) {
         report_machines(&listed.machines);
@@ -305,7 +305,7 @@ pub(crate) fn list(client: &mut DaemonClient, scope: Scope) -> anyhow::Result<()
         let (on, option) = query_scope(&scope, &listed.machines);
         eprintln!("No running agents or connected guests{on}.");
         eprintln!(
-            "  Tip: Run 'facade start{option} codex' to start an agent, or 'facade resume{option}' to find resumable agents and saved sessions."
+            "  Tip: Run 'parley start{option} codex' to start an agent, or 'parley resume{option}' to find resumable agents and saved sessions."
         );
     } else {
         println_or_end!("{}", list_text(&listed.agents, SystemTime::now()));

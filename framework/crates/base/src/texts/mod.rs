@@ -6,7 +6,7 @@ pub mod tools;
 
 use crate::api_v1::daemon::OutsideDesktop;
 
-/// What `facade start` and `facade resume` print where Facade Framework on the agent's machine runs
+/// What `parley start` and `parley resume` print where Facade Framework on the agent's machine runs
 /// on Windows outside a desktop session (START-65): the fact for `Warning: ` and what to do for
 /// `Tip: `. None for a reason this build does not know.
 pub fn outside_desktop_warning(reason: OutsideDesktop, address: &str) -> Option<[String; 2]> {

@@ -459,7 +459,7 @@ impl Daemon {
                     .map_err(api::project_error)?;
                 let message = match authorization.status {
                     wire::RemovalStatus::RequiresAdministrator => format!(
-                        "Could not revoke SSH authorization. Run 'facade machine remove --bidirectional {}' in an Administrator terminal.",
+                        "Could not revoke SSH authorization. Run 'parley machine remove --bidirectional {}' in an Administrator terminal.",
                         removed.machine_id
                     ),
                     wire::RemovalStatus::Failed => {

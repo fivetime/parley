@@ -478,7 +478,7 @@ fn a_managed_callers_environment_reuse_removes_its_generated_updater_switch() {
 
 /// A Claude Code driver whose entry sets `CODEX_HOME` and a gateway key starts Codex agents of the
 /// `codex` entry, which sets neither. Each one, started with the driver's tools or with
-/// `facade start` in the driver's terminal, gets the daemon's own `CODEX_HOME` and no key
+/// `parley start` in the driver's terminal, gets the daemon's own `CODEX_HOME` and no key
 /// (SET-10, START-41, START-57).
 #[test]
 fn codex_agents_a_driver_starts_get_the_daemon_s_codex_home_and_no_key() {
@@ -544,7 +544,7 @@ fn codex_agents_a_driver_starts_get_the_daemon_s_codex_home_and_no_key() {
         .output()
         .unwrap();
     assert!(started.status.success(), "{}", stderr(&started));
-    check("facade start", &capture.read().1);
+    check("parley start", &capture.read().1);
 }
 
 #[test]

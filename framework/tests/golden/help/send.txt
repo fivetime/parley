@@ -7,12 +7,12 @@ and '-t' to set the total wait time in seconds.
 
 Messages can contain up to 8,000 characters and 540 lines.
 
-Usage: facade send [OPTIONS] <RECIPIENT> <TEXT>
+Usage: parley send [OPTIONS] <RECIPIENT> <TEXT>
 
 Examples
-  facade send Nova "Check the build"
-  facade send -w Nova "Check the build"
-  facade send -r -t 120 a5@laptop "Run the tests and reply"
+  parley send Nova "Check the build"
+  parley send -w Nova "Check the build"
+  parley send -r -t 120 a5@laptop "Run the tests and reply"
 
 Arguments
   <RECIPIENT>  Running agent or connected guest address, ID, or unique name

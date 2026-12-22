@@ -40,7 +40,7 @@ fn golden(name: &str) -> PathBuf {
         .join(format!("{name}.txt"))
 }
 
-/// `facade <args>` with plain styles at `columns`, without a terminal.
+/// `parley <args>` with plain styles at `columns`, without a terminal.
 fn help(home: &TestHome, args: &[&str], columns: &str) -> Output {
     home.command(&test_binaries().facade)
         .args(args)
@@ -141,8 +141,8 @@ fn forms<'a>(path: &[&'a str]) -> Vec<Vec<&'a str>> {
     vec![with("-h"), with("--help"), asked]
 }
 
-/// `facade`, `facade -h`, `facade --help` and `facade help` print the root page, every command's
-/// three forms print its page, and `facade machine` shows its page on its own. Another command
+/// `facade`, `parley -h`, `parley --help` and `facade help` print the root page, every command's
+/// three forms print its page, and `parley machine` shows its page on its own. Another command
 /// without a default action, run without arguments, is a usage error: its page on stderr, exit 2.
 /// Help starts no Facade Framework.
 #[test]
@@ -220,9 +220,9 @@ fn the_root_page_groups_the_commands() {
     );
     assert!(
         root.starts_with("Run AI coding agents that can collaborate across your machines.")
-            && root.contains("\nUsage: facade [OPTIONS] [COMMAND]\n")
+            && root.contains("\nUsage: parley [OPTIONS] [COMMAND]\n")
             && root
-                .ends_with("\nRun 'facade <COMMAND> --help' for examples and options.\nLearn more at https://facadecode.com\n"),
+                .ends_with("\nRun 'parley <COMMAND> --help' for examples and options.\nLearn more at https://facadecode.com\n"),
         "{root}"
     );
 }

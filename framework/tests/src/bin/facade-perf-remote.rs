@@ -11,7 +11,7 @@
 //! - `s2`: `send -w` to an idle stand-in agent on the remote machine, paired with the same to a local
 //!   one, in alternating order, each pair with a ping of the route's host for its round trip.
 //!   Round trips = (remote - local) / RTT; residual = remote - local - one RTT.
-//! - `s3`: keystroke echo through `facade attach` to the remote agent and to the local one, key by
+//! - `s3`: keystroke echo through `parley attach` to the remote agent and to the local one, key by
 //!   key in alternating order. Residual = remote - local - RTT.
 //! - `s4`: cold connect. Ends the initiating home's SSH session to that machine, then runs one
 //!   `send -w` or `list --machine` (alternating), paired with a control: `ssh` with the options
@@ -1217,7 +1217,7 @@ mod unix {
         }
     }
 
-    /// An attached terminal: `facade attach` on a pseudo-terminal of the driver's.
+    /// An attached terminal: `parley attach` on a pseudo-terminal of the driver's.
     struct Attached {
         child: Child,
         master: File,
@@ -1355,7 +1355,7 @@ mod unix {
         }
     }
 
-    /// S3: keystroke echo through `facade attach`, remote against local, key by key.
+    /// S3: keystroke echo through `parley attach`, remote against local, key by key.
     fn s3(route: &Route, setup: &Setup, batch: usize, count: usize, out: &mut Samples) {
         let opened = Attached::open(&route.facade, setup.local()).and_then(|local| {
             Attached::open(&route.facade, &setup.remote).map(|remote| (local, remote))

@@ -26,8 +26,8 @@ fn each_catalog_row_prints_its_error_and_tip() {
                 diagnostic: given("a3@laptop has ended"),
                 agent: given("a3@laptop"),
             },
-            "Error: a3@laptop has ended\n  Tip: Run 'facade screen a3@laptop' to read its final \
-             terminal output or 'facade resume a3@laptop' to resume it.",
+            "Error: a3@laptop has ended\n  Tip: Run 'parley screen a3@laptop' to read its final \
+             terminal output or 'parley resume a3@laptop' to resume it.",
             1,
         ),
         (
@@ -37,9 +37,9 @@ fn each_catalog_row_prints_its_error_and_tip() {
             concat!(
                 "Error: No coding CLI was specified.\n",
                 "Available CLIs: example\n",
-                "Usage: facade start [OPTIONS] <CLI> [CLI_ARGS]...\n",
-                "Example: facade start codex\n",
-                "Run 'facade start --help' for examples and options."
+                "Usage: parley start [OPTIONS] <CLI> [CLI_ARGS]...\n",
+                "Example: parley start codex\n",
+                "Run 'parley start --help' for examples and options."
             ),
             2,
         ),
@@ -162,7 +162,7 @@ fn shell_14_pending_stop_requires_a_resolved_number() {
         assert_eq!(render(number, Some(true)), stopping);
     }
     let running = "Error: Painter (a3@laptop) is already running.\n  \
-                   Tip: Run 'facade attach a3@laptop' to open its terminal.";
+                   Tip: Run 'parley attach a3@laptop' to open its terminal.";
     assert_eq!(render("a3", None), running);
     assert_eq!(render("a3", Some(false)), running);
     assert_eq!(render("Painter", Some(true)), running);
@@ -179,7 +179,7 @@ fn a_start_without_a_cli_says_why_a_machine_s_clis_could_not_be_listed() {
         words(&cli_list_failed("devbox", missing)),
         "Error: Could not list the CLIs on \"devbox\": Facade Framework is not installed on \
          tester@devbox. Starting an agent there installs it.\n  \
-         Tip: Specify a CLI to start, for example 'facade start --machine devbox codex'."
+         Tip: Specify a CLI to start, for example 'parley start --machine devbox codex'."
     );
 }
 
@@ -194,7 +194,7 @@ fn a_service_refusal_keeps_its_diagnostic_and_lists_its_candidates() {
     };
     assert_eq!(
         row("a9", "not_found", "no agent a9"),
-        "Error: No agent or guest matches \"a9\".\n  Tip: Run 'facade list' to find an agent."
+        "Error: No agent or guest matches \"a9\".\n  Tip: Run 'parley list' to find an agent."
     );
     let sleeping = refusal(
         "not_found",
@@ -211,7 +211,7 @@ fn a_service_refusal_keeps_its_diagnostic_and_lists_its_candidates() {
             sleeping.into()
         )),
         "Error: No agent or guest matches \"Later\".\nssh-us is sleeping and was not searched; use \
-         Later@ssh-us to target it, or run 'facade resume' to list resumable agents and sessions \
+         Later@ssh-us to target it, or run 'parley resume' to list resumable agents and sessions \
          there."
     );
     let unreachable = refusal(
@@ -260,7 +260,7 @@ fn a_service_refusal_keeps_its_diagnostic_and_lists_its_candidates() {
         stop_diagnostic(&missing, true),
         (
             given("Error: No active agent or guest matches \"nobody\"."),
-            Some("Run 'facade list' to check running agents and connected guests."),
+            Some("Run 'parley list' to check running agents and connected guests."),
         )
     );
     let guest = stop_failed(
@@ -306,7 +306,7 @@ fn a_service_refusal_keeps_its_diagnostic_and_lists_its_candidates() {
     for candidate in ["a1@laptop", "a2@gpu", "Idle", "Working"] {
         assert!(text.contains(candidate), "{text}");
     }
-    assert!(text.ends_with("  Tip: Use the full agent address.\nExample: facade screen a1@laptop"));
+    assert!(text.ends_with("  Tip: Use the full agent address.\nExample: parley screen a1@laptop"));
     assert_eq!(exit_code(&error), 1);
 
     assert_eq!(
@@ -334,7 +334,7 @@ fn a_send_to_an_ended_agent_names_the_agent_the_service_gives() {
     assert_eq!(
         words(&error),
         "Error: Bob (a2@gpu) has stopped and cannot receive messages.\n  \
-         Tip: Run 'facade resume a2@gpu' to resume it."
+         Tip: Run 'parley resume a2@gpu' to resume it."
     );
     assert_eq!(exit_code(&error), 1);
 }
@@ -366,7 +366,7 @@ fn a_local_send_timeout_reports_an_unknown_outcome() {
             format!(
                 "Error: The send to ada timed out while waiting for {awaited}.\n\
                  The message may not have been saved in the inbox, may still be queued, or may already have been delivered.\n  \
-                 Tip: For a managed agent, run 'facade screen -- ada' to check its terminal. \
+                 Tip: For a managed agent, run 'parley screen -- ada' to check its terminal. \
                  Confirm with the recipient before sending it again."
             )
         );
@@ -438,15 +438,15 @@ fn machine_rows_print_their_error_and_tip() {
         (
             Problem::SshLogin {
                 machine: given("gpu"),
-                repair: ["facade", "machine", "add", "gpu"].map(given).to_vec(),
+                repair: ["parley", "machine", "add", "gpu"].map(given).to_vec(),
             },
-            "Error: SSH login is required for gpu.\n  Tip: Run 'facade machine add gpu'.",
+            "Error: SSH login is required for gpu.\n  Tip: Run 'parley machine add gpu'.",
         ),
         (
             Problem::NoMachine {
                 given: given("lab"),
             },
-            "Error: No machine matches 'lab'.\n  Tip: Run 'facade machine list' to find a machine.",
+            "Error: No machine matches 'lab'.\n  Tip: Run 'parley machine list' to find a machine.",
         ),
     ];
     for (problem, printed) in rows {
@@ -480,7 +480,7 @@ fn an_unconfirmed_remote_stop_names_the_resolved_agent() {
     assert_eq!(
         words(&error),
         "Error: Could not confirm that Pixel (a17@gpu) stopped.\n  \
-         Tip: Run 'facade status a17@gpu' to check its state."
+         Tip: Run 'parley status a17@gpu' to check its state."
     );
 }
 
@@ -507,14 +507,14 @@ fn a_name_search_some_machines_did_not_answer_names_them_for_stop() {
 fn a_start_s_unnamed_session_refusal_separates_the_shell_tip() {
     let message = "Grok Build does not report which session --continue opens, so Facade Framework \
                    could not resume this agent. Use '--resume <session ID>' to name the session, \
-                   or run 'facade resume' to choose a saved session.";
+                   or run 'parley resume' to choose a saved session.";
     for machine in [None, Some("devbox")] {
         let error = start_failed("grok", machine, None, refused("invalid_argument", message));
         assert_eq!(
             words(&error),
             "Error: Grok Build does not report which session --continue opens, so Facade Framework \
              could not resume this agent.\n  Tip: Use '--resume <session ID>' to name the session, \
-             or run 'facade resume' to choose a saved session."
+             or run 'parley resume' to choose a saved session."
         );
         assert_eq!(exit_code(&error), 1);
     }
@@ -541,7 +541,7 @@ fn net_56_desktop_start_warning_keeps_the_reason_and_two_lines() {
                 "Warning: Facade Framework started in this SSH session, not in the Windows \
                  desktop session, because {reason}.\n  Tip: After Facade Framework's agents on this \
                  machine end, open a terminal on the Windows desktop using the same account as \
-                 this SSH session, then run 'facade status'."
+                 this SSH session, then run 'parley status'."
             )
         );
     }
@@ -613,8 +613,8 @@ fn an_unreached_machine_gets_the_advice_its_reason_calls_for() {
     assert_eq!(
         failed(unsaved, json!("no_saved_connection")),
         format!(
-            "Error: {unsaved}\n  Tip: On laptop, run 'facade machine connect' to connect to this \
-             machine, or run 'facade machine add' here to save a connection to laptop."
+            "Error: {unsaved}\n  Tip: On laptop, run 'parley machine connect' to connect to this \
+             machine, or run 'parley machine add' here to save a connection to laptop."
         )
     );
     let through = "Could not reach laptop through middle: ssh: connect to host middle: Connection \
@@ -622,13 +622,13 @@ fn an_unreached_machine_gets_the_advice_its_reason_calls_for() {
     assert_eq!(
         failed(through, json!("saved_hop")),
         format!(
-            "Error: {through}\n  Tip: Run 'facade machine list' to check the connection status."
+            "Error: {through}\n  Tip: Run 'parley machine list' to check the connection status."
         )
     );
     assert_eq!(
         failed(unsaved, Value::Null),
         format!(
-            "Error: Could not connect to machine \"laptop\": {unsaved}\n  Tip: Run 'facade machine \
+            "Error: Could not connect to machine \"laptop\": {unsaved}\n  Tip: Run 'parley machine \
              list' to check the connection status."
         )
     );
@@ -659,7 +659,7 @@ fn an_unsearched_machine_reads_as_the_daemon_says_it() {
 fn a_query_without_an_installation_says_what_installs_it() {
     let missing = "Facade Framework is not installed on tester@staging; nothing was installed. \
                    Start an agent there over a direct connection, or use the CLI command \
-                   'facade machine add' to install it.";
+                   'parley machine add' to install it.";
     for command in ["list", "resume"] {
         let refused = refusal(
             "not_found",

@@ -1,5 +1,5 @@
 //! `--suite quick`: the check for CI. A few of each core operation on one idle agent: `send -w`,
-//! MCP `send_message`, `list`, keystroke echo through `facade attach`, and a start until Idle
+//! MCP `send_message`, `list`, keystroke echo through `parley attach`, and a start until Idle
 //! with its stop. Its verdict rests on what is counted, which a busy machine does not change:
 //!
 //! - in a measurement build, the counters its processes record, per operation of each kind (the

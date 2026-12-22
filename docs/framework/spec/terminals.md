@@ -6,7 +6,7 @@ Every agent's CLI runs in a terminal that no person owns. The keeper holds a cop
 outlives the daemon. The daemon reads the CLI's output into a headless screen per agent (alacritty underneath,
 crate `facade-screen`), writes every change to a screen log on disk, answers the CLI's terminal queries and sends
 the screen to whoever watches it. This document covers how people and models see and drive that terminal:
-`facade attach` and Ctrl+] to detach, `facade screen`, `facade type` and its keys, the MCP tools `read_screen`,
+`parley attach` and Ctrl+] to detach, `parley screen`, `parley type` and its keys, the MCP tools `read_screen`,
 `type_text` and `press_keys`; who sets the window size when several people watch at once; scrolling, the mouse and
 copying; terminal colors and themes; emoji widths; how the screen comes back after the daemon is replaced or
 crashes; and how the CLIs differ on screen. Message delivery through the terminal belongs to `messaging.md`, and
@@ -23,11 +23,11 @@ flowchart LR
         screen -->|query replies| actor
         actor --> viewers[Viewers: one queue per watch]
     end
-    viewers -->|snapshot, output, redraw, exit| shell[facade attach]
+    viewers -->|snapshot, output, redraw, exit| shell[parley attach]
     viewers -->|snapshot, output, redraw, exit| ext[Facade Extension]
     shell -->|raw keys, attach.resize| actor
     ext -->|keys, attach.resize with colors| actor
-    tools[facade screen / type, MCP read_screen / type_text / press_keys] -->|agent.screen, agent.type| actor
+    tools[parley screen / type, MCP read_screen / type_text / press_keys] -->|agent.screen, agent.type| actor
 ```
 
 The actor logs each piece of output, applies it to the screen and hands the parsed output to the viewers. A viewer
@@ -39,19 +39,19 @@ nothing needs a redraw.
 
 ### Rules
 
-1. **TERM-1** `facade attach` needs an interactive terminal; without one it stops and points to `facade screen <agent>`.
+1. **TERM-1** `parley attach` needs an interactive terminal; without one it stops and points to `parley screen <agent>`.
 2. **TERM-2** Ctrl+] detaches, whether the terminal sends it plain, in kitty or modifyOtherKeys form, or as a Windows key record. The keys typed before it go first (at most 1 s), the agent keeps running and the command exits 0.
-3. **TERM-3** When the watched run ends, `facade attach` exits with the CLI's exit code (128 + n for a signal); a removed or unreachable agent ends it with 1.
+3. **TERM-3** When the watched run ends, `parley attach` exits with the CLI's exit code (128 + n for a signal); a removed or unreachable agent ends it with 1.
 4. **TERM-4** However an attachment ends, even by a signal, your terminal is restored once: main screen, modes, title, colors.
 5. **TERM-5** Attach draws in your terminal's alternate screen from the first frame that shows something; a blank start keeps your shell page.
 6. **TERM-6** Attach sets your terminal's mouse and cursor key modes itself and never lets the CLI erase your terminal's scrollback.
 7. **TERM-7** Your terminal keeps its own title until the CLI sets one, and gets it back at the end.
 8. **TERM-8** If the daemon goes away (a newer build takes over, or it crashes), Attach reconnects by itself and redraws before your keys flow again; keys typed in between are dropped and counted, never sent late.
 9. **TERM-9** Only people watch terminals (the Shell and the Facade Extension); models read them with `read_screen`.
-10. **TERM-10** `facade screen` prints the last 50 lines (1 to 2,000 with `--lines`) of the screen and its scrollback as plain text.
+10. **TERM-10** `parley screen` prints the last 50 lines (1 to 2,000 with `--lines`) of the screen and its scrollback as plain text.
 11. **TERM-11** A read joins wrapped rows, trims trailing blanks, shows a wide character once, and also works for an ended agent.
 12. **TERM-12** `read_screen` gives a model the same lines with inverse and dim text marked, and says whether older lines exist or were dropped.
-13. **TERM-13** `facade type` sends text and `-k` keys in the order given; text cannot hold control characters; at most 100 keys and 1 MiB.
+13. **TERM-13** `parley type` sends text and `-k` keys in the order given; text cannot hold control characters; at most 100 keys and 1 MiB.
 14. **TERM-14** Keys are Enter, Esc, Tab, Shift+Tab, Backspace, Delete, the arrows, Home, End, PageUp, PageDown, Space, Ctrl+A to Ctrl+Z or one character; arrows follow the CLI's cursor key mode.
 15. **TERM-15** Typed text arrives as a bracketed paste when the CLI turned bracketed paste on.
 16. **TERM-16** `type_text` and `press_keys` type at once into whatever has the cursor; `text` may hold tabs and line breaks; typing that cannot start within 30 s fails.
@@ -77,7 +77,7 @@ nothing needs a redraw.
 36. **TERM-36** Viewers never receive the CLI's terminal queries; the daemon answers them.
     During a daemon handover, a query may get no reply; the CLI then continues after its own timeout.
     A reply may also arrive in the middle of a person's input that spans the handover.
-37. **TERM-37** `facade status <agent>` names who is attached: VS Code, or Shell and its machine.
+37. **TERM-37** `parley status <agent>` names who is attached: VS Code, or Shell and its machine.
 38. **TERM-38** A start or resume from your terminal samples its colors (foreground, background, cursor, 16-color palette) for the CLI.
 39. **TERM-39** The daemon answers OSC 4 queries for supplied palette indices 0 to 15. OSC 10, 11 and 12 query the
     supplied foreground, background and cursor colors. It stays silent when the requested color is missing.
@@ -117,10 +117,10 @@ nothing needs a redraw.
 
 | Entry | What it does | You get | Limits |
 | --- | --- | --- | --- |
-| `facade attach <agent>` | Watches the live screen, sends raw keys and the console's size | The agent full screen in your terminal | Needs a terminal; Ctrl+] detaches |
-| `facade screen <agent> [--lines N]` | Reads the last N lines (`agent.screen`) | Plain text | N from 1 to 2,000, default 50 |
-| `facade type <agent> (<text> \| -k <key>)...` | Types text and presses keys in order (`agent.type`) | A receipt | 100 keys, 1 MiB, no control characters in text |
-| MCP `read_screen` `{agent, lines}` | Reads, as `facade screen` | Marked text, `buffer`, `older_lines`, `trimmed` | `lines` 1 to 2,000, default 50 |
+| `parley attach <agent>` | Watches the live screen, sends raw keys and the console's size | The agent full screen in your terminal | Needs a terminal; Ctrl+] detaches |
+| `parley screen <agent> [--lines N]` | Reads the last N lines (`agent.screen`) | Plain text | N from 1 to 2,000, default 50 |
+| `parley type <agent> (<text> \| -k <key>)...` | Types text and presses keys in order (`agent.type`) | A receipt | 100 keys, 1 MiB, no control characters in text |
+| MCP `read_screen` `{agent, lines}` | Reads, as `parley screen` | Marked text, `buffer`, `older_lines`, `trimmed` | `lines` 1 to 2,000, default 50 |
 | MCP `type_text` `{agent, text, enter}` | Types at the cursor | `{status: success}` | Tabs and line breaks allowed; 30 s to start |
 | MCP `press_keys` `{agent, keys}` | Presses keys in order | `{status: success}` | 1 to 100 keys |
 | Facade Extension | Watches with `attach`; sends keys and `attach.resize` with colors | An editor terminal per agent | Same size rules as Attach |
@@ -130,7 +130,7 @@ nothing needs a redraw.
 The screen modes come from the recorded sessions in `framework/crates/rules/tests/input/` (Kiro 3.6.2, OpenCode
 2.1.4, Pi 1.5.1, Qoder 1.1.98); the cursor entries from each CLI's rule in `framework/rules/<cli>.json`. "Not
 recorded" means nothing in the repository shows it. Every rule sets `paste.bracketed: true`, so message deliveries
-always use paste markers, while `facade type` and `type_text` bracket only when the CLI turned bracketed paste on.
+always use paste markers, while `parley type` and `type_text` bracket only when the CLI turned bracketed paste on.
 
 | CLI | Screen, synchronized updates (DEC 2026) | Cursor the rule reads | Terminal notes and quirks |
 | --- | --- | --- | --- |
@@ -149,7 +149,7 @@ always use paste markers, while `facade type` and `type_text` bracket only when 
 
 ### Scenarios
 
-- You run `facade attach a3` in a 150×45 terminal while a colleague watches in 80×24. Facade Framework keeps the
+- You run `parley attach a3` in a 150×45 terminal while a colleague watches in 80×24. Facade Framework keeps the
   agent at 80×24. You see the screen in the top left of your terminal with blank margins.
 - Your colleague presses Ctrl+]. Facade Framework sets the agent to 150×45 and sends you a full redraw. You see
   the CLI repaint to fill your terminal, and your colleague sees "Detached from … The agent is still running."
@@ -196,7 +196,7 @@ always use paste markers, while `facade type` and `type_text` bracket only when 
 - Keys typed while Attach was disconnected are never replayed.
 - The daemon stays silent for missing colors, OSC 4 indices above 15, OSC 13 to 19, the kitty keyboard query and ENQ.
 - No scrollback for a CLI's alternate screen; the wheel there becomes arrow keys.
-- No F-keys, Insert or Alt combinations through `facade type -k` and `press_keys`.
+- No F-keys, Insert or Alt combinations through `parley type -k` and `press_keys`.
 - The daemon sends no signal to make a CLI repaint; it only changes the terminal's size.
 - Query replies get no queue of their own: they share the CLI's 1 MiB of waiting input, and a batch that does not
   fit is dropped and logged once (`queue_replies()`).
@@ -207,7 +207,7 @@ always use paste markers, while `facade type` and `type_text` bracket only when 
 
 | ID | Rule (EARS, RFC 2119) | Implementation | Test | Status |
 | --- | --- | --- | --- | --- |
-| TERM-1 | WHEN `facade attach` runs without an interactive terminal on standard input and output, THE Shell MUST refuse with "'facade attach' requires an interactive terminal." and name `facade screen` for that agent. | `framework/crates/facade/src/main.rs` `require_console()`, `read_screen_tip()` | `framework/tests/tests/cli.rs` `attach_without_a_console_explains_how_to_read_the_screen` | implemented |
+| TERM-1 | WHEN `parley attach` runs without an interactive terminal on standard input and output, THE Shell MUST refuse with "'parley attach' requires an interactive terminal." and name `parley screen` for that agent. | `framework/crates/facade/src/main.rs` `require_console()`, `read_screen_tip()` | `framework/tests/tests/cli.rs` `attach_without_a_console_explains_how_to_read_the_screen` | implemented |
 | TERM-2 | WHEN the person presses Ctrl+] (0x1D, kitty `CSI 93;5u`, modifyOtherKeys `CSI 27;5;93~` or a win32-input-mode key-down record of 0x1D), THE Shell MUST send the keys typed before it, waiting at most 1 s, end the attachment, print "Detached from <agent>. The agent is still running." and exit 0. | `framework/crates/facade/src/attach.rs` `detach_position()`, `is_detach_record()`, `AgentInput::detach_after_sending()`, `result_line()` | `framework/tests/tests/attach.rs` `attach_forwards_input_and_ctrl_bracket_detaches`, `detach_delivers_preceding_input`; `framework/crates/facade/src/tests/attach.rs` `the_line_before_the_screen_says_how_to_detach` | implemented |
 | TERM-3 | WHEN the watched run ends, THE Shell MUST exit with the CLI's exit code, 128 plus the signal number for a signal, or 1 when no status is known; WHEN the agent is removed or cannot be reached again, THE Shell MUST exit 1. | `framework/crates/facade/src/attach.rs` `AttachEnd::code()`, `exit_code()`, `show_until_closed()` | `framework/tests/tests/attach.rs` `foreground_attach_returns_the_selected_process_exit_status`; `framework/crates/facade/src/tests/attach.rs` `the_line_after_the_screen_says_how_the_attachment_ended` | implemented |
 | TERM-4 | WHEN an attachment ends for any reason, THE Shell MUST restore the person's terminal exactly once (leave the alternate screen it entered; reset pen, cursor visibility, bracketed paste, cursor keys, keypad, mouse, focus, win32-input-mode, kitty flags, modifyOtherKeys, synchronized updates, wrapping, charset and scrolling region; restore title and colors) before printing the result; WHEN a termination signal arrives, THE Shell MUST do so without waiting for queued keys and exit 128 plus the signal number. | `framework/crates/facade/src/attach.rs` `finish_attachment()`, `restoration()`, `follow_signals()` | `framework/tests/tests/attach.rs` `attach_restores_main_screen_on_detach_or_signal`, `attach_restores_bracketed_paste_and_cooked_mode_on_signal`; `framework/tests/tests/recovery.rs` `attach_ends_at_once_on_a_signal_or_ctrl_bracket_while_its_input_is_blocked` | implemented |
@@ -216,10 +216,10 @@ always use paste markers, while `facade type` and `type_text` bracket only when 
 | TERM-7 | WHILE the CLI has set no title, THE Shell MUST keep the host's title; WHEN the attachment ends, THE Shell MUST clear the title only if it showed a CLI title and MUST restore the host's title from the terminal's title stack. | `framework/crates/facade/src/attach.rs` `ConsoleLease::promote()`, `restoration()` | `framework/tests/tests/attach.rs` `the_console_keeps_its_own_title_until_the_attached_cli_sets_one`, `the_host_shows_the_attached_cli_s_title_and_gets_its_own_back` | implemented |
 | TERM-8 | WHEN the connection to the daemon closes, THE Shell MUST reconnect by the agent's stored reference every 500 ms within the takeover time (handover time plus 10 s), draw the new snapshot before it sends keys again, and discard and count the keys still queued or typed while disconnected, reporting the count. | `framework/crates/facade/src/attach.rs` `follow_agent()`, `reconnect_screen()`, `AgentInput::push_keys()`, `reconnected_line()` | `framework/tests/tests/recovery.rs` `attach_reconnects_without_leaving_or_duplicating_the_view`, `keys_typed_while_attach_is_disconnected_are_reported_after_the_redraw`; `framework/tests/tests/upgrade.rs` `an_attached_terminal_reconnects_through_a_takeover_and_its_keys_arrive_once` | implemented |
 | TERM-9 | IF a client other than a terminal or an editor asks to watch `attach`, or a client other than a terminal asks for `attach.shell`, THEN THE daemon MUST refuse it. | `framework/crates/base/src/protocol/api_v1/daemon/registry.rs` `require_access()`, `AttachTopic`; `framework/crates/daemon/src/topics.rs` `start_attach_watch()` | none | implemented |
-| TERM-10 | WHEN `facade screen <agent>` runs, THE Shell MUST print the last N logical lines (default 50, 1 to 2,000) of the screen and its scrollback as plain text, and IF there is no output, THEN print "<agent> has no terminal output yet." on standard error. | `framework/crates/facade/src/cli.rs` `Command::Screen`; `framework/crates/facade/src/commands.rs` `screen()` | `framework/tests/tests/mcp.rs` `a_long_screen_is_complete_and_inline` | implemented |
+| TERM-10 | WHEN `parley screen <agent>` runs, THE Shell MUST print the last N logical lines (default 50, 1 to 2,000) of the screen and its scrollback as plain text, and IF there is no output, THEN print "<agent> has no terminal output yet." on standard error. | `framework/crates/facade/src/cli.rs` `Command::Screen`; `framework/crates/facade/src/commands.rs` `screen()` | `framework/tests/tests/mcp.rs` `a_long_screen_is_complete_and_inline` | implemented |
 | TERM-11 | WHEN a screen is read, THE daemon MUST join wrapped rows into one line, drop blanks at line ends and empty rows at the end, give a wide character once and a tab cell as a space, and report `alternate`, `older` and `trimmed`; an ended agent's screen MUST be loaded from its files. | `framework/crates/screen/src/read.rs` `Screen::read()`, `Screen::last_lines()`; `framework/crates/daemon/src/service.rs` `read_screen_of()`; `framework/crates/daemon/src/agent/screen/mod.rs` `LoggedScreen::hold()` | `framework/crates/screen/src/tests.rs` `soft_wraps_join_into_one_logical_line`, `reads_text_and_redraws_it_identically`; `framework/tests/tests/memory.rs` `an_ended_agent_s_screen_leaves_memory_and_comes_back_when_read_or_shown` | implemented |
 | TERM-12 | WHEN a model calls `read_screen`, THE daemon MUST return the same lines with `[[ ]]` around inverse text, `{{ }}` around dim text and a backslash before the screen's own `\ [ ] { }`, with `buffer`, `older_lines` and `trimmed`. | `framework/crates/base/src/texts/tools.json` `read_screen`; `framework/crates/daemon/src/mcp/verified_tools.rs` `screen()`; `framework/crates/screen/src/read.rs` `write_marked()` | `framework/crates/screen/src/tests.rs` `a_read_marks_styles_and_escapes_the_screen_s_own_marks`; `framework/tests/tests/mcp.rs` `a_long_screen_is_complete_and_inline` | implemented |
-| TERM-13 | WHEN `facade type <agent>` gets text and `-k`/`--key` keys, THE Shell MUST send them in argument order as one call, and MUST refuse before contacting the daemon empty text, text with a control character, an unknown key, more than 100 keys or more than 1 MiB of input. | `framework/crates/facade/src/cli.rs` `TypeOperands::validate()`, `validate_type_text()`, `validate_type_keys()`; `framework/crates/base/src/key_input.rs` `key_problems()` | `framework/tests/tests/input.rs` `type_pastes_text_and_presses_keys`, `public_keys_have_a_limit_and_api_v1_keeps_its_existing_keys`; `framework/crates/facade/src/cli.rs` `type_rejects_return_as_an_unknown_key` | implemented |
+| TERM-13 | WHEN `parley type <agent>` gets text and `-k`/`--key` keys, THE Shell MUST send them in argument order as one call, and MUST refuse before contacting the daemon empty text, text with a control character, an unknown key, more than 100 keys or more than 1 MiB of input. | `framework/crates/facade/src/cli.rs` `TypeOperands::validate()`, `validate_type_text()`, `validate_type_keys()`; `framework/crates/base/src/key_input.rs` `key_problems()` | `framework/tests/tests/input.rs` `type_pastes_text_and_presses_keys`, `public_keys_have_a_limit_and_api_v1_keeps_its_existing_keys`; `framework/crates/facade/src/cli.rs` `type_rejects_return_as_an_unknown_key` | implemented |
 | TERM-14 | THE daemon MUST accept the keys Enter, Esc, Tab, Shift+Tab, Backspace, Delete, Up, Down, Left, Right, Home, End, PageUp, PageDown, Space, Ctrl+A to Ctrl+Z and any single printable character, ignoring case, and MUST send arrows, Home and End as `ESC O` sequences once the CLI turned on application cursor keys and as `ESC [` sequences otherwise. | `framework/crates/base/src/key_input.rs` `NAMED_KEYS`, `public_key()`, `Key::write()` | `framework/tests/tests/input.rs` `keys_follow_the_cli_s_cursor_mode`; `framework/crates/base/src/key_input.rs` `the_mcp_schema_advertises_the_public_keys_and_limit` | implemented |
 | TERM-15 | WHEN typed text goes to a CLI that turned on bracketed paste, THE daemon MUST wrap it in paste markers with line breaks as carriage returns; otherwise it MUST send the text as it is, except that on a Windows console a rule's `console.line_break` key stands in for each line break. | `framework/crates/daemon/src/agent/typist/mod.rs` `write_paste()`; `framework/crates/daemon/src/agent/actor.rs` `type_next()` | `framework/crates/daemon/src/agent/typist/mod.rs` `a_paste_is_bracketed_with_carriage_returns_only_when_the_cli_asked_for_bracketed_paste`; `framework/tests/tests/input.rs` `shell_type_writes_exact_paste_and_enter_bytes_to_its_target` | implemented |
 | TERM-16 | WHEN a model calls `type_text` or `press_keys`, THE daemon MUST type at once into whatever has the cursor, allow tabs and line breaks in `text`, take 1 to 100 keys, and fail with `operation_timeout` if typing has not started within 30 s. | `framework/crates/daemon/src/mcp/verified_tools.rs` `dispatch()`, `type_into()`; `framework/crates/daemon/src/mcp/terminal_tools.rs` `check_text()`, `check_keys()` | `framework/tests/tests/mcp.rs` `press_keys_checks_normalized_batches_before_typing`, `a_relay_replay_past_its_first_deadline_writes_no_keys` | implemented |
@@ -243,7 +243,7 @@ always use paste markers, while `facade type` and `type_text` bracket only when 
 | TERM-34 | WHEN more than 1 MiB of output waits for a viewer, THE daemon MUST stop queueing output for it and send it one full redraw once its queue is down to 512 KiB with no synchronized update open; a viewer owed a redraw MUST get it before the exit, and `Removed` MUST come last. | `framework/crates/daemon/src/agent/viewers.rs` `Viewers::show()`, `Viewers::catch_up()`, `Viewers::send_exit()`, `Viewers::finish()` | `framework/crates/daemon/src/agent/tests.rs` `a_viewer_behind_gets_a_redraw_before_the_exit`; `framework/tests/tests/watches.rs` `a_viewer_behind_gets_a_redraw_before_the_exit`, `remove_delivers_final_redraw_then_exit_then_removed` | implemented |
 | TERM-35 | WHEN a resumed run starts in the same terminal, THE daemon MUST give each viewer the old run's final frame and exit first, and MUST disconnect a viewer still more than 1 MiB behind so its client reconnects. | `framework/crates/daemon/src/agent/viewers.rs` `Viewers::finish_run()`; `framework/crates/daemon/src/agent/actor.rs` `restart_screen()` | `framework/crates/daemon/src/agent/tests.rs` `viewers_get_the_ended_run_before_the_next_and_one_that_never_reads_is_dropped` | implemented |
 | TERM-36 | THE daemon MUST NOT send a viewer a terminal query or an OSC 7501 sequence; THE screen MUST answer the CLI's queries, and THE daemon MUST write the replies into the CLI's input. WHILE a daemon handover is in progress, THE daemon MAY leave a query unanswered or write its reply in the middle of a person's input that spans the handover. | `framework/crates/screen/src/sequences.rs` `filter()`; `framework/crates/daemon/src/agent/actor.rs` `queue_replies()` | `framework/crates/screen/src/tests.rs` `a_status_query_is_answered_in_order_and_status_sequences_reach_only_the_daemon`, `replies_to_device_queries_pass_none_on_and_guess_no_colour` | implemented |
-| TERM-37 | WHEN a person asks `facade status <agent>` of a running agent, THE Shell MUST list its live attachments as "VS Code" or "Shell (<machine>)". | `framework/crates/daemon/src/agent/viewers.rs` `Viewers::attachments()`; `framework/crates/facade/src/commands.rs` `inspect_text()` | `framework/tests/tests/cli.rs` `agent_list_inspect_and_status_agree_on_the_record` | implemented |
+| TERM-37 | WHEN a person asks `parley status <agent>` of a running agent, THE Shell MUST list its live attachments as "VS Code" or "Shell (<machine>)". | `framework/crates/daemon/src/agent/viewers.rs` `Viewers::attachments()`; `framework/crates/facade/src/commands.rs` `inspect_text()` | `framework/tests/tests/cli.rs` `agent_list_inspect_and_status_agree_on_the_record` | implemented |
 | TERM-38 | WHEN a person starts or resumes an agent in the foreground, THE Shell MUST ask the terminal for OSC 10, 11, 12 and OSC 4 0 to 15, end with DA1, wait at most 1 s and pass the `rgb:` colors that arrived as launch colors; WHERE the launch uses `-d`, it MUST ask only when it owns the terminal's foreground and `TERM` is not `dumb`, and MUST give the keys typed meanwhile back to the shell. | `framework/crates/facade/src/main.rs` `launch_console()`, `asks_colors()`; `framework/crates/facade/src/attach/palette.rs` `Probe::read()`, `Probe::read_colors()`, `rgb_color()`; `framework/crates/base/src/start.rs` `carry_terminal_colors()` | `framework/tests/tests/commands.rs` `start_and_resume_answer_the_first_cli_color_queries`; `framework/crates/facade/src/attach/palette.rs` `the_device_attributes_end_the_wait`, `color_replies_can_arrive_in_pieces_between_keys` | implemented |
 | TERM-39 | WHEN the CLI asks OSC 10, 11, 12 or OSC 4 0 to 15, THE screen MUST answer with the supplied color as `rgb:rrrr/gggg/bbbb` and the query's own terminator, in output order among its other replies. IF that color was not supplied, or OSC 4 names an index above 15, THEN it MUST NOT answer. It MUST NOT answer the kitty keyboard query. | `framework/crates/screen/src/terminal.rs` `Terminal::take_requests()`; `framework/vendor/alacritty_terminal/src/term/mod.rs` `dynamic_color_sequence()`; `framework/vendor/vte/src/ansi.rs` `osc_dispatch()` | `framework/crates/screen/src/tests.rs` `replies_to_device_queries_pass_none_on_and_guess_no_colour`, `indexed_color_replies_keep_the_query_order_and_terminator` | implemented |
 | TERM-40 | WHEN an agent starts without launch colors (no console, a start by a Guest, or a start from an editor), THE daemon MUST leave its colors empty; WHEN a resume carries colors, they MUST replace all of the agent's colors; WHEN it carries none, the agent MUST keep its colors. | `framework/crates/daemon/src/service.rs` `start_request()`, `shell_launch_colors()`; `framework/crates/daemon/src/agent/screen/mod.rs` `LoggedScreen::set_colors()`; `framework/crates/daemon/src/agent/actor.rs` `take_command()` | `framework/tests/tests/windows.rs` `an_editors_colors_survive_editor_and_detached_resumes`; `framework/crates/daemon/src/agent/screen/tests.rs` `editor_named_colors_preserve_indexed_replies_until_the_next_launch` | implemented |
@@ -340,7 +340,7 @@ Then update the rule table here; a removed rule keeps its ID retired.
    removes the other terminal variables but keeps `TERM_PROGRAM` and `TERM_PROGRAM_VERSION`. Effect: a CLI that
    adapts to, say, `vscode` or `iTerm.app` does so inside Facade Framework's xterm-256color terminal. Options:
    remove it; keep it and say why.
-6. **`facade type` and `type_text` differ.** `framework/crates/facade/src/cli.rs` `validate_type_text()`
+6. **`parley type` and `type_text` differ.** `framework/crates/facade/src/cli.rs` `validate_type_text()`
    refuses tabs and line breaks; `framework/crates/daemon/src/mcp/terminal_tools.rs` `check_text()` allows them.
    The `type` help page (`framework/tests/golden/help/type.txt`) omits `--enter`, which the CLI accepts and its
    own error example uses. Options: align the two; document the difference.

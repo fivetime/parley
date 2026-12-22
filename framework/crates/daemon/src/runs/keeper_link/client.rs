@@ -154,7 +154,7 @@ impl Transport {
                     reason,
                     format!(
                         "Keeper connection failed while waiting for {} request {number}: \
-                         {failure:#}. The result is unknown; check 'facade list' before retrying",
+                         {failure:#}. The result is unknown; check 'parley list' before retrying",
                         waiting.expected.name()
                     ),
                 )
@@ -206,7 +206,7 @@ pub(super) struct KeeperClient {
 fn disconnected() -> ErrorBody {
     ErrorBody::new(
         Reason::Unavailable,
-        "The keeper disconnected before responding. The result is unknown; check 'facade list' before retrying",
+        "The keeper disconnected before responding. The result is unknown; check 'parley list' before retrying",
     )
 }
 
@@ -356,7 +356,7 @@ impl Session {
             Err(_) => Err(CallError::Unknown(ErrorBody::new(
                 Reason::Unavailable,
                 "The keeper did not respond within 10 seconds. The result is unknown; check \
-                 'facade list' before retrying",
+                 'parley list' before retrying",
             ))),
         }
     }

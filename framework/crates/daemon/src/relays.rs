@@ -1010,8 +1010,8 @@ fn native_reconnect_required() -> ErrorBody {
     // Recovery guidance for a lost native binding (MCP-6, SEC-25).
     ErrorBody::refused(
         "Facade Framework restarted and no longer recognizes this MCP connection. Reload its MCP \
-         server in the CLI (Qoder: /mcp reload), or restart the agent with 'facade stop AGENT' \
-         and 'facade resume -d AGENT'.",
+         server in the CLI (Qoder: /mcp reload), or restart the agent with 'parley stop AGENT' \
+         and 'parley resume -d AGENT'.",
     )
 }
 

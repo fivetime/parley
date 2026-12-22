@@ -1,11 +1,11 @@
 Connect and manage machines over SSH.
 
-Usage: facade machine <COMMAND>
+Usage: parley machine <COMMAND>
 
 Examples
-  facade machine add --bidirectional devbox
-  facade machine connect devbox
-  facade machine list
+  parley machine add --bidirectional devbox
+  parley machine connect devbox
+  parley machine list
 
 Commands
   add      Connect to a machine over SSH and save the connection
@@ -17,4 +17,4 @@ Commands
 Options
   -h, --help  Show help
 
-Run 'facade machine <COMMAND> --help' for examples and options.
+Run 'parley machine <COMMAND> --help' for examples and options.

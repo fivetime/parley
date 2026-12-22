@@ -547,7 +547,7 @@ fn waiting_for_delivery_prints_a_success_receipt_after_delivery() {
         unconfirmed.to_string(),
         format!(
             "Error: Could not confirm delivery of m42@peer to Pixel (a3@peer).\n{}\n  \
-             Tip: Check the recipient's terminal with 'facade attach a3@peer' or 'facade screen a3@peer' \
+             Tip: Check the recipient's terminal with 'parley attach a3@peer' or 'parley screen a3@peer' \
              before sending it again.",
             facade_base::model::message::UNCONFIRMED_SUBMISSION
         )
@@ -563,7 +563,7 @@ fn waiting_for_delivery_prints_a_success_receipt_after_delivery() {
     assert_eq!(
         failed.to_string(),
         "Error: Could not deliver m42@peer to Pixel (a3@peer). Its terminal has an unfinished draft.\n  \
-         Tip: Open its terminal with 'facade attach a3@peer'. Submit or clear the draft, then try again."
+         Tip: Open its terminal with 'parley attach a3@peer'. Submit or clear the draft, then try again."
     );
 }
 
@@ -594,8 +594,8 @@ fn a_failed_receipt_says_what_facade_saw_of_the_input() {
             unconfirmed,
             format!(
                 "Error: Could not confirm delivery of m42@peer to Pixel (a3@peer).\n{line}\n  \
-                 Tip: Check the recipient's terminal with 'facade attach a3@peer' or \
-                 'facade screen a3@peer' before sending it again."
+                 Tip: Check the recipient's terminal with 'parley attach a3@peer' or \
+                 'parley screen a3@peer' before sending it again."
             )
         );
     }
@@ -616,7 +616,7 @@ fn a_failed_receipt_says_what_facade_saw_of_the_input() {
         seen,
         "Error: Could not deliver m42@peer to Pixel (a3@peer). Facade Framework could not \
          recognize the recipient's message input: the CLI showed no cursor.\n  \
-         Tip: Check the recipient's terminal with 'facade attach a3@peer' or 'facade screen a3@peer', \
+         Tip: Check the recipient's terminal with 'parley attach a3@peer' or 'parley screen a3@peer', \
          then try again."
     );
     let unseen = unknown(None);
@@ -624,7 +624,7 @@ fn a_failed_receipt_says_what_facade_saw_of_the_input() {
         unseen,
         "Error: Could not deliver m42@peer to Pixel (a3@peer). Facade Framework could not \
          recognize the recipient's message input.\n  \
-         Tip: Check the recipient's terminal with 'facade attach a3@peer' or 'facade screen a3@peer', \
+         Tip: Check the recipient's terminal with 'parley attach a3@peer' or 'parley screen a3@peer', \
          then try again."
     );
 }

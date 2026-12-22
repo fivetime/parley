@@ -20,7 +20,7 @@ pub(crate) struct Arguments {
 }
 
 #[derive(Parser)]
-#[command(name = "facade", bin_name = "facade", disable_help_subcommand = true)]
+#[command(name = "parley", bin_name = "parley", disable_help_subcommand = true)]
 struct LexicalArguments {
     #[command(subcommand)]
     command: Option<LexicalCommand>,
@@ -235,14 +235,14 @@ Commands
 Options
   -h, --help  Show help";
 
-/// `facade machine link --help`.
+/// `parley machine link --help`.
 const LINK_HELP: &str = "\
 Keep a saved SSH connection open.
 
-This command is started by 'facade machine add' to keep the connection
+This command is started by 'parley machine add' to keep the connection
 open after that command returns.
 
-Usage: facade machine link [OPTIONS] <SSH_ARGS>...
+Usage: parley machine link [OPTIONS] <SSH_ARGS>...
 
 Arguments
   <SSH_ARGS>...  SSH options and destination, passed directly to ssh
@@ -253,14 +253,14 @@ Options
       --bidirectional  Allow the other machine to connect back
   -h, --help           Show help";
 
-/// `facade machine serve --help`.
+/// `parley machine serve --help`.
 const SERVE_HELP: &str = "\
 Handle a Facade Framework connection over SSH.
 
 SSH starts this command on the remote machine. It carries the connection
 through standard input and standard output.
 
-Usage: facade machine serve [OPTIONS]
+Usage: parley machine serve [OPTIONS]
 
 Options
       --home <PATH>          Absolute path to the Facade Framework data folder
@@ -268,24 +268,24 @@ Options
       --no-start             Use the running service without starting one
   -h, --help                 Show help";
 
-/// `facade machine authorized-keys --help`.
+/// `parley machine authorized-keys --help`.
 const AUTHORIZED_KEYS_HELP: &str = "\
 Edit one machine's lines in the SSH key file.
 
 Facade Framework runs this command itself, with administrator permission
-on Windows. Use 'facade machine add' or 'facade machine remove' instead.
+on Windows. Use 'parley machine add' or 'parley machine remove' instead.
 
-Usage: facade machine authorized-keys <EDIT>...
+Usage: parley machine authorized-keys <EDIT>...
 ";
 
-/// `facade machine ssh-admin --help`.
+/// `parley machine ssh-admin --help`.
 const SSH_ADMIN_HELP: &str = "\
 Handle Facade Framework SSH setup requests.
 
 This command runs on the remote machine to manage SSH access and
 saved return connections.
 
-Usage: facade machine ssh-admin [OPTIONS]
+Usage: parley machine ssh-admin [OPTIONS]
 
 Options
       --home-hex <HOME_HEX>  Absolute data folder path, encoded as hexadecimal
@@ -413,7 +413,7 @@ pub(crate) enum ParseError {
 
 /// The agent programs that `facade <program>` may start without the word `start`: Facade's
 /// built-in CLIs and other known coding-agent CLIs. A program not on this list needs an explicit
-/// `facade start`, which still accepts only built-in or configured CLIs.
+/// `parley start`, which still accepts only built-in or configured CLIs.
 const IMPLIED_START_PROGRAMS: &[&str] = &[
     "claude",
     "codex",
@@ -460,7 +460,7 @@ const IMPLIED_START_PROGRAMS: &[&str] = &[
     "fabric",
 ];
 
-/// `facade claude` and `facade -n bob --machine devbox codex` mean `facade start …`. The program
+/// `parley claude` and `parley -n bob --machine devbox codex` mean `parley start …`. The program
 /// is the first word that is not one of start's own options or its value; `start` is implied
 /// only when that word is on [`IMPLIED_START_PROGRAMS`] and the first word is no subcommand.
 /// `facade` alone still shows the help, and anything else is parsed as given.
@@ -682,9 +682,9 @@ fn usage(message: impl Into<String>) -> ParseError {
 
 fn help_tip(page: &Page) -> String {
     match page.path {
-        "" => "Run 'facade --help' to see available commands.".into(),
-        "machine" => "Run 'facade machine --help' to see available commands.".into(),
-        command => format!("Run 'facade {command} --help' for examples and options."),
+        "" => "Run 'parley --help' to see available commands.".into(),
+        "machine" => "Run 'parley machine --help' to see available commands.".into(),
+        command => format!("Run 'parley {command} --help' for examples and options."),
     }
 }
 
@@ -733,7 +733,7 @@ fn public_error(page: &Page, words: &[OsString], error: &clap::Error) -> ParseEr
             context(error, ContextKind::InvalidSubcommand).unwrap_or(arg),
         ),
         ErrorKind::UnknownArgument if arg == "-v" && page.path.is_empty() => usage(
-            "Error: Unknown option '-v'.\n  Tip: Run 'facade --version' to show the CLI version.",
+            "Error: Unknown option '-v'.\n  Tip: Run 'parley --version' to show the CLI version.",
         ),
         ErrorKind::UnknownArgument if page.path == "start" && arg.starts_with('-') => {
             unknown_start_option(words, arg)
@@ -797,13 +797,13 @@ fn unknown_start_option(words: &[OsString], option: &str) -> ParseError {
             .expect("start help page")
             .first_example()
     } else {
-        "facade start <CLI>"
+        "parley start <CLI>"
     };
     usage(format!(
         "Error: Unknown option '{option}' before <CLI>.\n  \
          Tip: Put Facade Framework options before the CLI name and CLI options after it.\n\
          Example: {example} {option} ...\n\
-         Run 'facade start --help' for examples and options."
+         Run 'parley start --help' for examples and options."
     ))
 }
 
@@ -826,7 +826,7 @@ fn missing_argument(page: &Page, words: &[OsString], error: &clap::Error) -> Par
         }
         _ => true,
     };
-    let find_agent = "Run 'facade list' to find an agent.";
+    let find_agent = "Run 'parley list' to find an agent.";
     let (message, tip) = match page.path {
         "attach" | "screen" => ("No agent was specified.".into(), find_agent),
         "type" => ("An agent and text or keys are required.".into(), find_agent),
@@ -835,11 +835,11 @@ fn missing_argument(page: &Page, words: &[OsString], error: &clap::Error) -> Par
         "machine add" | "machine connect" => return missing_ssh_destination(page),
         "machine remove" => (
             "No machine was specified.".into(),
-            "Run 'facade machine list' to find a saved SSH connection.",
+            "Run 'parley machine list' to find a saved SSH connection.",
         ),
         "machine rename" if missing_first => (
             "A machine and a new name are required.".into(),
-            "Run 'facade machine list' to find a machine.",
+            "Run 'parley machine list' to find a machine.",
         ),
         "machine rename" => (
             format!("No new name was specified for machine {given:?}."),
@@ -876,29 +876,29 @@ fn example_error(page: &Page, message: &str, example: &str, tip: &str) -> ParseE
 fn extra_argument(page: &Page, given: &str) -> ParseError {
     let command = page.path;
     let message = match command {
-        "attach" | "screen" => format!("'facade {command}' accepts only one agent."),
+        "attach" | "screen" => format!("'parley {command}' accepts only one agent."),
         "status" | "resume" => {
-            format!("'facade {command}' accepts at most one positional argument.")
+            format!("'parley {command}' accepts at most one positional argument.")
         }
-        "list" => "'facade list' does not accept positional arguments.".into(),
+        "list" => "'parley list' does not accept positional arguments.".into(),
         "machine list" => {
             return usage(format!(
-                "Error: 'facade {command}' does not accept positional arguments.\n{}",
+                "Error: 'parley {command}' does not accept positional arguments.\n{}",
                 page.usage
             ));
         }
         "upgrade" => {
             return usage(format!(
-                "Error: 'facade upgrade' does not accept positional arguments.\n{}",
+                "Error: 'parley upgrade' does not accept positional arguments.\n{}",
                 page.usage
             ));
         }
-        "machine remove" => "'facade machine remove' accepts only one machine.".into(),
-        "machine rename" => "'facade machine rename' accepts one machine and one new name.".into(),
-        "rename" => "'facade rename' accepts one agent and one new name.\n  \
+        "machine remove" => "'parley machine remove' accepts only one machine.".into(),
+        "machine rename" => "'parley machine rename' accepts one machine and one new name.".into(),
+        "rename" => "'parley rename' accepts one agent and one new name.\n  \
                      Tip: Put names that contain spaces in quotes."
             .into(),
-        "send" => "'facade send' accepts one recipient and one message.\n  \
+        "send" => "'parley send' accepts one recipient and one message.\n  \
                    Tip: Put messages that contain spaces in quotes."
             .into(),
         _ => format!("Unexpected argument {given:?}."),
@@ -909,8 +909,8 @@ fn extra_argument(page: &Page, given: &str) -> ParseError {
             page.usage,
             help_tip(page)
         )),
-        "status" => example_error(page, &message, "facade status a3@devbox", ""),
-        "rename" => example_error(page, &message, r#"facade rename Nova "Shell review""#, ""),
+        "status" => example_error(page, &message, "parley status a3@devbox", ""),
+        "rename" => example_error(page, &message, r#"parley rename Nova "Shell review""#, ""),
         "attach" | "machine remove" | "machine rename" | "send" => {
             example_error(page, &message, page.first_example(), "")
         }
@@ -957,7 +957,7 @@ fn validate(page: &Page, command: &Command) -> Result<(), ParseError> {
                         page,
                         "No agents were specified.",
                         page.first_example(),
-                        "Run 'facade list' to find an agent.",
+                        "Run 'parley list' to find an agent.",
                     ));
                 }
                 (Some(first), Some(second)) => {
@@ -997,17 +997,17 @@ fn validate(page: &Page, command: &Command) -> Result<(), ParseError> {
             if *trust && reference.is_none() {
                 return Err(usage(
                     "Error: '--trust' requires an agent or saved session to resume.\n\
-                     Usage: facade resume [-d|--detach] [--trust] <REFERENCE>\n\
-                     Example: facade resume -d --trust a5@laptop\n  \
-                     Tip: Run 'facade resume' to find resumable agents and saved sessions.",
+                     Usage: parley resume [-d|--detach] [--trust] <REFERENCE>\n\
+                     Example: parley resume -d --trust a5@laptop\n  \
+                     Tip: Run 'parley resume' to find resumable agents and saved sessions.",
                 ));
             }
             if *detach && reference.is_none() {
                 return Err(usage(
                     "Error: '-d' requires an agent or saved session to resume.\n\
-                     Usage: facade resume [-d|--detach] [--trust] <REFERENCE>\n\
-                     Example: facade resume -d a5@laptop\n  \
-                     Tip: Run 'facade resume' to find resumable agents and saved sessions.",
+                     Usage: parley resume [-d|--detach] [--trust] <REFERENCE>\n\
+                     Example: parley resume -d a5@laptop\n  \
+                     Tip: Run 'parley resume' to find resumable agents and saved sessions.",
                 ));
             }
             if let Some(machine) = machine {
@@ -1084,7 +1084,7 @@ fn validate_machine_selector(page: &Page, machine: &str) -> Result<(), ParseErro
     parse_machine_selector(machine).map_err(|_| {
         usage(format!(
             "Error: Invalid machine name or ID {machine:?}.\n  \
-             Tip: Run 'facade machine list' to find a machine name or ID.\n{}",
+             Tip: Run 'parley machine list' to find a machine name or ID.\n{}",
             help_tip(page)
         ))
     })?;
@@ -1138,7 +1138,7 @@ impl SendOperands {
                 page,
                 "A recipient and message are required.",
                 page.first_example(),
-                "Run 'facade list' to find an agent or guest.",
+                "Run 'parley list' to find an agent or guest.",
             ));
         };
         let Some(text) = self.text else {
@@ -1159,8 +1159,8 @@ impl SendOperands {
     }
 }
 
-const TYPE_TEXT_EXAMPLE: &str = r#"facade type Nova "hello" -k Enter"#;
-const TYPE_KEY_EXAMPLE: &str = "facade type Nova -k Enter";
+const TYPE_TEXT_EXAMPLE: &str = r#"parley type Nova "hello" -k Enter"#;
+const TYPE_KEY_EXAMPLE: &str = "parley type Nova -k Enter";
 
 impl TypeOperands {
     fn validate(self, page: &Page, matches: &ArgMatches) -> Result<Command, ParseError> {
@@ -1227,7 +1227,7 @@ impl TypeOperands {
         };
         if input.typing_bytes().expect("validated text and keys") > MAX_INPUT_BYTES {
             return Err(usage(format!(
-                "Error: Input exceeds the {} KiB limit for 'facade type'.\n  \
+                "Error: Input exceeds the {} KiB limit for 'parley type'.\n  \
                  Tip: Split the input into smaller commands.",
                 MAX_INPUT_BYTES / 1024
             )));
@@ -1265,7 +1265,7 @@ fn validate_type_keys(page: &Page, keys: &[String]) -> Result<(), ParseError> {
             NAMED_KEYS.join(", ")
         ))),
         Some(KeyProblem::Count(count)) => Err(usage(format!(
-            "Error: 'facade type' accepts at most {MAX_KEYS} keys, but received {count}.\n  \
+            "Error: 'parley type' accepts at most {MAX_KEYS} keys, but received {count}.\n  \
              Tip: Split the key presses into smaller commands.\n{}",
             help_tip(page)
         ))),
@@ -1330,7 +1330,7 @@ mod tests {
 
     #[test]
     fn type_rejects_return_as_an_unknown_key() {
-        let words = ["facade", "type", "Nova", "--key", "Return"].map(OsString::from);
+        let words = ["parley", "type", "Nova", "--key", "Return"].map(OsString::from);
         let Err(ParseError::Usage(message)) = parse_from(&words) else {
             panic!("Return should be a Shell usage error");
         };
@@ -1339,12 +1339,12 @@ mod tests {
             concat!(
                 "Error: Unknown key \"Return\".\n",
                 "  Tip: Use one of these keys: Enter, Esc, Tab, Shift+Tab, Backspace, Delete, Up, Down, Left, Right, Home, End, PageUp, PageDown, Space, Ctrl+A to Ctrl+Z, or a single character.\n",
-                "Example: facade type Nova -k Enter"
+                "Example: parley type Nova -k Enter"
             )
         );
 
         for key in ["eNtEr", "ctrl+m", "界"] {
-            let words = ["facade", "type", "Nova", "--key", key].map(OsString::from);
+            let words = ["parley", "type", "Nova", "--key", key].map(OsString::from);
             assert!(
                 matches!(
                     parse_from(&words).map(|parsed| parsed.command),
@@ -1380,7 +1380,7 @@ mod tests {
         }
 
         for selector in ["devbox", "9A0D44B2", "9a0d44b2-b6bf-46ab-840c-c23191867395"] {
-            let words = ["facade", "list", "--machine", selector].map(OsString::from);
+            let words = ["parley", "list", "--machine", selector].map(OsString::from);
             assert!(parse_from(&words).is_ok(), "{selector}");
         }
     }

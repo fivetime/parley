@@ -92,7 +92,7 @@ fn the_line_after_the_screen_says_how_the_attachment_ended() {
     assert_eq!(
         ended(AttachEnd::Unreachable("ssh: Connection timed out".into())),
         "Error: Lost connection to Pixel (a3@devbox): ssh: Connection timed out\n  \
-         Tip: Run 'facade attach a3@devbox' to reconnect, or 'facade machine list' to check the \
+         Tip: Run 'parley attach a3@devbox' to reconnect, or 'parley machine list' to check the \
          connection status."
     );
     assert_eq!(

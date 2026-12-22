@@ -26,7 +26,7 @@ pub(crate) fn run(version: Option<&str>) -> anyhow::Result<()> {
             .with_context(|| {
                 format!(
                     "Could not update Facade Framework to {version}. The release was not found on GitHub or facadecode.com (HTTP 404).\n  \
-                     Tip: Check the version, or run 'facade upgrade' to install the latest release."
+                     Tip: Check the version, or run 'parley upgrade' to install the latest release."
                 )
             })?;
         if let Some(current) = selected.as_deref() {

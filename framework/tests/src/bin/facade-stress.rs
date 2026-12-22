@@ -11,7 +11,7 @@
 //! daemon's memory, threads and idle CPU (over 30 s, from 40 s after the starts, once they have
 //! settled), and the keeper's memory; one message from a guest to
 //! every agent at once, each response's latency, and each message found in the fake CLIs' log; and
-//! keystroke echo through `facade attach` to an agent running the fake CLI. Then the same keystrokes and
+//! keystroke echo through `parley attach` to an agent running the fake CLI. Then the same keystrokes and
 //! messages while `--flooders` more agents print continuously (0 skips them). `--large` agents in
 //! a home of their own (0, the default, skips them; macOS gives about 480 terminals unless
 //! `kern.tty.ptmx_max` is raised): their start, the daemon's memory and one message to each.
@@ -397,7 +397,7 @@ fn daemon(home: &TestHome) -> i32 {
     home.daemon_pid().expect("the daemon runs")
 }
 
-/// Starts agents `prefix0..` running `command` with `facade start`, which returns once each runs;
+/// Starts agents `prefix0..` running `command` with `parley start`, which returns once each runs;
 /// their IDs and names, and how long the commands took.
 fn start_many(
     home: &TestHome,
@@ -514,7 +514,7 @@ fn message_everyone(
     report
 }
 
-/// Keystroke echo through `facade attach`: each key written to the attach's terminal, timed until
+/// Keystroke echo through `parley attach`: each key written to the attach's terminal, timed until
 /// it comes back.
 #[cfg(unix)]
 fn key_latency(home: &TestHome, agent: &str, keys: usize) -> Value {
@@ -986,7 +986,7 @@ fn threads(pid: i32) -> usize {
     }
 }
 
-/// Keystroke echo through `facade attach`, in a pseudo console as the person's terminal gives
+/// Keystroke echo through `parley attach`, in a pseudo console as the person's terminal gives
 /// one: each key written to the attach's terminal, timed until it comes back.
 #[cfg(windows)]
 fn key_latency(home: &TestHome, agent: &str, keys: usize) -> Value {

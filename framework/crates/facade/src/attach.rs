@@ -346,7 +346,7 @@ pub(crate) fn result_line(end: &AttachEnd, shown: &str, address: &str) -> String
 
 fn lost_connection(shown: &str, address: &str, why: &str) -> String {
     format!(
-        "Lost connection to {shown}: {}\n  Tip: Run 'facade attach {address}' to reconnect, or 'facade machine list' to check the connection status.",
+        "Lost connection to {shown}: {}\n  Tip: Run 'parley attach {address}' to reconnect, or 'parley machine list' to check the connection status.",
         single_line(why)
     )
 }

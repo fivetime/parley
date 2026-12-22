@@ -1,6 +1,6 @@
 //! Connections kept open while another machine still waits on a result from this one.
 //!
-//! A `facade send -r` waits for its reply and a remote start waits for its start result over
+//! A `parley send -r` waits for its reply and a remote start waits for its start result over
 //! the same connection the request came on. When only one machine can open that connection,
 //! it must not close for being idle before the result arrives. Each side keeps its end until
 //! the result is handed over or the wait ends; then the usual idle delay applies.

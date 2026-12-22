@@ -1,5 +1,5 @@
 //! The CLIs and names of Facade Framework's settings file (SET-4, SEC-1, START-14, LIFE-9, SET-6 to SET-9, SET-10 to SET-12, SET-16, SET-5, SET-9, SEC-45; LIFE-19;
-//! SET-12): `facade start`, `start_agent` and `facade resume` run a CLI as its entry in
+//! SET-12): `parley start`, `start_agent` and `parley resume` run a CLI as its entry in
 //! `facade.json` says - its program, `args`, `env`, `model` and `effort` - an added CLI of a
 //! built-in's type as that built-in runs, and one of type `custom` as a program; an entry that is
 //! wrong, or turned off, refuses its own starts alone; `cli.list` lists the entries; and an
@@ -70,7 +70,7 @@ fn args_in(file: &str) -> Vec<String> {
     args.unwrap()
 }
 
-/// Runs `facade <args>` without a terminal, with the test programs on `PATH` and `env`.
+/// Runs `parley <args>` without a terminal, with the test programs on `PATH` and `env`.
 fn facade(home: &TestHome, args: &[&str], env: &[(&str, &str)]) -> Output {
     let mut command = home.command(&test_binaries().facade);
     command
@@ -89,7 +89,7 @@ fn start(home: &TestHome, name: &str, cli: &str, env: &[(&str, &str)]) {
     let started = facade(home, &["start", "-d", "--name", name, cli], env);
     assert!(
         started.status.success(),
-        "facade start {cli} failed: {}",
+        "parley start {cli} failed: {}",
         stderr(&started)
     );
     assert!(
@@ -102,7 +102,7 @@ fn start(home: &TestHome, name: &str, cli: &str, env: &[(&str, &str)]) {
 /// A start of `cli` that is refused, with what it says.
 fn refused(home: &TestHome, cli: &str) -> String {
     let output = facade(home, &["start", "-d", "--name", "nope", cli], &[]);
-    assert!(!output.status.success(), "facade start {cli} started");
+    assert!(!output.status.success(), "parley start {cli} started");
     stderr(&output)
 }
 
@@ -598,7 +598,7 @@ fn schema_is_metadata_and_a_non_string_schema_blocks_launch() {
     assert_eq!(home.agents().len(), 2);
 }
 
-/// Runs `facade start --name <label> <label> <words>` of an entry of `kind`'s type named `label`,
+/// Runs `parley start --name <label> <label> <words>` of an entry of `kind`'s type named `label`,
 /// the test CLI its `command`, as `entry` says, and gives the arguments the test CLI started with.
 fn started_with(
     home: &TestHome,
@@ -622,7 +622,7 @@ fn started_with(
     args_in(&file)
 }
 
-/// A model or an effort among the words after the CLI's name in `facade start` is the start's own,
+/// A model or an effort among the words after the CLI's name in `parley start` is the start's own,
 /// read in every spelling the CLI takes: it wins over the entry's, which is then not added, so the
 /// CLI gets one such option (SET-12). Codex refuses a second `--model`. The entry's
 /// choice that the words leave stays.
@@ -1180,8 +1180,8 @@ fn rename_blank_through_api(home: &TestHome, agent: &str, blank: &str) {
         (
             "",
             "Error: The agent name cannot be blank.\n\
-             Usage: facade rename <AGENT> <NAME>\n\
-             Example: facade rename Nova review\n",
+             Usage: parley rename <AGENT> <NAME>\n\
+             Example: parley rename Nova review\n",
             Some(2),
         )
     );

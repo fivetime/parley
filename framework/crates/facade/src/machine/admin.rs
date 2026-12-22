@@ -1076,7 +1076,7 @@ fn return_diagnostic(
     }
     let reason = ssh_reason(&reason);
     let mut detail = format!(
-        "Could not connect from {remote_name} back to {} over SSH: {reason}\n  Tip: Keep {} running when agents on {remote_name} need to reach this machine, or run 'facade machine add <THIS_MACHINE>' on {remote_name} over a shared network, such as Tailscale or a LAN.",
+        "Could not connect from {remote_name} back to {} over SSH: {reason}\n  Tip: Keep {} running when agents on {remote_name} need to reach this machine, or run 'parley machine add <THIS_MACHINE>' on {remote_name} over a shared network, such as Tailscale or a LAN.",
         single_line(destination),
         keep_connect_open(target)
     );
@@ -1108,12 +1108,12 @@ fn keep_connect_open(target: &SshTarget) -> String {
     let tip = reconnect_tip(target);
     tip.strip_prefix("Run ")
         .and_then(|tip| tip.strip_suffix('.'))
-        .unwrap_or("'facade machine connect'")
+        .unwrap_or("'parley machine connect'")
         .to_owned()
 }
 
 fn bidirectional_add_tip(target: &SshTarget) -> String {
-    let mut words = ["facade", "machine", "add", "--bidirectional"]
+    let mut words = ["parley", "machine", "add", "--bidirectional"]
         .map(str::to_owned)
         .to_vec();
     if let Some(home) = &target.home {
@@ -1122,7 +1122,7 @@ fn bidirectional_add_tip(target: &SshTarget) -> String {
     words.extend(target.ssh_args.iter().cloned());
     crate::errors::repair_command(&words)
         .map(|command| format!("'{command}'"))
-        .unwrap_or_else(|_| "'facade machine add --bidirectional'".into())
+        .unwrap_or_else(|_| "'parley machine add --bidirectional'".into())
 }
 
 fn remove_exactly(
@@ -1434,7 +1434,7 @@ mod tests {
             }
         }
 
-        const GENERIC: &str = "\n  Tip: Keep 'facade machine connect remote.example' running when agents on remote need to reach this machine, or run 'facade machine add <THIS_MACHINE>' on remote over a shared network, such as Tailscale or a LAN.";
+        const GENERIC: &str = "\n  Tip: Keep 'parley machine connect remote.example' running when agents on remote need to reach this machine, or run 'parley machine add <THIS_MACHINE>' on remote over a shared network, such as Tailscale or a LAN.";
         for (detail, reason) in [
             (
                 "ssh: connect to host remote.example: Connection refused\nadditional SSH detail",

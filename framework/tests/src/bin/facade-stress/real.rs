@@ -27,7 +27,7 @@
 //!   says it succeeded. The token is also counted in the user records of the sessions each CLI
 //!   saved during the level (`transcripts` in `--clis`, or the CLI's usual folders): once
 //!   confirms it; anything else is listed. Meanwhile keys are echoed through
-//!   `facade attach` to the probe. Then every agent must be Idle again within `--busy-timeout`;
+//!   `parley attach` to the probe. Then every agent must be Idle again within `--busy-timeout`;
 //!   one still working is a hang, one in Error an error.
 //! - throughput: one sender to every agent at once, then one sender per agent at the same moment,
 //!   each message answered once submitted, and the agents again until Idle.
@@ -263,7 +263,7 @@ impl Drop for StopAll<'_> {
     fn drop(&mut self) {
         let (_, output) = self.0.run(&["stop", "--local"]);
         println!(
-            "cleanup: facade stop --local: {}",
+            "cleanup: parley stop --local: {}",
             stdout(&output).lines().count()
         );
     }

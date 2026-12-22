@@ -233,7 +233,7 @@ fn report_unrevoked(failure: RevocationFailure, name: &str, local_name: &str, ma
                 path.display()
             ),
             Some(format!(
-                "  Tip: Please run 'facade machine remove --bidirectional {machine_id}' again in an \
+                "  Tip: Please run 'parley machine remove --bidirectional {machine_id}' again in an \
                  Administrator terminal."
             )),
         ),
@@ -673,7 +673,7 @@ fn bootstrap_ssh(
             return match bootstrap {
                 Bootstrap::Admin(_) => Err(HelperUnavailable(destination).into()),
                 Bootstrap::Connect => Err(anyhow::anyhow!(
-                    "Facade Framework is not installed on {destination}. 'facade machine connect' \
+                    "Facade Framework is not installed on {destination}. 'parley machine connect' \
                      can only start an existing installation.\n  Tip: {}",
                     machine_command_tip(target, "add", "Please install it with")
                 )),
@@ -904,10 +904,10 @@ fn reconnect_tip(target: &SshTarget) -> String {
     machine_command_tip(target, "connect", "Run")
 }
 
-/// `lead` and the `facade machine <subcommand>` command for `target`, with its home and the
+/// `lead` and the `parley machine <subcommand>` command for `target`, with its home and the
 /// person's own SSH arguments, or those arguments one per line where they cannot be quoted.
 fn machine_command_tip(target: &SshTarget, subcommand: &str, lead: &str) -> String {
-    let prefix = ["facade", "machine", subcommand];
+    let prefix = ["parley", "machine", subcommand];
     let mut words = prefix.map(str::to_owned).to_vec();
     if let Some(home) = &target.home {
         words.extend(["--home".into(), home.clone()]);
@@ -916,7 +916,7 @@ fn machine_command_tip(target: &SshTarget, subcommand: &str, lead: &str) -> Stri
     match repair_command(&words) {
         Ok(command) => format!("{lead} '{command}'."),
         Err(words) => format!(
-            "{lead} 'facade machine {subcommand}' with these arguments, listed one per line:\n  {}",
+            "{lead} 'parley machine {subcommand}' with these arguments, listed one per line:\n  {}",
             words[prefix.len()..].join("\n  ")
         ),
     }
@@ -925,7 +925,7 @@ fn machine_command_tip(target: &SshTarget, subcommand: &str, lead: &str) -> Stri
 /// Says that without `--bidirectional` the other machine reaches this one only over an open
 /// connection, and how to keep one open.
 fn one_way_note(target: &SshTarget, machine: &ConnectedMachine) -> String {
-    let prefix = ["facade", "machine", "connect"];
+    let prefix = ["parley", "machine", "connect"];
     let mut words = prefix.map(str::to_owned).to_vec();
     if let Some(home) = &target.home {
         words.extend(["--home".into(), home.clone()]);
@@ -933,7 +933,7 @@ fn one_way_note(target: &SshTarget, machine: &ConnectedMachine) -> String {
     words.extend(target.ssh_args.iter().cloned());
     let command = repair_command(&words).unwrap_or_else(|words| {
         format!(
-            "facade machine connect with these arguments, one per line:\n  {}",
+            "parley machine connect with these arguments, one per line:\n  {}",
             words[prefix.len()..].join("\n  ")
         )
     });

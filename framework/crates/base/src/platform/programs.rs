@@ -285,7 +285,7 @@ pub fn select_running() -> anyhow::Result<PathBuf> {
     let launcher = launcher(PROGRAMS[0])?;
     select_running_if_idle()?.with_context(|| {
         format!(
-            "Services for {} are still running.\n  Tip: Run 'facade daemon --takeover' with the version you want to install, or stop the services before installing.",
+            "Services for {} are still running.\n  Tip: Run 'parley daemon --takeover' with the version you want to install, or stop the services before installing.",
             launcher.display()
         )
     })

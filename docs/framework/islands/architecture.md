@@ -30,7 +30,7 @@ requests over SSH when the target agent runs on another machine.
 
 | Process | Program | Lives | Threads |
 | --- | --- | --- | --- |
-| Command | `facade <command>` | One command. It connects to the daemon and starts services when the command permits | Blocking client. A cold start can add a child reaper on macOS and Linux. Attach and the foreground SSH bridge add workers for terminal I/O and forwarding. [Startup](../../../framework/crates/facade/src/daemon_client.rs) (`reach_daemon`) · [Attach](../../../framework/crates/facade/src/attach.rs) (`attach`) · [SSH client bridge](../../../framework/crates/facade/src/machine.rs) (`foreground`) |
+| Command | `parley <command>` | One command. It connects to the daemon and starts services when the command permits | Blocking client. A cold start can add a child reaper on macOS and Linux. Attach and the foreground SSH bridge add workers for terminal I/O and forwarding. [Startup](../../../framework/crates/facade/src/daemon_client.rs) (`reach_daemon`) · [Attach](../../../framework/crates/facade/src/attach.rs) (`attach`) · [SSH client bridge](../../../framework/crates/facade/src/machine.rs) (`foreground`) |
 | Hook | `facade hook …`, run by a CLI | One hook call. It uses the run's files and exits 0 | The command and a worker for the [bounded stdin read](../../../framework/crates/facade/src/hooks.rs) (`read_json`) |
 | Keeper | `facade keeper` | While it holds a CLI or a daemon runs | One, around one `poll`, or on Windows one I/O completion port: no tokio, no locks |
 | Daemon | `facade daemon` | Until 30 seconds pass with no running agent, local client, open machine session or unfinished work | A tokio runtime (below) |

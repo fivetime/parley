@@ -3,7 +3,7 @@
 //!
 //! Each level of the plan's `agents` runs in a new Facade home under the plan's `root`, with YOLO
 //! on and one entry for each of Claude Code, Codex, OpenCode and Pi, a quarter of the seats each
-//! by default. Each seat is started with `facade start -d` from its own `HOME`, which holds its
+//! by default. Each seat is started with `parley start -d` from its own `HOME`, which holds its
 //! CLI's settings and sessions; the CLI gets that environment (START-1) and reaches the plan's one
 //! model through `flower_gateway.py`, which meters every request on the seat's own route. Only
 //! the gateway gets the provider key: from the variable `FACADE_FLOWER_KEY`, which this program
@@ -16,7 +16,7 @@
 //! Each seat that receives one sends the same text to another seat. After the plan's `seconds`,
 //! or sooner if the gateway stops at its cap or at the provider's rate limit, the gateway refuses
 //! new model calls and the messages already accepted get `drain_seconds` to be delivered. Then
-//! one `facade stop --all` ends the seats, and every process of the home is watched until it
+//! one `parley stop --all` ends the seats, and every process of the home is watched until it
 //! ends. `flower_evidence.rs` reads the evidence and writes the reports.
 //!
 //! With `start_only`, a level ends once its seats are ready: it times the cold start of that many
@@ -669,7 +669,7 @@ fn start(
             .envs(environment(&run.plan, seat, port)?)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
-        children.push(Some(command.spawn().context("run facade start")?));
+        children.push(Some(command.spawn().context("run parley start")?));
         names.insert(name, index);
     }
     let mut failures = Vec::new();
@@ -828,7 +828,7 @@ fn watch(
 }
 
 /// The level's starts. `ready_within_30_s` and `request_to_ready_s` count from the request, just
-/// before the first `facade start -d`; `process_to_ready_s` from each CLI's process start, the
+/// before the first `parley start -d`; `process_to_ready_s` from each CLI's process start, the
 /// agent's `started_at`, which leaves out a start's wait in the daemon's queue (START-63). Both end
 /// at the poll that saw the seat ready. `most_starting_at_once` is the most seats between their
 /// process start and ready at the same time, and `errors_before_ready` the seats that went into
@@ -1226,7 +1226,7 @@ fn sample_due(
     Ok(())
 }
 
-/// One `facade stop --all` (SHELL-12), then every process of the home watched until it ends: the
+/// One `parley stop --all` (SHELL-12), then every process of the home watched until it ends: the
 /// seats' within `stop_seconds`, then the daemon and the keeper, which end on their own once no
 /// client is left (LIFE-39). What still runs then is ended by PID. Problems are listed in
 /// `errors`; the stop always runs to the end.
@@ -1265,14 +1265,14 @@ fn stop_scope(
                 .count();
             if !output.status.success() {
                 errors.push(format!(
-                    "facade stop {scope}: {}",
+                    "parley stop {scope}: {}",
                     String::from_utf8_lossy(&output.stderr).trim()
                 ));
             }
             (output.status.code(), Some(missing))
         }
         Err(error) => {
-            errors.push(format!("run facade stop {scope}: {error}"));
+            errors.push(format!("run parley stop {scope}: {error}"));
             (None, None)
         }
     };

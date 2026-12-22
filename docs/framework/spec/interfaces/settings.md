@@ -72,7 +72,7 @@ read. Nothing rewrites an existing file.
     or `pi`.
 16. **SET-16** A resume runs the entry its agent started with, with the entry's current program, arguments and
     environment. A resume whose entry is gone, turned off, wrong or of another type is refused.
-17. **SET-17** The Shell's start and resume, MCP `start_agent` and the CLI lists of `facade status` and
+17. **SET-17** The Shell's start and resume, MCP `start_agent` and the CLI lists of `parley status` and
     `list_agents` use the same reading, validation and refusal.
 18. **SET-18** Cursor's CLI (`agent`) is no longer built in, and nothing migrates its entry: Grok Build (`grok`)
     takes its place among the built-ins and in the template. A `clis.agent` entry now adds a CLI named `agent`, so
@@ -122,10 +122,10 @@ read. Nothing rewrites an existing file.
 - You write `{"yolo": false, "clis": {"pi": {"enabled": false}}}`. New agents use each CLI's own approvals, and Pi
   no longer appears among the CLIs you can start.
 - You write `{"clis": {"aider": {"type": "custom", "program": "aider", "args": ["--model", "sonnet"]}}}` and run
-  `facade start aider`. Facade Framework runs `aider --model sonnet` in a terminal and adds only the environment
+  `parley start aider`. Facade Framework runs `aider --model sonnet` in a terminal and adds only the environment
   every run gets (START-1).
 - Your file still has `{"clis": {"tool": {"type": "custom", "command": "my tool"}}}` from Facade Extension 0.1.5.
-  `facade start tool` runs `my tool`.
+  `parley start tool` runs `my tool`.
 - You write `{"yolo": "false"}`. Every start fails with `facade.json` line 1's problem: `yolo must be true or false;
   received "false"`.
 - You give `clis.codex.args` the value `[42]`. Codex starts are refused with the path `clis.codex.args[0]`; Claude

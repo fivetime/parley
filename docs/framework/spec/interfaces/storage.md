@@ -177,7 +177,7 @@ name the columns they use, and they read agent rows by column name. Use a backup
 rollback. A native relay binding serves a daemon that understands schema 9. Facade Framework 0.0.4 also
 skips the transaction at a higher `user_version`; its statements on `messages` name the columns they use, so it
 neither reads nor writes `messages.seen`. When 0.0.4 starts, it rewrites the `state` file of each ended agent without
-`stopped_by`, so `facade status` shows those agents as `Ended (stopped)` once 0.0.5 runs again. (NET-54, DAPI-17,
+`stopped_by`, so `parley status` shows those agents as `Ended (stopped)` once 0.0.5 runs again. (NET-54, DAPI-17,
 STORE-4, STORE-5, STORE-15, LIFE-15)
 
 ### Scenarios

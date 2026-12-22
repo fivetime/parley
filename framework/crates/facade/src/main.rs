@@ -56,7 +56,7 @@ pub(crate) enum Opening {
     Resumed,
     /// `resume` started a new agent from a CLI's saved session.
     SavedSession { cli: String },
-    /// `facade attach`.
+    /// `parley attach`.
     Attached,
 }
 
@@ -135,7 +135,7 @@ fn main() {
     if let Some(process) = perf_process(&command) {
         facade_base::perf::start(process);
     }
-    // A command whose output is closed early, as by `facade list | head`, ends without an error,
+    // A command whose output is closed early, as by `parley list | head`, ends without an error,
     // like other shell tools: by SIGPIPE where the system has it, else through `write_or_end`. The
     // services and SSH streams handle broken pipes themselves so the command can report the
     // handshake outcome or the SSH exit status.
@@ -418,13 +418,13 @@ impl LaunchConsole {
 /// Foreground commands need a console on both ends of the attachment.
 fn require_console(command: &str, tip: &str) -> anyhow::Result<()> {
     if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
-        anyhow::bail!("'facade {command}' requires an interactive terminal.\n  Tip: {tip}");
+        anyhow::bail!("'parley {command}' requires an interactive terminal.\n  Tip: {tip}");
     }
     Ok(())
 }
 
 fn read_screen_tip(agent: &str) -> String {
-    let mut words = vec!["facade".into(), "screen".into()];
+    let mut words = vec!["parley".into(), "screen".into()];
     if agent.starts_with('-') {
         words.push("--".into());
     }
@@ -435,7 +435,7 @@ fn read_screen_tip(agent: &str) -> String {
         }
         Ok(command) => format!("Run '{command}' to read its recent terminal output."),
         Err(_) => {
-            "Run 'facade screen' with the agent's address to read its recent terminal output."
+            "Run 'parley screen' with the agent's address to read its recent terminal output."
                 .into()
         }
     }
@@ -535,6 +535,18 @@ fn select_home(home: Option<PathBuf>) {
     }
 }
 
+/// The name `--version` prints: this program's own as a person installs it, `parley`. The program
+/// installed in a home is `facade`, and the machines that ask it its version expect that name.
+fn version_name() -> &'static str {
+    let installed_as_parley = std::env::current_exe()
+        .is_ok_and(|program| program.file_stem().is_some_and(|name| name == "parley"));
+    if installed_as_parley {
+        "parley"
+    } else {
+        "facade"
+    }
+}
+
 /// Runs a command and returns its exit code.
 fn run(command: Command) -> anyhow::Result<i32> {
     match command {
@@ -543,7 +555,7 @@ fn run(command: Command) -> anyhow::Result<i32> {
             Ok(0)
         }
         Command::PrintVersion => {
-            println_or_end!("facade {}", facade_base::build_id());
+            println_or_end!("{} {}", version_name(), facade_base::build_id());
             Ok(0)
         }
         Command::Hook { event } => {
@@ -602,7 +614,7 @@ fn run(command: Command) -> anyhow::Result<i32> {
             if !detach {
                 require_console(
                     "start",
-                    "Add '-d' to start the agent in the background.\nExample: facade start -d codex",
+                    "Add '-d' to start the agent in the background.\nExample: parley start -d codex",
                 )?;
             }
             let mut client = connect_or_start()?;
@@ -619,7 +631,7 @@ fn run(command: Command) -> anyhow::Result<i32> {
             if !detach {
                 require_console(
                     "resume",
-                    "Add '-d' to resume the agent in the background.\nExample: facade resume -d a5@laptop",
+                    "Add '-d' to resume the agent in the background.\nExample: parley resume -d a5@laptop",
                 )?;
             }
             let mut client = connect_or_start()?;

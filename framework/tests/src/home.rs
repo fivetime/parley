@@ -78,7 +78,7 @@ impl Isolation {
     }
 }
 
-/// An agent started by `facade start`.
+/// An agent started by `parley start`.
 #[derive(Clone, Debug)]
 pub struct TestAgent {
     /// The agent ID, such as `a1`.
@@ -313,7 +313,7 @@ impl TestHome {
     }
 
     /// Saves Claude Code session `id` of this test's project, as Claude Code saves a session whose
-    /// first prompt is `prompt`, so that `facade resume` lists it.
+    /// first prompt is `prompt`, so that `parley resume` lists it.
     pub fn save_claude_session(&self, id: &str, prompt: &str) {
         let project = facade_base::files::real_path(&self.project).unwrap();
         let folder: String = project
@@ -390,7 +390,7 @@ impl TestHome {
             .expect("could not run facade")
     }
 
-    /// Runs `facade <args>`, requires success, and returns stdout.
+    /// Runs `parley <args>`, requires success, and returns stdout.
     pub fn run_facade_ok(&self, args: &[&str]) -> String {
         let output = self.until_started(|| self.run_facade(args));
         assert!(
@@ -457,7 +457,7 @@ impl TestHome {
         .unwrap();
     }
 
-    /// The custom program `sh`, the test's shell, for an agent that runs a script: `facade start
+    /// The custom program `sh`, the test's shell, for an agent that runs a script: `parley start
     /// sh -c <script>`.
     pub fn shell_cli(&self) -> &'static str {
         self.add_custom_cli(SHELL_CLI, &shell());
@@ -536,7 +536,7 @@ impl TestHome {
         self.test_path()
     }
 
-    /// Runs `facade start -d --name <name> <cli>` without a terminal and waits for the agent's input
+    /// Runs `parley start -d --name <name> <cli>` without a terminal and waits for the agent's input
     /// box.
     fn start_in_background(&self, name: &str, cli: &str, env: &[(&str, &str)]) -> TestAgent {
         let mut command = self.command(&test_binaries().facade);
@@ -550,7 +550,7 @@ impl TestHome {
         let output = self.until_started(|| command.output().expect("could not run facade"));
         assert!(
             output.status.success(),
-            "facade start {name} failed: {}{}",
+            "parley start {name} failed: {}{}",
             stdout(&output),
             stderr(&output)
         );
@@ -640,12 +640,12 @@ impl TestHome {
             .find(|agent| agent["reference"]["agent_id"] == id)
     }
 
-    /// The table `facade list` prints.
+    /// The table `parley list` prints.
     pub fn list_table(&self) -> Table {
         Table::parse(&self.run_facade_ok(&["list"]))
     }
 
-    /// The State `facade list` shows for the named agent, if it is listed.
+    /// The State `parley list` shows for the named agent, if it is listed.
     pub fn list_state(&self, name: &str) -> Option<String> {
         let table = self.list_table();
         let row = table.row("Name", name)?;

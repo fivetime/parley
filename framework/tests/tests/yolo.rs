@@ -99,7 +99,7 @@ fn each_launch_reads_yolo_from_the_settings_file_and_keeps_it_for_its_run() {
 }
 
 /// A settings file Facade Framework cannot read as it must refuses every start that uses what is wrong:
-/// `yolo`, which every start reads, `facade start` and `start_agent` alike, saying each of its
+/// `yolo`, which every start reads, `parley start` and `start_agent` alike, saying each of its
 /// problems with the file's path, line and column, and nothing starts (SET-5, SET-9, SET-13, SET-17, SEC-45). Fixed,
 /// the next start goes.
 #[test]

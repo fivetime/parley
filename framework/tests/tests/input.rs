@@ -1,5 +1,5 @@
 //! Raw input ordering, queue limits, waiting notifications, terminal-query replies, and text and
-//! keys typed by `facade type`.
+//! keys typed by `parley type`.
 
 #[cfg(unix)]
 use std::io::Write;
@@ -330,7 +330,7 @@ fn type_pastes_text_and_presses_keys() {
                 format!(
                     "Error: Text contains the control character {control}.\n  \
                      Tip: Use '-k' or '--key' to press a key.\n\
-                     Example: facade type Nova -k Enter\n"
+                     Example: parley type Nova -k Enter\n"
                 ),
                 Some(2),
             )

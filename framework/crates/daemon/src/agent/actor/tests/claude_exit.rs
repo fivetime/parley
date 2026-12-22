@@ -63,7 +63,7 @@ fn sent(changes: &mut broadcast::Receiver<AgentsUpdate>) -> Vec<ManagedAgentStat
         .collect()
 }
 
-/// A person's terminal attaches to the agent, as the editor's terminal and `facade attach` do.
+/// A person's terminal attaches to the agent, as the editor's terminal and `parley attach` do.
 async fn attach(actor: &mut Actor) -> impl Sized + use<> {
     let (tx, receiver) = viewer_channel();
     let (reply, snapshot) = oneshot::channel();

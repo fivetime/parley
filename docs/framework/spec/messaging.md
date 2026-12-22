@@ -5,7 +5,7 @@
 Messaging is how agents, Guests and the person's Shell send text to each other through Facade Framework. A message
 is saved in its recipient's inbox on the recipient's machine, then typed into a managed agent's input box by that
 agent's typist, or read by a Guest with `read_messages`. This document covers the two ways to send (MCP
-`send_message` and Shell `facade send` with `-w` and `-r`), storing, the delivery deadline and withdrawal, replies and
+`send_message` and Shell `parley send` with `-w` and `-r`), storing, the delivery deadline and withdrawal, replies and
 addresses, 🔔 notices, how the typist reads the input box and types into each of the twelve CLIs, how agent states
 affect delivery, delivery after a daemon takeover or crash, and how a message and its reply cross machines. It was
 written against the 0.0.2 candidate; every rule cites its code and a covering test in the Reference.
@@ -13,7 +13,7 @@ written against the 0.0.2 candidate; every rule cites its code and a covering te
 ```mermaid
 flowchart TD
     S1["Agent or Guest: send_message"] --> A
-    S2["Shell: facade send, -w, -r"] --> A
+    S2["Shell: parley send, -w, -r"] --> A
     A["Sender's daemon: check text, resolve address, check reply_to and request ID"]
     A -->|"recipient on another machine"| F["Forward one agent.send over SSH: wake, never install"]
     A -->|"same machine"| I
@@ -31,7 +31,7 @@ flowchart TD
 
 1. **MSG-1** `send_message` saves the message in the recipient's inbox and returns at once with its full address
    (such as `m42@devbox`); it does not wait for delivery.
-2. **MSG-2** `facade send` returns once the message is saved and prints `Saved …`; with `-w` it waits for the
+2. **MSG-2** `parley send` returns once the message is saved and prints `Saved …`; with `-w` it waits for the
    delivery's outcome; with `-r` it waits for one linked reply and prints its text.
 3. **MSG-3** A message is nonblank, at most 8,000 characters and 540 lines, with no control characters but tab and
    line breaks; anything else is refused before it is kept.
@@ -54,7 +54,7 @@ flowchart TD
     `🔔 Facade (cannot reply) ·`.
 12. **MSG-12** `reply_to` must name a message in the replier's own inbox from the agent being answered; messages from
     the command line without a reply wait and notices take no reply.
-13. **MSG-13** An agent answers a waiting `facade send -r` by sending to `cN@machine` with `reply_to` `mN`; only the
+13. **MSG-13** An agent answers a waiting `parley send -r` by sending to `cN@machine` with `reply_to` `mN`; only the
     original recipient can answer, the first reply wins, and the Shell prints it; nothing is typed.
 14. **MSG-14** For `-r`, delivery and the reply share the one `-t` budget (default 30 seconds).
 15. **MSG-15** A Guest's messages are never typed; they wait in its inbox until `read_messages` returns them or their
@@ -283,9 +283,9 @@ flowchart TD
 | Way | Returns when | Delivery deadline | A failure is reported by | Code |
 | --- | --- | --- | --- | --- |
 | MCP `send_message` | the message is saved | 29.5 s from the save; later while the draft grows (MSG-55) | a 🔔 notice to the sender | `framework/crates/daemon/src/mcp/message_tools.rs` `send_verified()` |
-| `facade send` | the message is saved | 29.5 s from the save; later while the draft grows (MSG-55) | nobody | `framework/crates/facade/src/commands.rs` `send()` |
-| `facade send -w` | the delivery settles | `-t` budget (1–300 s, default 30) less 0.75 s; later while the draft grows, past the command's return (MSG-55) | the command's output | `framework/crates/daemon/src/delivery.rs` `terminal_send_window()` |
-| `facade send -r` | a linked reply arrives or the budget ends | as `-w`; the reply shares it | the command's output | `framework/crates/daemon/src/delivery.rs` `finish_command_send()` |
+| `parley send` | the message is saved | 29.5 s from the save; later while the draft grows (MSG-55) | nobody | `framework/crates/facade/src/commands.rs` `send()` |
+| `parley send -w` | the delivery settles | `-t` budget (1–300 s, default 30) less 0.75 s; later while the draft grows, past the command's return (MSG-55) | the command's output | `framework/crates/daemon/src/delivery.rs` `terminal_send_window()` |
+| `parley send -r` | a linked reply arrives or the budget ends | as `-w`; the reply shares it | the command's output | `framework/crates/daemon/src/delivery.rs` `finish_command_send()` |
 
 ### Addresses
 
@@ -316,7 +316,7 @@ The notice text comes from `framework/crates/base/src/model/message.rs` `send_fa
 a request ID stays as a hidden receipt with its text cleared (`framework/crates/daemon/src/store/messages.rs`
 `hide_withdrawal()`).
 
-A composer that remains unreadable can hold later sends until their deadlines. `facade status AGENT` shows what the
+A composer that remains unreadable can hold later sends until their deadlines. `parley status AGENT` shows what the
 input reader found. An unsubmitted paste stays until it is submitted or cleared by hand (MSG-37).
 
 ### Notices
@@ -386,12 +386,12 @@ at 80 ms.
   answers `waiting_in_inbox`, and pastes it as soon as a3's input box reads empty, mid-turn too. a3 sees
   `📨 Message m42 from Ada (a2@devbox)`
   and the text (MSG-1, MSG-11, MSG-38).
-- You run `facade send Nova "Check the build"` while a draft of yours sits in Nova's input. Facade Framework saves the
+- You run `parley send Nova "Check the build"` while a draft of yours sits in Nova's input. Facade Framework saves the
   message, never types over the draft, and withdraws the message 29.5 seconds later. You see
   `Saved m7@laptop in Nova (a3@laptop)'s inbox.` and nothing about the failure (MSG-2, MSG-19, MSG-29).
-- You run `facade send -w Nova "Check the build"`. Facade Framework waits for the outcome. You see
+- You run `parley send -w Nova "Check the build"`. Facade Framework waits for the outcome. You see
   `Delivered m7@laptop to Nova (a3@laptop).` or the reason it failed (MSG-2, MSG-35).
-- You run `facade send -r -t 120 a5@laptop "Run the tests and reply"`. The agent sees
+- You run `parley send -r -t 120 a5@laptop "Run the tests and reply"`. The agent sees
   `📨 Message m9 from command line (c9@laptop)`, works, and calls `send_message` with `to` set to
   `c9@laptop`, `reply_to` set to `m9`, and its answer as `text`. You see the reply's text,
   or, after 120 seconds, `Error: No reply to m9@laptop was received within 120 seconds. The message was delivered.` (MSG-13,
@@ -472,7 +472,7 @@ it when its CLI prints a glyph of each row of text again as the input moves up a
 | ID | Rule (EARS, RFC 2119) | Implementation | Test | Status |
 | --- | --- | --- | --- | --- |
 | MSG-1 | WHEN an agent or Guest calls `send_message`, THE daemon MUST save the message in the recipient's inbox and return its address with `waiting_in_inbox` without waiting for delivery. | `framework/crates/daemon/src/mcp/message_tools.rs` `send_verified()`, `framework/crates/daemon/src/delivery.rs` `send_to_agent()` | `framework/tests/tests/mcp.rs` `mcp_sends_acknowledge_the_inbox_and_reject_removed_arguments` | implemented |
-| MSG-2 | WHEN `facade send` runs, THE Shell MUST wait for the save (no flag), the settlement (`-w`) or one linked reply (`-r`), and MUST print the receipt, the delivery receipt or the reply text. | `framework/crates/facade/src/commands.rs` `send()` | `framework/tests/tests/messages.rs` `shell_send_saves_behind_a_draft_and_waits_for_delivery_when_requested` | implemented |
+| MSG-2 | WHEN `parley send` runs, THE Shell MUST wait for the save (no flag), the settlement (`-w`) or one linked reply (`-r`), and MUST print the receipt, the delivery receipt or the reply text. | `framework/crates/facade/src/commands.rs` `send()` | `framework/tests/tests/messages.rs` `shell_send_saves_behind_a_draft_and_waits_for_delivery_when_requested` | implemented |
 | MSG-3 | IF message text is blank, over 8,000 characters or 540 lines, or holds a control character other than tab or a line break, THEN THE daemon, THE MCP tool and THE Shell MUST refuse it before it is kept. | `framework/crates/base/src/model/message.rs` `check_message_text()` | `framework/tests/tests/messages.rs` `a_message_too_long_for_any_cli_is_refused_before_it_is_kept` | implemented |
 | MSG-4 | WHEN a send carries a request ID its sender used for the same target within the hour, THE daemon MUST answer with the earlier message and MUST NOT keep another. | `framework/crates/daemon/src/messages/mod.rs` `Deliveries::keep()` | `framework/tests/tests/reliability.rs` `a_send_repeated_by_its_request_id_answers_its_message_and_types_it_once`; `framework/crates/daemon/src/messages/tests.rs` `a_repeated_request_gets_the_same_result_and_what_facade_saw` | implemented |
 | MSG-5 | WHILE sends arrive on one relay connection, THE daemon MUST admit them and hand them to each typist in line order. | `framework/crates/daemon/src/delivery/order.rs` `SendOrder` | `framework/tests/tests/upgrade.rs` `relay_replays_sends_in_order` | implemented |
@@ -484,7 +484,7 @@ it when its CLI prints a glyph of each row of text again as the input moves up a
 | MSG-11 | WHEN the typist starts a paste, THE daemon MUST use the fixed 0.0.2 heading. A message starts with `📨 Message mN from <sender>` and includes its `· in reply to` reference when present, followed on the next line by the text. A notice starts with `🔔 Facade (cannot reply) ·`. WHEN recovering a begun paste, THE daemon MUST match the heading recorded for that paste. | `framework/crates/daemon/src/delivery.rs` `message_text()` and `render_message_text()`, `framework/crates/daemon/src/recovery.rs` `begun_paste()` | `framework/tests/tests/messages.rs` `a_message_is_typed_into_its_recipient_s_input_under_a_header_naming_its_sender`, `shell_receives_only_the_first_linked_reply_from_the_managed_recipient`, `a_draft_with_the_0_0_3_header_is_submitted_after_a_restart` | implemented |
 | MSG-12 | WHEN an agent-to-agent send names `reply_to`, THE daemon MUST require it in the sender's inbox and from the addressed agent, and MUST refuse a plain Shell message or a notice. WHEN the original waits for a Shell reply, MSG-13 applies. | `framework/crates/daemon/src/delivery.rs` `original_reply()` | `framework/tests/tests/messages.rs` `a_message_is_typed_into_its_recipient_s_input_under_a_header_naming_its_sender` | implemented |
 | MSG-13 | WHEN an agent sends to a command-reply address, THE daemon MUST accept it only from the original recipient with the original as `reply_to`, MUST hand the first reply to the waiting command and MUST NOT type it. | `framework/crates/daemon/src/delivery.rs` `send_command_reply()`, `framework/crates/daemon/src/command_replies.rs` `accept()` | `framework/tests/tests/messages.rs` `shell_receives_only_the_first_linked_reply_from_the_managed_recipient` | implemented |
-| MSG-14 | WHILE a `facade send -r` waits, THE daemon MUST end the reply wait at the delivery deadline's instant. | `framework/crates/daemon/src/delivery.rs` `finish_command_send()` | `framework/tests/tests/messages.rs` `a_guest_can_answer_shell_and_a_late_reply_exceeds_the_same_delivery_and_reply_budget` | implemented |
+| MSG-14 | WHILE a `parley send -r` waits, THE daemon MUST end the reply wait at the delivery deadline's instant. | `framework/crates/daemon/src/delivery.rs` `finish_command_send()` | `framework/tests/tests/messages.rs` `a_guest_can_answer_shell_and_a_late_reply_exceeds_the_same_delivery_and_reply_budget` | implemented |
 | MSG-15 | WHERE the recipient is a Guest, THE daemon MUST NOT type the message and MUST keep it until a read takes it or its deadline passes. | `framework/crates/daemon/src/delivery.rs` `send_to_agent()` | `framework/tests/tests/guests.rs` `a_guest_waits_for_the_reply_to_its_message` | implemented |
 | MSG-16 | WHEN `read_messages` returns unread messages whose paste has not begun, THE daemon MUST mark them `read_by_recipient`, and THE typist MUST NOT type them. | `framework/crates/daemon/src/messages/inbox.rs` `deliver_read()` | `framework/tests/tests/messages.rs` `a_read_delivers_a_waiting_message_so_it_is_never_typed` | implemented |
 | MSG-17 | IF a managed agent whose CLI has a rule calls `read_messages` with `timeout_seconds` above 0, THEN THE daemon MUST refuse it as `unsupported` without reading the inbox. | `framework/crates/daemon/src/mcp/verified_tools.rs` `read()` | `framework/crates/daemon/src/mcp/lines.rs` `a_timed_read_is_refused_only_with_terminal_message_delivery` | implemented |
@@ -516,7 +516,7 @@ it when its CLI prints a glyph of each row of text again as the input moves up a
 | MSG-43 | WHEN a run whose state came from OSC 7501 reports is recovered, THE daemon MUST hold delivery until a fresh ordinary frame (Muse: a redrawn composer) and SHOULD narrow the terminal one column until the CLI draws, for at most 200 ms except for Muse. | `framework/crates/daemon/src/agent/input_gate.rs` `recover()`, `framework/crates/daemon/src/agent/actor.rs` `begin()` | `framework/tests/tests/recovery.rs` `the_redraw_nudge_shows_the_cli_a_narrower_terminal_and_then_its_own` | implemented |
 | MSG-44 | WHEN the recipient is on another machine, THE sender's daemon MUST open the route without installing or upgrading and forward one `agent.send` naming the exact recipient, and THE recipient's daemon MUST save it in its own store. | `framework/crates/daemon/src/delivery.rs` `admit_send()`, `framework/crates/daemon/src/machine_service.rs` `ensure_machine_route()` | `framework/tests/tests/machines.rs` `two_machines_start_message_attach_and_stop_the_same_agent` | implemented |
 | MSG-45 | IF a forward with a request ID ends with an unknown outcome, THEN THE sender's daemon MUST reopen the route and forward once more with the same request ID. | `framework/crates/daemon/src/delivery.rs` `admit_send()` | `framework/tests/tests/machines.rs` `a_cross_machine_send_replays_its_original_settlement_after_reconnect` | implemented |
-| MSG-46 | WHILE a `facade send -r` to another machine waits, THE origin MUST hold its route, and THE recipient's machine MUST keep its end for up to 300 s after delivery. | `framework/crates/daemon/src/network/mod.rs` `hold_route()`, `framework/crates/daemon/src/result_waits.rs` `ResultWaits::keep()` | `framework/tests/tests/machines.rs` `a_one_way_send_waiting_for_a_late_reply_keeps_its_session` | implemented |
+| MSG-46 | WHILE a `parley send -r` to another machine waits, THE origin MUST hold its route, and THE recipient's machine MUST keep its end for up to 300 s after delivery. | `framework/crates/daemon/src/network/mod.rs` `hold_route()`, `framework/crates/daemon/src/result_waits.rs` `ResultWaits::keep()` | `framework/tests/tests/machines.rs` `a_one_way_send_waiting_for_a_late_reply_keeps_its_session` | implemented |
 | MSG-47 | WHEN a machine session's last work ends, THE daemon MUST keep the session open for 10 minutes on each end before closing it. | `framework/crates/daemon/src/network/activity.rs` `IDLE_DELAY` | `framework/crates/daemon/src/network/activity.rs` `a_session_stays_open_ten_minutes_after_its_last_work` | implemented |
 | MSG-48 | THE daemon MUST decide the state in this order: Ended; blocked or error evidence; a question or menu; unavailable tools; Just finished; Working, held 1 s; Starting; Idle; Error (`not_ready`); Unknown. Tools that did not connect before their deadline to a CLI with a rule that has shown no state its rule recognizes MUST NOT count as unavailable tools in this order (START-46). WHEN the published state is Idle or Just finished and the decided state becomes Unknown, THE daemon MUST keep publishing the earlier state until the decided state changes or 2 s pass, and MUST NOT let that change any of its own decisions. After a person's keys from an attached terminal, until Facade next types into the CLI or a new run starts, the state last sent to clients also counts as the published state here, so a state decided after those keys and not yet sent, such as Working reported for an exit command, does not end the hold. | `framework/crates/daemon/src/agent/state.rs` `StateTracker::read()`, `UnknownHold`; `framework/crates/daemon/src/agent/actor.rs` `record_state()`, `take_keys()`, `type_next()`; `framework/crates/daemon/src/agent/mod.rs` `Record::publish()` | `framework/crates/daemon/src/agent/state.rs` `each_state_comes_before_the_ones_after_it`, `start_46_tools_that_miss_the_bound_of_a_cli_still_starting_leave_it_not_ready`, `msg_48_idle_or_just_done_outlasts_an_unknown_reading_by_two_seconds`, `msg_48_an_unknown_reading_after_any_other_state_is_published_at_once`, `msg_48_a_starting_cli_publishes_each_reading_as_it_is`, `msg_48_after_a_persons_keys_the_state_last_sent_counts_too`; `framework/crates/daemon/src/agent/actor/tests/claude_exit.rs` `msg_48_claude_keeps_its_card_through_a_persons_exit`, `msg_48_claude_exiting_from_facade_typing_is_published_as_before`, `msg_48_facade_typing_after_a_persons_keys_compares_the_recorded_state_again`, `msg_48_a_typist_step_that_writes_nothing_is_not_facade_typing`, `msg_48_claude_working_on_a_persons_prompt_is_published`, `msg_48_an_idle_not_yet_sent_still_holds_after_a_persons_keys`; `framework/tests/tests/states.rs` `msg_48_a_cli_that_clears_its_screen_to_exit_shows_no_unknown`, `msg_48_a_screen_unreadable_for_over_two_seconds_is_unknown` | implemented |
 | MSG-49 | WHEN a turn ends while no viewer is attached and the run was asked something, THE daemon MUST show Just finished until a viewer attaches. | `framework/crates/daemon/src/agent/state.rs` `TurnProgress::advance()`, `framework/crates/daemon/src/agent/actor.rs` `add_viewer()` | `framework/tests/tests/states.rs` `a_turn_is_working_then_just_done_until_a_terminal_shows_the_agent` | implemented |
@@ -592,7 +592,7 @@ Records in `docs/framework/changes/0.0.1.md` and `0.0.2.md`, with their commits:
 - FW-24, Codex and withdrawal (`46fc58375`, `b74b323ed`, `9c64705e1`): a clipped long paste stayed in the box and
   blocked the next messages.
 - FW-100, replies after a reconnect (`08ed1ec22`): every reply from one machine timed out for about nine minutes.
-- FW-111, an agent on a newer machine (`4c8e24136`): `facade send` to an agent on a newer build said only "No active
+- FW-111, an agent on a newer machine (`4c8e24136`): `parley send` to an agent on a newer build said only "No active
   agent or guest matches".
 - Copilot tool search: deferred tools made later turns lose `send_message`
   (`framework/crates/rules/src/wiring/copilot.rs` `tools()` doc comment).

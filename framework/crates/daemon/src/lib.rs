@@ -476,7 +476,7 @@ pub fn unsearched_machines(input: &str, machines: &[Unsearched<'_>]) -> Option<S
     };
     if let Some(skipped) = skipped {
         parts.push(format!(
-            "{skipped}, or run 'facade resume' to list resumable agents and sessions there"
+            "{skipped}, or run 'parley resume' to list resumable agents and sessions there"
         ));
     }
     for machine in machines.iter().filter(|machine| !machine.sleeping) {

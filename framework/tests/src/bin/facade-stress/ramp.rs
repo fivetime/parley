@@ -7,7 +7,7 @@
 //!   takes the messages, one every `--message-every-ms` divided by ten.
 //!
 //! Each level is held `--hold-seconds` (180) once its agents run, while keys are echoed through
-//! `facade attach` to the quiet stand-in, messages are timed from their send to the stand-in's
+//! `parley attach` to the quiet stand-in, messages are timed from their send to the stand-in's
 //! submission (its log's time), each counted exactly once, and the Facade processes are sampled
 //! every 5 s. Under `heavy`, each level then measures throughput: one guest sending to every agent
 //! at once, and up to 100 guests sending one message each at the same moment.

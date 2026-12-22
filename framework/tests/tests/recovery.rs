@@ -211,7 +211,7 @@ fn a_removal_interrupted_after_its_record_is_deleted_is_finished_by_the_next_dae
     let listed = home.run_facade(&["list"]);
     assert_eq!(
         (listed.status.code(), stdout(&listed), stderr(&listed)),
-        (Some(0), String::new(), "No running agents or connected guests.\n  Tip: Run 'facade start codex' to start an agent, or 'facade resume' to find resumable agents and saved sessions.\n".to_string())
+        (Some(0), String::new(), "No running agents or connected guests.\n  Tip: Run 'parley start codex' to start an agent, or 'parley resume' to find resumable agents and saved sessions.\n".to_string())
     );
     assert!(
         wait_until(LOADED_TIMEOUT, || !home
@@ -539,7 +539,7 @@ fn when_both_services_end_agents_are_ended_because_their_terminals_closed_and_no
     assert_eq!(status.code(), Some(1), "attaching to an ended agent fails");
     let shown = |term: &TestTerminal| term.text_with_scrollback();
     let stopped = format!("Error: survivor ({address}) has stopped.");
-    let read = format!("  Tip: Run 'facade screen {address}' to read its final terminal output.");
+    let read = format!("  Tip: Run 'parley screen {address}' to read its final terminal output.");
     assert!(
         wait_until(secs(2), || {
             let text = shown(&term);

@@ -7,11 +7,11 @@ nothing is downloaded.
 Use '--version' to choose a release; it must also be newer than your
 installed version. Running agents keep running during the upgrade.
 
-Usage: facade upgrade [--version X.Y.Z]
+Usage: parley upgrade [--version X.Y.Z]
 
 Examples
-  facade upgrade
-  facade upgrade --version 0.0.4
+  parley upgrade
+  parley upgrade --version 0.0.4
 
 Options
       --version X.Y.Z  Upgrade to this release if it is newer

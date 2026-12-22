@@ -166,7 +166,7 @@ the agent checks permissions and runs it.
 37. **DAPI-37** `machine.connect` authorizes the SSH stream, then hands it to the machine handshake; an expected
     machine ID is checked against the verified peer, and a saved connection is committed before `connected`. A
     temporary connect installs nothing: an older build connects as it is, a newer one is refused, and a home without
-    Facade Framework fails with the `facade machine add` command that installs it.
+    Facade Framework fails with the `parley machine add` command that installs it.
 38. **DAPI-38** `machine.list` uses no SSH, and `machine.remove` only with a `scope`. Saved SSH details go only to the local person,
     including in an error receipt after revocation fails. An SSH entry that needs a login gives the local person a
     reason and names the repair command.
@@ -396,7 +396,7 @@ Each detail below belongs to the rule named at its end.
 
 ### Scenarios
 
-- You run `facade list`. The Shell connects, says `hello` as a Terminal and calls `agent.list`. You see the
+- You run `parley list`. The Shell connects, says `hello` as a Terminal and calls `agent.list`. You see the
   agents and every machine's answer.
 
 ```jsonl daemon-local
@@ -423,7 +423,7 @@ Each detail below belongs to the rule named at its end.
 {"jsonrpc":"2.0","id":50,"result":{"items":[{"target":"a2@devbox","agent":{"reference":{"machine_id":"22222222-2222-4222-8222-222222222222","agent_id":"a2"},"address":"a2@devbox","type":"managed","name":"Nova","cli":"codex","state":"ended","resumable":true},"status":"stopped","exit":{"signal":"SIGHUP","at":"2026-11-20T17:03:00.000Z"}},{"target":"missing","status":"failed","error":{"code":-32000,"message":"No active agent matches missing.","data":{"reason":"not_found"}}}]}}
 ```
 
-- You run `facade send -r a2 "Run the checks and reply."`. Facade Framework saves the message, types it into a2's
+- You run `parley send -r a2 "Run the checks and reply."`. Facade Framework saves the message, types it into a2's
   input, and returns a2's first linked reply with the receipt.
 
 ```jsonl daemon-local
@@ -440,7 +440,7 @@ Each detail below belongs to the rule named at its end.
 {"jsonrpc":"2.0","method":"closing","params":{}}
 ```
 
-- You run `facade type a2 "hello" -k Enter`. The Shell sends one sequence; the daemon admits it whole.
+- You run `parley type a2 "hello" -k Enter`. The Shell sends one sequence; the daemon admits it whole.
 
 ```jsonl daemon-local
 {"jsonrpc":"2.0","id":21,"method":"call","params":{"op":"agent.type","args":{"target":"a2","input":{"kind":"sequence","steps":[{"kind":"text","text":"hello"},{"kind":"key","key":"Enter"}]}}}}
@@ -507,7 +507,7 @@ Each detail below belongs to the rule named at its end.
 {"jsonrpc":"2.0","id":76,"result":{"items":[{"target":{"machine_id":"22222222-2222-4222-8222-222222222222","agent_id":"a2"},"agent":{"reference":{"machine_id":"22222222-2222-4222-8222-222222222222","agent_id":"a2"},"address":"a2@devbox","type":"managed","name":"Nova","cli":"codex","state":"ended","resumable":true},"status":"stopped","exit":{"signal":"SIGHUP","at":"2026-11-20T17:03:00.000Z"}}]}}
 ```
 
-- You run `facade machine add alice@devbox`. The Shell authorizes the stream and saves it.
+- You run `parley machine add alice@devbox`. The Shell authorizes the stream and saves it.
 
 ```jsonl daemon-local
 {"jsonrpc":"2.0","id":30,"method":"call","params":{"op":"machine.connect","args":{"transport":{"kind":"ssh","ssh_destination":"alice@devbox","ssh_args":["alice@devbox"],"remote_home":"/home/alice/.facade"},"kind":"saved","expected_machine_id":"22222222-2222-4222-8222-222222222222"}}}
@@ -547,7 +547,7 @@ Each detail below belongs to the rule named at its end.
 {"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"The request exceeds the 64 MiB line limit.","data":{"reason":"capacity_exceeded"}}}
 ```
 
-- `facade upgrade` installs a compatible build, which takes over. Clients acknowledge `closing` and reconnect.
+- `parley upgrade` installs a compatible build, which takes over. Clients acknowledge `closing` and reconnect.
 
 ```jsonl daemon-local
 {"jsonrpc":"2.0","id":70,"method":"call","params":{"op":"daemon.upgrade","args":{"program":"/opt/facade/1.0.1/facade","build":"1.0.1+example","daemon_api_versions":[1],"keeper_api_versions":[1]}}}
@@ -614,7 +614,7 @@ Each detail below belongs to the rule named at its end.
 | DAPI-34 | IF a call with an ID cannot fit the connection's 16 calls, its 8 MiB outbox or the agent's 1 MiB input budget, THEN THE daemon MUST answer `capacity_exceeded`; WHEN a view falls behind 1 MiB, THE daemon MUST send a full redraw. | `framework/crates/daemon/src/server/connection.rs` `MAX_CALLS_IN_FLIGHT`; `framework/crates/daemon/src/server/outbox.rs` `MAX_OUTBOX_BYTES`; `framework/crates/daemon/src/server/lanes.rs` `MAX_LANE_BYTES`; `framework/crates/daemon/src/agent/viewers.rs` `MAX_VIEWER_OUTPUT_BYTES` | `framework/tests/tests/protocol.rs` `unread_responses_backpressure_the_connection`; `framework/tests/tests/input.rs` `input_limit_rejects_overflow_and_recovers_after_drain` | implemented |
 | DAPI-35 | WHEN two daemons open a machine session, EACH MUST introduce its machine ID and boot ID and MUST acknowledge the initial `advertise` before routing over it. | `framework/crates/daemon/src/network/wire.rs` `introduce`; `framework/crates/daemon/src/service.rs` `machine_hello` | `framework/tests/tests/machines.rs` `initial_and_live_machine_advertisements_route_exact_calls` | implemented |
 | DAPI-36 | WHEN a daemon receives `forward`, IT MUST check the next machine and the remaining time budget and decode the inner call with its own registry. | `framework/crates/daemon/src/network_operations.rs` `forward_call`; `framework/crates/daemon/src/server/connection.rs` `forward` | `framework/crates/base/tests/guide_examples.rs` `flattened_forward_rejects_unevaluated_fields`; `framework/tests/tests/machines.rs` `a_start_through_another_machine_installs_nothing_behind_it` | implemented |
-| DAPI-37 | WHEN `machine.connect` names or implies an expected machine ID, THE daemon MUST refuse a different verified peer; WHEN the mode is saved, THE daemon MUST commit the normalized SSH arguments before `connected`; WHEN the mode is temporary, THE Shell MUST NOT install, and IF the home has no Facade Framework, THEN the connect MUST fail naming `facade machine add`. | `framework/crates/daemon/src/machine_service.rs` `machine_connect_plan`, `checked_ssh_args`; `framework/crates/facade/src/machine.rs` `serve_stdio`, `bootstrap_ssh` | `framework/crates/daemon/src/store/machines.rs` `a_saved_connection_changes_only_with_the_expected_machine_id`; `framework/tests/tests/machines.rs` `machine_serve_passes_only_machine_hello_to_the_daemon`, `a_foreground_connection_installs_nothing` | implemented |
+| DAPI-37 | WHEN `machine.connect` names or implies an expected machine ID, THE daemon MUST refuse a different verified peer; WHEN the mode is saved, THE daemon MUST commit the normalized SSH arguments before `connected`; WHEN the mode is temporary, THE Shell MUST NOT install, and IF the home has no Facade Framework, THEN the connect MUST fail naming `parley machine add`. | `framework/crates/daemon/src/machine_service.rs` `machine_connect_plan`, `checked_ssh_args`; `framework/crates/facade/src/machine.rs` `serve_stdio`, `bootstrap_ssh` | `framework/crates/daemon/src/store/machines.rs` `a_saved_connection_changes_only_with_the_expected_machine_id`; `framework/tests/tests/machines.rs` `machine_serve_passes_only_machine_hello_to_the_daemon`, `a_foreground_connection_installs_nothing` | implemented |
 | DAPI-38 | WHEN `machine.list` runs, or `machine.remove` without a `scope`, THE daemon MUST NOT use SSH; WHEN `machine.list` or `machine.remove` runs, THE daemon MUST give saved SSH details only to a local person, including in `error.data.details.removed` after revocation fails. | `framework/crates/daemon/src/machine_service.rs` `public_machines`, `remove_machine`; `framework/crates/daemon/src/service.rs` `run_api_call` | `framework/tests/tests/cli.rs` `machine_list_and_remove_on_a_lone_machine`; `framework/tests/tests/machines.rs` `authorization::remove_reports_a_failed_revocation_with_the_completed_route`, `authorization::sec_37_a_removal_with_a_scope_takes_each_side_and_says_what_became_of_it` | implemented |
 | DAPI-39 | WHEN a request fails, THE daemon MUST answer `{code, message, data: {reason, details?}}` with code -32700, -32600, -32601, -32602 or -32000. | `framework/crates/base/src/model/error.rs` `ErrorBody` | `framework/tests/tests/protocol.rs` `malformed_requests_get_json_rpc_errors_and_oversized_lines_close_connection` | implemented |
 | DAPI-40 | WHEN an authorized send fails after its message was assigned, THE daemon MUST include `message_ref` and, where confirmed, `delivered_via` and `message_address`; WHEN a route fails, THE daemon MUST say whether the operation ran. | `framework/crates/daemon/src/delivery.rs` `report_send_failure`; `framework/crates/daemon/src/network/wire.rs` `unavailable` | `framework/tests/tests/messages.rs` `a_result_wait_interrupted_after_delivery_reports_both_facts`; `framework/tests/tests/machines.rs` `raw_input_on_a_cut_peer_link_reports_unknown_and_arrives_once` | implemented |
