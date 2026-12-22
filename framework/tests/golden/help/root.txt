@@ -15,6 +15,7 @@ Examples
   facade list
   facade attach Nova
   facade start --machine devbox -d codex
+  facade -d -n Nova --workdir /work/app --trust claude
 
 Agents
   start     Start an agent
@@ -37,6 +38,15 @@ System
 Options
   -h, --help     Show help
   -V, --version  Show version
+
+Start options (put them before the CLI name)
+  -d, --detach               Start in the background
+  -n, --name <NAME>          Name the agent
+      --machine <MACHINE>    Run on another machine
+      --workdir <DIRECTORY>  Work in this directory
+      --worktree <BRANCH>    Work in a new Git worktree
+      --trust                Trust the working directory (default: the CLI
+                             decides)
 
 Run 'facade <COMMAND> --help' for examples and options.
 Learn more at https://facadecode.com

@@ -109,6 +109,8 @@ pub(crate) struct StartOrigin {
     pub(crate) sender: Sender,
     pub(crate) launch: LaunchOrigin,
     pub(crate) unattended: bool,
+    /// The person gave `--trust`.
+    pub(crate) trust: bool,
     pub(crate) deadline: Option<std::time::Instant>,
     pub(crate) wait: StartupWait,
 }
@@ -188,6 +190,8 @@ pub(crate) struct RestartRequest {
     /// `env` came from this machine's login shell rather than from a terminal.
     pub(crate) from_login_shell: bool,
     pub(crate) unattended: bool,
+    /// The person gave `--trust`.
+    pub(crate) trust: bool,
     pub(crate) cols: u16,
     pub(crate) rows: u16,
     /// None keeps the colors the agent's screen already has.
@@ -582,8 +586,9 @@ impl Daemon {
             origin: origin.launch,
             unattended: origin.unattended,
             yolo: yolo.then_some(Path::new(&folder)),
+            trust: origin.trust.then_some(Path::new(&folder)),
         };
-        let allow_auto_trust = policy.startup_folder().is_some();
+        let allow_auto_trust = policy.trust.is_some();
         let rule = configured.rule;
         let reservation = self.runs.reserve_start();
         let id = self.records.next_id().await?;
@@ -1417,6 +1422,7 @@ impl Daemon {
                 origin: LaunchOrigin::Person,
                 unattended: args.unattended,
                 yolo: yolo.then_some(Path::new(&info.cwd)),
+                trust: args.trust.then_some(Path::new(&info.cwd)),
             },
             session: Some(&session),
             kind: RunKind::Resume,
@@ -1508,7 +1514,7 @@ impl Daemon {
             tools: prepared.tools,
             tools_config: prepared.tools_config.take(),
             colors: args.colors,
-            allow_auto_trust: args.unattended && yolo,
+            allow_auto_trust: args.trust,
             trust_note: prepared.files.trust_note(),
             reply,
         };

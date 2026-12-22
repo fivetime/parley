@@ -8,19 +8,37 @@ use serde::{Deserialize, Serialize};
 /// Private launch context, excluded from the CLI's environment by the daemon.
 pub const LAUNCH_CONTEXT: &str = "FACADE_LAUNCH_CONTEXT";
 const UNATTENDED: &str = "FACADE_LAUNCH_UNATTENDED";
+const TRUST: &str = "FACADE_LAUNCH_TRUST";
 
-/// Carries the Shell's explicit background launch choice.
-pub fn carry_unattended(env: &mut BTreeMap<String, String>, unattended: bool) {
-    if unattended {
-        env.insert(UNATTENDED.into(), "1".into());
-    } else {
-        env.remove(UNATTENDED);
-    }
+/// What a person chose for a launch on Shell's command line.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LaunchChoices {
+    /// `-d`: the launch goes to the background.
+    pub unattended: bool,
+    /// `--trust`: the person trusts the folder the CLI starts in.
+    pub trust: bool,
 }
 
-/// Takes the private entry out of the environment before it is used to launch a CLI.
-pub fn take_unattended(env: &mut BTreeMap<String, String>) -> bool {
-    env.remove(UNATTENDED).as_deref() == Some("1")
+impl LaunchChoices {
+    /// Carries the choices in the launch environment, in place of any it holds.
+    pub fn carry(self, env: &mut BTreeMap<String, String>) {
+        for (name, chosen) in [(UNATTENDED, self.unattended), (TRUST, self.trust)] {
+            if chosen {
+                env.insert(name.into(), "1".into());
+            } else {
+                env.remove(name);
+            }
+        }
+    }
+
+    /// Takes the private entries out of the environment before it is used to launch a CLI.
+    pub fn take(env: &mut BTreeMap<String, String>) -> Self {
+        let mut chosen = |name| env.remove(name).as_deref() == Some("1");
+        Self {
+            unattended: chosen(UNATTENDED),
+            trust: chosen(TRUST),
+        }
+    }
 }
 
 /// The reported subset of a terminal's colors as 8-bit sRGB triples.

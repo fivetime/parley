@@ -50,6 +50,7 @@ pub(crate) fn start(
         machine,
         workdir,
         worktree,
+        trust: _,
         cli_and_args,
     } = options;
     let Some((cli, args)) = cli_and_args.split_first() else {
@@ -756,7 +757,7 @@ fn made_request_id() -> String {
 fn terminal_environment(terminal: &LaunchConsole) -> BTreeMap<String, String> {
     let mut env = environment();
     facade_base::start::carry_terminal_colors(&mut env, &terminal.colors);
-    facade_base::start::carry_unattended(&mut env, terminal.unattended);
+    terminal.choices.carry(&mut env);
     env
 }
 

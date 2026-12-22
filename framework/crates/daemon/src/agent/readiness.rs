@@ -531,7 +531,7 @@ impl TrustStart {
                         "daemon",
                         "info",
                         &format!(
-                            "#{agent_id}: its CLI's question about trusting the launch's folder was answered, as YOLO is on"
+                            "#{agent_id}: its CLI's question about trusting the launch's folder was answered, as --trust was given"
                         ),
                     );
                     return true;

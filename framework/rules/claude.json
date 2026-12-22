@@ -83,7 +83,7 @@
 	"status_glyph": { "working": ["◐", "◑"], "resting": "✳", "frame_ms": 960 },
 	"yolo": {
 		"question": {
-			"shown": "^ *Quick safety check: Is(?: this(?: a(?: project(?: you(?: created.*)?)?)?)?)?$",
+			"shown": "^ *(?:Trust this folder\\?|Quick safety check: Is(?: this(?: a(?: project(?: you(?: created.*)?)?)?)?)?)$",
 			"answer": "^ *(?:❯ +)?Yes, I trust this folder$",
 			"selected": "^ *❯ +Yes, I trust this folder$",
 			"keys": ["Down"],

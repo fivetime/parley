@@ -9,7 +9,7 @@ Press Ctrl+] to detach and leave the agent running in the background.
 
 Usage:
   facade resume [--local | --machine <MACHINE>]
-  facade resume [-d|--detach] <REFERENCE>
+  facade resume [-d|--detach] [--trust] <REFERENCE>
 
 Examples
   facade resume
@@ -25,5 +25,7 @@ Arguments
 Options
       --local              List resumable agents and sessions on this machine
       --machine <MACHINE>  List resumable agents on the specified machine
+      --trust              Trust the agent's working directory, so the CLI
+                           does not ask (default: the CLI decides)
   -d, --detach             Resume in the background
   -h, --help               Show help

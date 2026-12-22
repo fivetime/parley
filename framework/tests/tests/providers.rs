@@ -630,7 +630,7 @@ impl Stand {
         (provider.approves_only_facade)(
             &given,
             Startup {
-                trust_folder: yolo && unattended,
+                trust_folder: false,
                 suppress_updates: unattended,
             },
         );

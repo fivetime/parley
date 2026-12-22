@@ -768,6 +768,7 @@ mod tests {
                 origin: facade_rules::LaunchOrigin::Person,
                 unattended: true,
                 yolo: None,
+                trust: None,
             },
             session: None,
             kind: RunKind::Start,

@@ -415,22 +415,24 @@ fn start_and_resume_describe_the_native_effects_of_launch_overrides() {
         ..report()
     };
     let environment = home_environment(&home, &[]);
-    for (origin, unattended, yolo) in [
-        (LaunchOrigin::Person, false, Some(&*home)),
-        (LaunchOrigin::Person, true, None),
-        (LaunchOrigin::Person, true, Some(&*home)),
-        (LaunchOrigin::Agent, true, Some(&*home)),
+    for (origin, unattended, yolo, trust) in [
+        (LaunchOrigin::Person, false, Some(&*home), None),
+        (LaunchOrigin::Person, false, None, Some(&*home)),
+        (LaunchOrigin::Person, true, None, Some(&*home)),
+        (LaunchOrigin::Person, true, Some(&*home), None),
+        (LaunchOrigin::Agent, true, Some(&*home), None),
     ] {
         let policy = LaunchPolicy {
             origin,
             unattended,
             yolo,
+            trust,
         };
         for (cli, fragment, expected) in [
             (
                 "grok",
                 "trusted_folders.toml in its home folder",
-                unattended && yolo.is_some(),
+                trust.is_some(),
             ),
             (
                 "pi",
@@ -472,9 +474,9 @@ fn start_and_resume_describe_the_native_effects_of_launch_overrides() {
 
 /// YOLO leaves the person's own run settings as they are: Claude Code's `--settings` of theirs
 /// keeps its sandbox on, and Antigravity's trusted folders are theirs, from their settings file,
-/// and the launch's, with its terminal sandbox left to them.
+/// and the launch's with `--trust`, with its terminal sandbox left to them.
 #[test]
-fn yolo_s_run_settings_join_the_person_s_own() {
+fn yolo_s_and_trust_s_run_settings_join_the_person_s_own() {
     let folder = Path::new(YOLO_FOLDER);
     let theirs = words(&[
         "--settings",
@@ -490,6 +492,7 @@ fn yolo_s_run_settings_join_the_person_s_own() {
             origin: LaunchOrigin::Agent,
             unattended: true,
             yolo: Some(folder),
+            trust: None,
         },
     );
     let given = settings(&claude);
@@ -519,7 +522,8 @@ fn yolo_s_run_settings_join_the_person_s_own() {
         LaunchPolicy {
             origin: LaunchOrigin::Agent,
             unattended: true,
-            yolo: Some(folder),
+            yolo: None,
+            trust: Some(folder),
         },
     );
     assert_eq!(
@@ -529,7 +533,7 @@ fn yolo_s_run_settings_join_the_person_s_own() {
     assert!(settings(&agy).get("enableTerminalSandbox").is_none());
     assert!(
         settings(&agy).get("theme").is_none(),
-        "only what YOLO adds to goes in"
+        "only what --trust adds to goes in"
     );
 }
 
@@ -1144,12 +1148,12 @@ fn a_grok_start_picks_its_session_id() {
     assert!(!unreported.command.iter().any(|arg| arg == "-s"));
 }
 
-/// With YOLO on, Grok Build approves every tool; only an unattended start trusts the folder for
-/// the person, who answers Grok Build's trust question in an attended one.
+/// With YOLO on, Grok Build approves every tool; only a launch with `--trust` trusts the folder for
+/// the person, who otherwise answers Grok Build's trust question.
 #[test]
-fn grok_yolo_approves_every_tool_and_trusts_only_unattended() {
+fn grok_yolo_approves_every_tool_and_trusts_only_with_trust() {
     let folder = Path::new(YOLO_FOLDER);
-    for unattended in [false, true] {
+    for (unattended, trust) in [(false, false), (false, true), (true, false), (true, true)] {
         let launch = start_managed_launch_command(
             rule("grok"),
             &[],
@@ -1159,21 +1163,19 @@ fn grok_yolo_approves_every_tool_and_trusts_only_unattended() {
             LaunchPolicy {
                 unattended,
                 yolo: Some(folder),
+                trust: trust.then_some(folder),
                 ..PERSON
             },
         );
         assert!(launch.command.iter().any(|arg| arg == "--always-approve"));
         assert!(!launch.command.iter().any(|arg| arg == "--permission-mode"));
-        assert_eq!(
-            launch.command.iter().any(|arg| arg == "--trust"),
-            unattended
-        );
+        assert_eq!(launch.command.iter().any(|arg| arg == "--trust"), trust);
         assert_eq!(
             launch
                 .launch_notes
                 .iter()
                 .any(|note| note.contains("trusted_folders.toml")),
-            unattended
+            trust
         );
     }
 }

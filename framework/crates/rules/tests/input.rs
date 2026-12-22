@@ -2363,6 +2363,23 @@ fn start_13_claude_finds_its_trust_question_wrapped_in_a_narrow_terminal() {
             wrong.push(format!("{line:?} is not taken for the question"));
         }
     }
+    // Claude Code 2.1.353 asks it in fewer words.
+    for (row, pattern, matches) in [
+        (" Trust this folder?", &question.shown, true),
+        (" Do you Trust this folder?", &question.shown, false),
+        (" Trust this folder? Maybe", &question.shown, false),
+        ("   Yes, I trust this folder", &question.answer, true),
+        ("   Yes, I trust this folder", &question.selected, false),
+        (
+            " \u{276f} Yes, I trust this folder",
+            &question.selected,
+            true,
+        ),
+    ] {
+        if pattern.is_match(row) != matches {
+            wrong.push(format!("{row:?}: expected {matches}"));
+        }
+    }
     for line in [
         " Quick safety check:",
         " Quick safety check: Is this a sandbox",

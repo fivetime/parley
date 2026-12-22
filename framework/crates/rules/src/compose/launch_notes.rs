@@ -233,20 +233,19 @@ impl<'a> Notes<'a> {
         if cli == "kiro-cli" && self.rule.launch.args.iter().any(|arg| arg == "--v3") {
             self.push("With --v3, Kiro can migrate existing V2 agent profiles and create backups if automatic agent upgrades are enabled.");
         }
-        if self.policy.startup_folder().is_none() {
+        if cli == "codex" && self.policy.unattended {
+            self.push("Set the model migration notice overrides for this run.");
+        }
+        if self.policy.trust.is_none() {
             return;
         }
         match cli {
-            "claude" if settings_applied => self.push("Configured Claude Code to skip the dangerous mode confirmation because YOLO is on."),
-            "grok" => self.push("Configured Grok Build to trust the starting folder because YOLO is on. Grok Build saves this trust in trusted_folders.toml in its home folder, and future sessions in the starting folder inherit it."),
-            "codex" | "kiro-cli" | "muse" => self.push("Configured the CLI to trust the starting folder because YOLO is on."),
-            "devin" => self.push("Bypassed Devin's workspace trust check because YOLO is on."),
-            "agy" | "qoder" if settings_applied => self.push("Configured the CLI to trust the starting folder for this run because YOLO is on."),
-            "pi" => self.push("Enabled Pi's startup approval option because YOLO is on."),
+            "grok" => self.push("Configured Grok Build to trust the starting folder because of --trust. Grok Build saves this trust in trusted_folders.toml in its home folder, and future sessions in the starting folder inherit it."),
+            "codex" | "kiro-cli" | "muse" => self.push("Configured the CLI to trust the starting folder because of --trust."),
+            "devin" => self.push("Bypassed Devin's workspace trust check because of --trust."),
+            "agy" | "qoder" if settings_applied => self.push("Configured the CLI to trust the starting folder for this run because of --trust."),
+            "pi" => self.push("Enabled Pi's startup approval option because of --trust."),
             _ => (),
-        }
-        if cli == "codex" {
-            self.push("Set the model migration notice overrides for this run because YOLO is on.");
         }
     }
 }

@@ -175,7 +175,7 @@ pub(super) fn launch_notes(run: &Path) -> Vec<String> {
         .and_then(|data| serde_json::from_slice(&data).ok())
         .unwrap_or_default();
     if run.join(AUTOMATIC_TRUST).is_file() {
-        notes.push("Answered the workspace trust prompt because YOLO was on.".into());
+        notes.push("Answered the workspace trust prompt because of --trust.".into());
     }
     if let Ok(why) = std::fs::read_to_string(run.join(ENTRY_REFUSED)) {
         notes.push(format!(

@@ -38,13 +38,22 @@ Put Facade Framework options before the CLI name. Everything after the
 CLI name is passed to that CLI unchanged. Use the CLI's own options for
 the model, reasoning level, and prompt.
 
+For well-known CLIs you can leave out 'start': 'facade -d -n Nova claude'
+is the same as 'facade start -d -n Nova claude'.
+
+Each CLI decides whether it trusts the working directory. If it asks in
+the background, 'facade list' shows 'Waiting for you'; run
+'facade attach <AGENT>' to answer, or start with '--trust'.
+
 Run 'facade status' to see the CLIs you can start."#,
     usage: r#"Usage: facade start [OPTIONS] <CLI> [CLI_ARGS]..."#,
     examples: r#"  facade start codex
   facade start grok
   facade start kiro-cli
   facade start -d -n Nova codex --model gpt-6.2-sol
-  facade start --machine devbox --workdir /work/app -d codex"#,
+  facade start --machine devbox --workdir /work/app -d codex
+  facade start -d --workdir /work/new-app --trust claude
+  facade claude"#,
     details: r#"Arguments
   <CLI>          Built-in CLI command or configured name (e.g. claude, codex)
   [CLI_ARGS]...  Arguments passed to the CLI unchanged
@@ -55,6 +64,9 @@ Options
       --workdir <DIRECTORY>  Working directory (default: current directory
                              locally, login directory remotely)
       --worktree <BRANCH>    Create a Git worktree and a new branch from HEAD
+      --trust                Trust the working directory, so the CLI does not
+                             ask. Some CLIs remember this. It does not skip
+                             permission prompts (default: the CLI decides)
   -d, --detach               Start in the background
   -h, --help                 Show help"#,
 };
@@ -75,7 +87,8 @@ messages with agents managed by Facade Framework."#,
         examples: r#"  facade start codex
   facade list
   facade attach Nova
-  facade start --machine devbox -d codex"#,
+  facade start --machine devbox -d codex
+  facade -d -n Nova --workdir /work/app --trust claude"#,
         details: r#"Agents
   start     Start an agent
   stop      Stop running agents
@@ -97,6 +110,15 @@ System
 Options
   -h, --help     Show help
   -V, --version  Show version
+
+Start options (put them before the CLI name)
+  -d, --detach               Start in the background
+  -n, --name <NAME>          Name the agent
+      --machine <MACHINE>    Run on another machine
+      --workdir <DIRECTORY>  Work in this directory
+      --worktree <BRANCH>    Work in a new Git worktree
+      --trust                Trust the working directory (default: the CLI
+                             decides)
 
 Run 'facade <COMMAND> --help' for examples and options.
 Learn more at https://facadecode.com"#,
@@ -161,7 +183,7 @@ terminal. Add '-d' to resume in the background.
 Press Ctrl+] to detach and leave the agent running in the background."#,
         usage: r#"Usage:
   facade resume [--local | --machine <MACHINE>]
-  facade resume [-d|--detach] <REFERENCE>"#,
+  facade resume [-d|--detach] [--trust] <REFERENCE>"#,
         examples: r#"  facade resume
   facade resume --local
   facade resume --machine devbox
@@ -174,6 +196,8 @@ Press Ctrl+] to detach and leave the agent running in the background."#,
 Options
       --local              List resumable agents and sessions on this machine
       --machine <MACHINE>  List resumable agents on the specified machine
+      --trust              Trust the agent's working directory, so the CLI
+                           does not ask (default: the CLI decides)
   -d, --detach             Resume in the background
   -h, --help               Show help"#,
     },

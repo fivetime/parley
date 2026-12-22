@@ -77,6 +77,8 @@ pub(crate) struct StartOptions {
     pub(crate) workdir: Option<String>,
     #[arg(long, value_name = "BRANCH")]
     pub(crate) worktree: Option<String>,
+    #[arg(long)]
+    pub(crate) trust: bool,
     #[arg(value_name = "CLI", trailing_var_arg = true, num_args = 1..)]
     pub(crate) cli_and_args: Vec<String>,
 }
@@ -113,6 +115,8 @@ pub(crate) enum Command {
         machine: Option<String>,
         #[arg(short = 'd', long)]
         detach: bool,
+        #[arg(long)]
+        trust: bool,
         #[arg(value_name = "REFERENCE")]
         reference: Option<String>,
     },
@@ -473,7 +477,7 @@ fn with_implied_start(argv: &[OsString]) -> Option<Vec<OsString>> {
     let program = loop {
         let word = words.next()?.to_str()?;
         match word {
-            "-d" | "--detach" => {}
+            "-d" | "--detach" | "--trust" => {}
             "-n" | "--name" | "--machine" | "--workdir" | "--worktree" => {
                 words.next()?;
             }
@@ -971,6 +975,7 @@ fn validate(page: &Page, command: &Command) -> Result<(), ParseError> {
             local,
             machine,
             detach,
+            trust,
             reference,
         } => {
             if *local && machine.is_some() {
@@ -980,19 +985,27 @@ fn validate(page: &Page, command: &Command) -> Result<(), ParseError> {
                     &format!("Usage: {}", listing.trim_start()),
                 ));
             }
-            if (*detach || reference.is_some()) && (*local || machine.is_some()) {
+            if (*detach || *trust || reference.is_some()) && (*local || machine.is_some()) {
                 let option = if *local { "--local" } else { "--machine" };
                 return Err(usage(format!(
                     "Error: '{option}' is only available when listing resumable agents and saved sessions.\n  \
-                     Tip: Use it without '-d' or <REFERENCE>.\n{}\n{}",
+                     Tip: Use it without '-d', '--trust' or <REFERENCE>.\n{}\n{}",
                     page.usage,
                     help_tip(page)
                 )));
             }
+            if *trust && reference.is_none() {
+                return Err(usage(
+                    "Error: '--trust' requires an agent or saved session to resume.\n\
+                     Usage: facade resume [-d|--detach] [--trust] <REFERENCE>\n\
+                     Example: facade resume -d --trust a5@laptop\n  \
+                     Tip: Run 'facade resume' to find resumable agents and saved sessions.",
+                ));
+            }
             if *detach && reference.is_none() {
                 return Err(usage(
                     "Error: '-d' requires an agent or saved session to resume.\n\
-                     Usage: facade resume [-d|--detach] <REFERENCE>\n\
+                     Usage: facade resume [-d|--detach] [--trust] <REFERENCE>\n\
                      Example: facade resume -d a5@laptop\n  \
                      Tip: Run 'facade resume' to find resumable agents and saved sessions.",
                 ));
@@ -1279,6 +1292,7 @@ mod tests {
             "codex --model x",
             "-n bob --machine control1 agy",
             "-d --name=bob --workdir /w gemini",
+            "-d --trust claude",
             "-nbob aider",
         ] {
             assert_eq!(

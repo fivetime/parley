@@ -1,4 +1,4 @@
-//! YOLO's work options and the startup options for an unattended launch with YOLO on.
+//! YOLO's work options, and the options that trust the start's folder for a launch with `--trust`.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -39,6 +39,7 @@ pub struct YoloRule {
     /// The CLI requires an explicit approval mode even with YOLO off.
     pub(crate) off_args: Vec<String>,
     pub(crate) work: RunOptions,
+    /// What trusts the folder the CLI starts in, only for a launch with `--trust`.
     pub(crate) startup: RunOptions,
     /// Present only for a CLI that cannot be told to trust the folder any other way.
     pub question: Option<TrustQuestion>,

@@ -41,7 +41,7 @@ use facade_base::api_v1::daemon::{AgentRef, AgentTarget, MachineList, Scope, Sto
 use facade_base::api_v1::daemon_client::DaemonClient;
 use facade_base::model::terminal::DEFAULT_TERMINAL_SIZE;
 use facade_base::process::{EndReason, ProcessExit};
-use facade_base::start::LaunchColors;
+use facade_base::start::{LaunchChoices, LaunchColors};
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
@@ -399,17 +399,17 @@ fn local_machine_name() -> String {
 struct LaunchConsole {
     size: (u16, u16),
     colors: LaunchColors,
-    unattended: bool,
+    choices: LaunchChoices,
     /// The console a launch in the foreground keeps for its view.
     view: Option<attach::Probe>,
 }
 
 impl LaunchConsole {
-    fn without_terminal(unattended: bool) -> Self {
+    fn without_terminal(choices: LaunchChoices) -> Self {
         Self {
             size: DEFAULT_TERMINAL_SIZE,
             colors: LaunchColors::default(),
-            unattended,
+            choices,
             view: None,
         }
     }
@@ -443,22 +443,26 @@ fn read_screen_tip(agent: &str) -> String {
 
 /// The terminal's size and colors, which a CLI in the background gets too: the person attaches to it
 /// from there. A launch without a terminal takes the defaults.
-fn launch_console(detach: bool) -> anyhow::Result<LaunchConsole> {
+fn launch_console(detach: bool, trust: bool) -> anyhow::Result<LaunchConsole> {
+    let choices = LaunchChoices {
+        unattended: detach,
+        trust,
+    };
     if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
-        return Ok(LaunchConsole::without_terminal(detach));
+        return Ok(LaunchConsole::without_terminal(choices));
     }
     let size = attach::console_size().unwrap_or(DEFAULT_TERMINAL_SIZE);
     if detach && !asks_colors() {
         return Ok(LaunchConsole {
             size,
-            ..LaunchConsole::without_terminal(true)
+            ..LaunchConsole::without_terminal(choices)
         });
     }
     if detach {
         return Ok(LaunchConsole {
             size,
             colors: attach::Probe::read_colors()?,
-            unattended: true,
+            choices,
             view: None,
         });
     }
@@ -466,7 +470,7 @@ fn launch_console(detach: bool) -> anyhow::Result<LaunchConsole> {
     Ok(LaunchConsole {
         size,
         colors: probe.colors,
-        unattended: false,
+        choices,
         view: Some(probe),
     })
 }
@@ -501,7 +505,7 @@ fn missing_cli(options: StartOptions) -> i32 {
             commands::start(
                 &mut client,
                 options,
-                &LaunchConsole::without_terminal(false),
+                &LaunchConsole::without_terminal(LaunchChoices::default()),
             )
             .err()
         })
@@ -602,13 +606,14 @@ fn run(command: Command) -> anyhow::Result<i32> {
                 )?;
             }
             let mut client = connect_or_start()?;
-            let terminal = launch_console(detach)?;
+            let terminal = launch_console(detach, options.trust)?;
             let shown = commands::start(&mut client, options, &terminal)?;
             show(client, shown, terminal)
         }
         Command::Resume {
             reference: Some(reference),
             detach,
+            trust,
             ..
         } => {
             if !detach {
@@ -618,7 +623,7 @@ fn run(command: Command) -> anyhow::Result<i32> {
                 )?;
             }
             let mut client = connect_or_start()?;
-            let terminal = launch_console(detach)?;
+            let terminal = launch_console(detach, trust)?;
             let shown = commands::resume(&mut client, reference, &terminal)?;
             show(client, shown, terminal)
         }

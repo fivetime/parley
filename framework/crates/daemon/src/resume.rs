@@ -31,7 +31,7 @@ use crate::network_operations::{LIST_DEADLINE, Query, machine_query_result, requ
 use crate::operations::{RestartRequest, StartOrigin, StartRequest};
 use crate::records::{self, OperationTarget, Reach};
 use crate::service::{
-    check_size, launch_environment, sender_from, shell_launch_colors, shell_unattended, value_of,
+    check_size, launch_environment, sender_from, shell_choices, shell_launch_colors, value_of,
 };
 use crate::{Daemon, blocking_in_place, command_line};
 
@@ -62,7 +62,7 @@ struct ResumeRequest {
     machine_id: Option<String>,
     env: BTreeMap<String, String>,
     colors: Option<LaunchColors>,
-    unattended: bool,
+    choices: facade_base::start::LaunchChoices,
     cols: u16,
     rows: u16,
 }
@@ -558,7 +558,7 @@ impl Daemon {
         require_person(caller)?;
         check_size(args.size.cols, args.size.rows)?;
         let colors = shell_launch_colors(caller, args.env.as_mut());
-        let unattended = shell_unattended(caller, args.env.as_mut());
+        let choices = shell_choices(caller, args.env.as_mut());
         let exact_machine = match &args.target {
             wire::ResumeTarget::Agent { reference } => Some(reference.machine_id.clone()),
             wire::ResumeTarget::Session { machine_id, .. } => Some(machine_id.clone()),
@@ -585,7 +585,7 @@ impl Daemon {
                     caller,
                     args.target,
                     args.size,
-                    launch_environment(colors.as_ref(), unattended),
+                    launch_environment(colors.as_ref(), choices),
                     wait,
                 )
                 .await;
@@ -653,7 +653,7 @@ impl Daemon {
                 machine_id: exact_machine,
                 env: args.env.unwrap_or_default(),
                 colors,
-                unattended,
+                choices,
                 cols: args.size.cols,
                 rows: args.size.rows,
             },
@@ -693,7 +693,7 @@ impl Daemon {
                     caller,
                     target,
                     size,
-                    launch_environment(args.colors.as_ref(), args.unattended),
+                    launch_environment(args.colors.as_ref(), args.choices),
                     wait,
                 )
                 .await;
@@ -833,7 +833,8 @@ impl Daemon {
                     caller: caller.clone(),
                     sender: sender_from(caller, None),
                     launch: LaunchOrigin::Person,
-                    unattended: args.unattended,
+                    unattended: args.choices.unattended,
+                    trust: args.choices.trust,
                     wait,
                 };
                 let started = self
@@ -891,7 +892,7 @@ impl Daemon {
                     caller,
                     target,
                     size,
-                    launch_environment(args.colors.as_ref(), args.unattended),
+                    launch_environment(args.colors.as_ref(), args.choices),
                     wait,
                 )
                 .await;
@@ -906,7 +907,8 @@ impl Daemon {
                 RestartRequest {
                     env,
                     from_login_shell,
-                    unattended: args.unattended,
+                    unattended: args.choices.unattended,
+                    trust: args.choices.trust,
                     cols: args.cols,
                     rows: args.rows,
                     colors: args.colors.map(crate::presence::launch_colors),

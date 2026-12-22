@@ -24,7 +24,7 @@ use facade_base::model::terminal::TerminalColors;
 use facade_base::model::terminal::display_name;
 use facade_base::process::ProcessState;
 use facade_base::sockets::{ServerReader, ServerWriter};
-use facade_base::start::LaunchColors;
+use facade_base::start::{LaunchChoices, LaunchColors};
 use facade_base::{
     jsonrpc::decode_arguments,
     model::error::{ErrorBody, Reason},
@@ -740,7 +740,7 @@ impl Daemon {
         deadline: Option<Instant>,
     ) -> Result<wire::StartResult, ErrorBody> {
         let by_model = matches!(caller, Caller::Agent { .. });
-        let unattended = shell_unattended(caller, args.env.as_mut());
+        let choices = shell_choices(caller, args.env.as_mut());
         if by_model && !args.args.is_empty() {
             return Err(ErrorBody::invalid_argument(
                 "start_agent requires a configured CLI name without command-line arguments",
@@ -766,7 +766,7 @@ impl Daemon {
             && let Some(machine) = self.machine_for(machine.as_deref())?
             && machine != self.machine_id
         {
-            args.env = Some(launch_environment(colors.as_ref(), unattended).unwrap_or_default());
+            args.env = Some(launch_environment(colors.as_ref(), choices).unwrap_or_default());
             if args.folder_is_default {
                 args.folder = None;
             }
@@ -860,7 +860,8 @@ impl Daemon {
             caller: caller.clone(),
             sender: sender_from(caller, name),
             deadline,
-            unattended: by_model || unattended,
+            unattended: by_model || choices.unattended,
+            trust: choices.trust,
             launch: if by_model {
                 LaunchOrigin::Agent
             } else {
@@ -1795,25 +1796,27 @@ pub(crate) fn shell_launch_colors(
         .filter(|_| matches!(caller, Caller::Terminal { .. }))
 }
 
-/// Takes the private Shell launch choice from the environment before a CLI can inherit it.
-pub(crate) fn shell_unattended(
+/// Takes the private Shell launch choices from the environment before a CLI can inherit them. Only
+/// a person at a terminal makes them: an agent's start_agent never trusts a folder.
+pub(crate) fn shell_choices(
     caller: &Caller,
     env: Option<&mut std::collections::BTreeMap<String, String>>,
-) -> bool {
-    env.is_some_and(facade_base::start::take_unattended)
-        && matches!(caller, Caller::Terminal { .. })
+) -> LaunchChoices {
+    env.map(LaunchChoices::take)
+        .filter(|_| matches!(caller, Caller::Terminal { .. }))
+        .unwrap_or_default()
 }
 
 /// The only environment a start or resume forwards to another machine.
 pub(crate) fn launch_environment(
     colors: Option<&LaunchColors>,
-    unattended: bool,
+    choices: LaunchChoices,
 ) -> Option<std::collections::BTreeMap<String, String>> {
     let mut env = std::collections::BTreeMap::new();
     if let Some(colors) = colors {
         facade_base::start::carry_terminal_colors(&mut env, colors);
     }
-    facade_base::start::carry_unattended(&mut env, unattended);
+    choices.carry(&mut env);
     (!env.is_empty()).then_some(env)
 }
 

@@ -14,6 +14,7 @@ use facade_base::model::error::{ErrorBody, Reason};
 use facade_base::model::machine::MachineIdentity;
 use facade_base::model::message::MessageRef;
 use facade_base::model::terminal::DEFAULT_TERMINAL_SIZE;
+use facade_base::start::LaunchChoices;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -174,7 +175,7 @@ async fn start(
         match daemon_call(relay, actor, inspect, None).await {
             Ok(CallResult::Inspected(inspected, colors)) => {
                 size = inspected.agent.size.unwrap_or(size);
-                env = launch_environment(Some(&colors), false);
+                env = launch_environment(Some(&colors), LaunchChoices::default());
                 if folder.is_none() {
                     folder = Some(inspected.agent.cwd);
                     folder_is_default = true;

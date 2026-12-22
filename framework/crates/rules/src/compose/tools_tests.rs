@@ -2239,6 +2239,7 @@ fn every_builtin_describes_the_launch_it_composes() {
                 origin: LaunchOrigin::Agent,
                 unattended: true,
                 yolo: Some(&cwd),
+                trust: Some(&cwd),
             },
         ] {
             let user_arg = "--person-option=person-secret";

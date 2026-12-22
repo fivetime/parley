@@ -24,7 +24,7 @@ pub enum LaunchOrigin {
     Agent,
 }
 
-/// The initiating origin and the destination's YOLO setting for this run.
+/// The initiating origin, the destination's YOLO setting and the person's trust for this run.
 #[derive(Clone, Copy, Debug)]
 pub struct LaunchPolicy<'a> {
     pub origin: LaunchOrigin,
@@ -32,13 +32,9 @@ pub struct LaunchPolicy<'a> {
     pub unattended: bool,
     /// The launch folder when YOLO is enabled.
     pub yolo: Option<&'a Path>,
-}
-
-impl<'a> LaunchPolicy<'a> {
-    /// The folder when Facade Framework may handle startup trust for this run.
-    pub fn startup_folder(self) -> Option<&'a Path> {
-        self.yolo.filter(|_| self.unattended)
-    }
+    /// The launch folder when the person trusts it with `--trust`. Without it, the CLI's own rules
+    /// decide whether it trusts the folder or asks.
+    pub trust: Option<&'a Path>,
 }
 
 /// The command line of a run's CLI.
@@ -348,7 +344,7 @@ fn wire(
             environment,
             resume,
             &saved,
-            policy.startup_folder(),
+            policy.trust,
         )
     });
     let (mut wiring, tools, uses_run_credential) = match given {
@@ -364,7 +360,7 @@ fn wire(
     launch_env.extend(std::mem::take(&mut wiring.launch_env));
     for (change, folder) in [
         (&rule.yolo.work, policy.yolo),
-        (&rule.yolo.startup, policy.startup_folder()),
+        (&rule.yolo.startup, policy.trust),
     ] {
         if let Some(folder) = folder {
             launch_env.extend(change.env.clone());
@@ -462,20 +458,16 @@ fn rule_args(rule: &Rule, yolo: Option<&Path>) -> Vec<String> {
 
 /// The run's overrides and startup trust controls follow the person's options.
 fn place_overrides(rule: &Rule, rest: &mut Vec<String>, policy: LaunchPolicy<'_>) -> Vec<String> {
-    if !policy.unattended {
-        return Vec::new();
-    }
     let startup = policy
-        .startup_folder()
+        .trust
         .map(|folder| rule.yolo.startup.args(folder))
         .unwrap_or_default();
-    let added: Vec<_> = rule
-        .launch
-        .unattended_args
-        .iter()
-        .cloned()
-        .chain(startup)
-        .collect();
+    let unattended = policy
+        .unattended
+        .then_some(&rule.launch.unattended_args)
+        .into_iter()
+        .flatten();
+    let added: Vec<_> = unattended.cloned().chain(startup).collect();
     if !added.is_empty() {
         let end = rule.arguments.end_of_options(rest);
         rest.splice(end..end, added.iter().cloned());
@@ -565,6 +557,7 @@ const PERSON: LaunchPolicy<'static> = LaunchPolicy {
     origin: LaunchOrigin::Person,
     unattended: false,
     yolo: None,
+    trust: None,
 };
 
 #[cfg(test)]

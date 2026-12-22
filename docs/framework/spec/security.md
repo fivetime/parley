@@ -34,8 +34,8 @@ flowchart LR
 2. **SEC-2** With YOLO on, every launch gets the rule's work options, whoever started it. With YOLO off, the CLI's
    normal approvals and sandbox apply, Oh My Pi gets its explicit ask mode, and Grok Build its default mode with only
    Facade's tools allowed.
-3. **SEC-3** Startup trust options need YOLO on and an unattended launch: MCP `start_agent`, `facade start -d` or
-   `facade resume -d`. A start forwarded to another machine uses that machine's setting, within SEC-9.
+3. **SEC-3** Folder trust options need a person's `--trust` on `facade start` or `facade resume`, whatever YOLO is.
+   Without it, each CLI's own rules decide whether it trusts the folder or asks. MCP `start_agent` cannot trust.
 4. **SEC-4** The daemon answers a CLI's folder trust question only for such a launch. It answers only while the
    question, the trusting answer and its selection are all on screen, and it logs the answer.
 5. **SEC-5** A `clis` entry in `facade.json` cannot set the approval, sandbox, trust or MCP options Facade Framework
@@ -168,13 +168,13 @@ flowchart LR
 ### What YOLO adds, per CLI
 
 From each rule's `yolo` section in `framework/rules/<cli>.json` and the wiring in `framework/crates/rules/src/wiring/`.
-"Every launch" applies to attended and unattended launches alike (SEC-2). "Unattended" also needs YOLO on (SEC-3).
+"Every launch" applies to attended and unattended launches alike (SEC-2). `--trust` does not depend on YOLO (SEC-3).
 
-| CLI (rule) | YOLO on, every launch | YOLO on, unattended only | Trust question the daemon answers | YOLO off adds | Facade tools allowed by |
+| CLI (rule) | YOLO on, every launch | `--trust` | Trust question the daemon answers | YOLO off adds | Facade tools allowed by |
 | --- | --- | --- | --- | --- | --- |
-| Claude Code (`claude`) | `--dangerously-skip-permissions`; setting `sandbox.enabled: false` | setting `skipDangerousModePermissionPrompt: true` | "Quick safety check": `Yes, I trust this folder` | nothing | `--allowedTools mcp__facade` |
-| Codex (`codex`) | `--dangerously-bypass-approvals-and-sandbox` | `-c projects={<folder> = {trust_level = "trusted"}}` and a model notice setting | none | nothing | `default_tools_approval_mode = "approve"` |
-| Antigravity (`agy`) | `--mode accept-edits --dangerously-skip-permissions`; setting `enableTerminalSandbox: false` | setting `trustedWorkspaces: [<folder>]` | none | nothing | setting `permissions.allow` |
+| Claude Code (`claude`) | none | none | "Trust this folder?" or "Quick safety check": `Yes, I trust this folder` | nothing | `--allowedTools mcp__facade` |
+| Codex (`codex`) | none | `-c projects={<folder> = {trust_level = "trusted"}}` | none | nothing | `default_tools_approval_mode = "approve"` |
+| Antigravity (`agy`) | none | setting `trustedWorkspaces: [<folder>]` | none | nothing | setting `permissions.allow` |
 | GitHub Copilot CLI (`copilot`) | `--allow-all` | none | "Do you trust the files in this folder?": `1. Yes` | nothing | `--allow-tool=facade` |
 | Devin (`devin`) | `--permission-mode dangerous` | `--respect-workspace-trust=false` | none | nothing | setting `permissions.allow: mcp__facade__*` |
 | Grok Build (`grok`) | `--always-approve` | `--trust` | none | `--permission-mode default --allow MCPTool(facade__*)` | with YOLO off, `--allow MCPTool(facade__*)`; with YOLO on, `--always-approve` |
@@ -233,12 +233,12 @@ the return host in the SSH trust configuration. Other return failures keep their
 advice. A new caller accepts the two previous known_hosts context forms; an older caller keeps its
 older first-line rendering. These display choices do not change trust checks, writes or rollback.
 
-- You leave YOLO on and an agent starts Claude Code with `start_agent`. Facade Framework adds
-  `--dangerously-skip-permissions`, turns Claude Code's sandbox off for the run and answers its folder trust question.
-  You see an agent that works without approval prompts. The daemon log says the trust question was answered because
-  YOLO is on.
-- You run `facade start claude` in your own terminal with YOLO on. The work options apply, but the trust question
-  waits for you, as with any attended launch.
+- You leave YOLO on and an agent starts Claude Code with `start_agent`. Claude Code keeps its own
+  approvals and sandbox. In a folder it does not trust yet, its trust question waits for you in its terminal.
+- You run `facade start -d --trust claude`. Facade Framework answers the folder trust question, and the daemon log
+  says so. Claude Code still asks for approvals as usual.
+- You run `facade start claude` in your own terminal with YOLO on. The trust question waits for you, as with any launch
+  without `--trust`.
 - You set `"yolo": false`. Later runs get no YOLO options, and their tools reach only their creation tree. A
   `send_message` to a7, outside the tree, returns "a7 is out of reach: with YOLO off you reach only your creation
   tree; nothing was done".
@@ -329,8 +329,8 @@ older first-line rendering. These display choices do not change trust checks, wr
 | --- | --- | --- | --- | --- |
 | SEC-1 | WHEN a start or resume is prepared, THE daemon MUST read YOLO from the executing home's `facade.json` (true when the file is missing or holds only spaces and comments), MUST refuse the launch when the file cannot be read, and MUST record the value for the run. | `framework/crates/daemon/src/operations.rs` `Daemon::check_local_start`, `Daemon::start_in`, `Daemon::resume`; `framework/crates/base/src/settings.rs` `read` | `framework/tests/tests/yolo.rs` `each_launch_reads_yolo_from_the_settings_file_and_keeps_it_for_its_run`, `a_settings_file_that_cannot_be_read_refuses_every_start`, `a_resume_reads_yolo_from_the_settings_file_as_a_start_does` | implemented |
 | SEC-2 | WHILE the run's YOLO is on, THE rules MUST add the rule's `yolo.work` arguments, settings and variables to every launch; WHILE it is off, THE rules MUST add only `yolo.off_args`. | `framework/crates/rules/src/compose.rs` `rule_args`, `wire`; `framework/crates/rules/src/command_line/yolo.rs` `RunOptions::args` | `framework/crates/rules/src/compose/session_tests.rs` `person_yolo_adds_each_cli_s_work_arguments_and_settings`; `framework/tests/tests/yolo/launch.rs` `mcp_starts_apply_updater_policy_in_both_yolo_modes_and_gate_startup` | implemented |
-| SEC-3 | WHEN a launch is unattended (MCP `start_agent`, Shell `start -d` or `resume -d`) AND the executing home has YOLO on, THE rules MUST add `yolo.startup`; otherwise THE rules MUST NOT add it. | `framework/crates/rules/src/compose.rs` `LaunchPolicy::startup_folder`, `place_overrides`, `wire`; `framework/crates/daemon/src/service.rs` `Daemon::start_request` | `framework/tests/tests/yolo/launch.rs` `attended_shell_starts_leave_trust_and_updates_to_the_person`, `a_forwarded_mcp_start_keeps_agent_policy_and_uses_the_destination_yolo` | implemented |
-| SEC-4 | WHEN a run may answer trust (YOLO on and unattended) AND the rule's question, trusting answer and its selection are on a still screen, THE daemon MUST press the rule's keys once and log it; IF the run may not, THEN THE daemon MUST NOT answer. | `framework/crates/daemon/src/agent/readiness.rs` `Readiness::begin`, `TrustStart::advance`; `framework/crates/daemon/src/operations.rs` `Daemon::start_in` | `framework/crates/daemon/src/agent/tests.rs` `only_an_allowed_run_answers_and_only_the_trust_question_with_its_selection_on_yes`; `framework/tests/tests/yolo.rs` `an_agent_start_answers_claude_s_trust_question_once_when_the_target_home_permits_it` | implemented |
+| SEC-3 | WHEN a person's launch has `--trust`, THE rules MUST add `yolo.startup`; otherwise THE rules MUST NOT add it. | `framework/crates/rules/src/compose.rs` `LaunchPolicy::trust`, `place_overrides`, `wire`; `framework/crates/daemon/src/service.rs` `Daemon::start_request` | `framework/tests/tests/yolo/launch.rs` `attended_shell_starts_leave_updates_to_the_person_and_trust_only_with_trust`, `a_forwarded_mcp_start_keeps_agent_policy_and_uses_the_destination_yolo` | implemented |
+| SEC-4 | WHEN a run may answer trust (`--trust`) AND the rule's question, trusting answer and its selection are on a still screen, THE daemon MUST press the rule's keys once and log it; IF the run may not, THEN THE daemon MUST NOT answer. | `framework/crates/daemon/src/agent/readiness.rs` `Readiness::begin`, `TrustStart::advance`; `framework/crates/daemon/src/operations.rs` `Daemon::start_in` | `framework/crates/daemon/src/agent/tests.rs` `only_an_allowed_run_answers_and_only_the_trust_question_with_its_selection_on_yes`; `framework/tests/tests/yolo.rs` `trust_answers_claude_s_trust_question_once_and_an_agent_s_start_never_does` | implemented |
 | SEC-5 | IF a `clis` entry's `args` holds an option or `-c` key the rule reserves, THEN THE settings check MUST report "…, which Facade Framework manages. Remove this argument". | `framework/crates/rules/src/args.rs` `ArgsGrammar::problems` | `framework/crates/rules/src/args.rs` `an_option_facade_sets_or_decides_is_refused_in_every_spelling_its_cli_takes` | implemented |
 | SEC-6 | WHEN the rules give a run Facade's tools, THE rules MUST write the CLI's allowance for those tools in either YOLO mode, where the wiring has one. | `framework/crates/rules/src/wiring/run_tools.rs` `claude_run`, `agy_managed`; `framework/crates/rules/src/wiring/servers.rs` `codex_entry`, `opencode_allow`; `framework/crates/rules/src/wiring/hook.rs` `approval_output`; `framework/rules/grok.json` `yolo.off_args` | `framework/crates/rules/src/compose/tools_tests.rs` `claude_gets_a_server_file_of_the_run_its_tools_allowed_and_no_project_facade_server`, `codex_gets_overrides_with_its_tools_approved_and_a_longer_wait_for_the_server` | implemented |
 | SEC-7 | WHEN a relay joins as a Guest, THE daemon MUST commit this machine's YOLO as the Guest's snapshot (false when the settings cannot be read) and MUST keep an existing snapshot for that Guest. | `framework/crates/daemon/src/guests/mod.rs` `guest_yolo`, `Guests::keep_member`; `framework/crates/daemon/src/store/guests.rs` `GuestTable::keep_snapshot` | `framework/tests/tests/yolo.rs` `a_guest_takes_yolo_from_the_settings_file_as_it_joins_for_its_reach`, `yolo_is_captured_at_each_launch_and_at_the_guests_first_tool_call` | implemented |

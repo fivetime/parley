@@ -223,6 +223,7 @@ mod tests {
                     origin: crate::LaunchOrigin::Person,
                     unattended: false,
                     yolo: None,
+                    trust: None,
                 },
             );
             let plugin = launch.plugin.clone();

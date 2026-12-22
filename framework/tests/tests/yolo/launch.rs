@@ -128,8 +128,9 @@ fn check_cli(
     env: &Value,
     unattended: bool,
     yolo: bool,
+    trust: bool,
 ) {
-    let startup = unattended && yolo;
+    let startup = trust;
     let has = |wanted: &str| args.iter().any(|arg| arg == wanted);
     let work = match cli {
         "muse" => &["--disable-approval", "--disable-sandbox"][..],
@@ -348,6 +349,8 @@ fn exercise_starts(agent: bool, detached: bool) {
     std::fs::write(&qoder_settings, native_settings.to_string()).unwrap();
     clis["qoder"]["args"] = json!(["--settings", qoder_settings]);
     for yolo in [true, false] {
+        // Only a person's --trust trusts the folder, whatever YOLO is.
+        let trust = !agent && !yolo;
         set_clis(&home, yolo, &clis);
         for cli in CLIS {
             let name = format!("{cli}-{yolo}");
@@ -358,6 +361,9 @@ fn exercise_starts(agent: bool, detached: bool) {
                 let mut args = vec!["start"];
                 if detached {
                     args.push("-d");
+                }
+                if trust {
+                    args.push("--trust");
                 }
                 args.extend(["--name", &name, cli]);
                 // These Shell runs keep their source even with an agent's identity in the environment.
@@ -383,7 +389,7 @@ fn exercise_starts(agent: bool, detached: bool) {
             let run = run.unwrap();
             assert_eq!(run["yolo"], yolo);
             assert_eq!(run.get("creator").is_some(), agent);
-            check_cli(&home, cli, &args, &env, agent || detached, yolo);
+            check_cli(&home, cli, &args, &env, agent || detached, yolo, trust);
             home.run_facade_ok(&["stop", &name]);
             if let Some(mut terminal) = foreground {
                 assert!(terminal.wait_exit(LOADED_TIMEOUT).is_some(), "{name}");
@@ -397,7 +403,7 @@ fn exercise_starts(agent: bool, detached: bool) {
 }
 
 #[test]
-fn attended_shell_starts_leave_trust_and_updates_to_the_person() {
+fn attended_shell_starts_leave_updates_to_the_person_and_trust_only_with_trust() {
     exercise_starts(false, false);
 }
 
@@ -407,7 +413,7 @@ fn detached_shell_starts_apply_unattended_policy_and_keep_their_source() {
 }
 
 #[test]
-fn mcp_starts_apply_updater_policy_in_both_yolo_modes_and_gate_startup() {
+fn mcp_starts_apply_updater_policy_in_both_yolo_modes_and_never_trust() {
     exercise_starts(true, false);
 }
 
@@ -448,7 +454,7 @@ fn a_forwarded_mcp_start_keeps_agent_policy_and_uses_the_destination_yolo() {
         record(&source, "caller")["reference"]
     );
     assert_eq!(run["agent"]["yolo"], false);
-    check_cli(&destination, "claude", &args, &env, true, false);
+    check_cli(&destination, "claude", &args, &env, true, false, false);
 }
 
 /// A child of a managed caller gets neither the switch the caller's rule generated nor a value
@@ -787,7 +793,7 @@ fn codex_disabled_updates_follow_the_unattended_policy() {
                         && key.contains(MODEL)
                         && value == "\"gpt-6-luna\"")
             }),
-            unattended && yolo,
+            unattended,
             "Codex receives its model migration acknowledgement: {migration:?}"
         );
         if shell {
@@ -946,7 +952,7 @@ fn opening_a_native_saved_session_as_a_new_agent_uses_person_policy() {
     assert_eq!(resumed["agent"]["session"], SESSION);
     assert!(resumed["agent"].get("creator").is_none());
     assert_eq!(&args[..2], ["resume", SESSION]);
-    check_cli(&home, "codex", &args, &env, false, true);
+    check_cli(&home, "codex", &args, &env, false, true, false);
     assert_eq!(std::fs::read(&config_file).unwrap(), native_config);
 
     // Resume through Shell with an allowed override in the configured entry.
@@ -956,10 +962,10 @@ fn opening_a_native_saved_session_as_a_new_agent_uses_person_policy() {
     let mut codex = capture.entry();
     codex["args"] = json!(["--config=analytics.enabled=false"]);
     set_clis(&home, true, &json!({ "codex": codex }));
-    home.run_facade_ok(&["resume", "-d", &format!("codex:{SESSION}")]);
+    home.run_facade_ok(&["resume", "-d", "--trust", &format!("codex:{SESSION}")]);
     let (args, env) = capture.read();
     assert_eq!(&args[..2], ["resume", SESSION]);
     assert!(overrides(&args).contains(&("analytics.enabled", "false")));
-    check_cli(&home, "codex", &args, &env, true, true);
+    check_cli(&home, "codex", &args, &env, true, true, true);
     assert_eq!(std::fs::read(config_file).unwrap(), native_config);
 }

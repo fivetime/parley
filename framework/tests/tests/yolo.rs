@@ -869,6 +869,7 @@ fn shell_and_ide_starts_leave_claude_trust_to_the_person_with_yolo_on() {
     let mut shell = TestTerminal::spawn(
         home.command(&test_binaries().facade)
             .env("FACADE_LAUNCH_UNATTENDED", "1")
+            .env("FACADE_LAUNCH_TRUST", "1")
             .args(["start", "--name", "shell", "claude"]),
         80,
         24,
@@ -886,6 +887,7 @@ fn shell_and_ide_starts_leave_claude_trust_to_the_person_with_yolo_on() {
     assert_eq!(hello["result"]["api_version"], 1, "{hello}");
     let mut env: std::collections::BTreeMap<_, _> = home.isolating_env().into_iter().collect();
     env.insert("FACADE_LAUNCH_UNATTENDED", "1".into());
+    env.insert("FACADE_LAUNCH_TRUST", "1".into());
     ide.call_ok(
         "agent.start",
         json!({
@@ -960,10 +962,10 @@ fn shell_and_ide_starts_leave_claude_trust_to_the_person_with_yolo_on() {
 
 #[cfg(unix)]
 #[test]
-fn a_detached_shell_start_answers_claude_trust_with_yolo_on() {
+fn a_detached_shell_start_answers_claude_trust_with_trust() {
     let home = TestHome::new("backgroundtrust");
-    let keys = configure_claude(&home, "background", Answered::Leaves, true);
-    home.run_facade_ok(&["start", "-d", "--name", "background", "claude"]);
+    let keys = configure_claude(&home, "background", Answered::Leaves, false);
+    home.run_facade_ok(&["start", "-d", "--trust", "--name", "background", "claude"]);
     assert!(
         wait_until(LOADED_TIMEOUT, || key(&keys, "enter")
             .is_some_and(|key| !key.is_empty())),
@@ -973,7 +975,7 @@ fn a_detached_shell_start_answers_claude_trust_with_yolo_on() {
     assert_eq!(key(&keys, "lost"), Some(Vec::new()));
     assert_eq!(key(&keys, "down"), Some(b"\x1b[B".to_vec()));
     assert_eq!(key(&keys, "enter"), Some(b"\r".to_vec()));
-    let note = "Answered the workspace trust prompt because YOLO was on.";
+    let note = "Answered the workspace trust prompt because of --trust.";
     assert!(
         wait_until(LOADED_TIMEOUT, || {
             home.inspect_agent("background")["launch_notes"]
@@ -996,31 +998,35 @@ fn a_detached_shell_start_answers_claude_trust_with_yolo_on() {
     assert!(record(&home, "background").get("creator").is_none());
 }
 
-/// An Agent start with YOLO on in the target home answers Claude Code's folder trust question once,
+/// A start with `--trust` answers Claude Code's folder trust question once,
 /// each key once the screen is still, as Claude Code 2.1.322 loses the keys that come before
 /// it draws its question again: Down, then Enter once the selection shows on the answer that
 /// trusts, and nothing when it comes back. The question is answered once no read has shown it for a
 /// second, even while the CLI keeps drawing; one that stays on is left to the person, even when it
-/// is drawn again on a cleared screen, which shows no question for a moment. A run with YOLO off
-/// types nothing: the question waits for the person.
+/// is drawn again on a cleared screen, which shows no question for a moment. An agent's start types
+/// nothing even with YOLO on: the question waits for the person.
 // Its stand-in is a sh script that reads keys, which MSYS sh under a pseudo console does not get.
 #[cfg(unix)]
 #[test]
-fn an_agent_start_answers_claude_s_trust_question_once_when_the_target_home_permits_it() {
+fn trust_answers_claude_s_trust_question_once_and_an_agent_s_start_never_does() {
     let home = TestHome::new("yolotrust");
     let creator = home.start_named_fake("creator", &[]);
     let mut tools = McpTestClient::open(&home, &creator.id);
     // Each run has a stand-in of its own: a shell reads its script as it runs it.
-    let mut start = |name: &str, answered: Answered, yolo: bool| {
-        let keys = configure_claude(&home, name, answered, yolo);
-        let started = tools.call(
-            "start_agent",
-            json!({ "cli": "claude", "name": name, "folder": home.project }),
-        );
-        assert_eq!(started["status"], "success", "{started}");
-        let target = record(&home, name);
-        assert_eq!(target["creator"], record(&home, "creator")["reference"]);
-        assert_eq!(target["yolo"], yolo);
+    let mut start = |name: &str, answered: Answered, trust: bool| {
+        let keys = configure_claude(&home, name, answered, !trust);
+        if trust {
+            home.run_facade_ok(&["start", "-d", "--trust", "--name", name, "claude"]);
+        } else {
+            let started = tools.call(
+                "start_agent",
+                json!({ "cli": "claude", "name": name, "folder": home.project }),
+            );
+            assert_eq!(started["status"], "success", "{started}");
+            let creator = &record(&home, "creator")["reference"];
+            assert_eq!(&record(&home, name)["creator"], creator);
+        }
+        assert_eq!(record(&home, name)["yolo"], !trust);
         keys
     };
     let typed = |keys: &[u8]| keys.windows(3).any(|key| key == b"\x1b[B") || keys.contains(&b'\r');
@@ -1048,7 +1054,7 @@ fn an_agent_start_answers_claude_s_trust_question_once_when_the_target_home_perm
         ),
         (b"\x1b[B".to_vec(), b"\r".to_vec())
     );
-    let answered = note("on", "answered, as YOLO is on");
+    let answered = note("on", "answered, as --trust was given");
     assert!(
         wait_until(LOADED_TIMEOUT, || home.daemon_log().contains(&answered)),
         "{}",
@@ -1075,7 +1081,7 @@ fn an_agent_start_answers_claude_s_trust_question_once_when_the_target_home_perm
     assert_eq!(
         key(&off_keys, "down"),
         Some(Vec::new()),
-        "nothing is typed with YOLO off"
+        "nothing is typed for an agent's start"
     );
     assert_eq!(record(&home, "off")["state"], "waiting_for_you");
     assert_eq!(key(&off_keys, "enter"), None);
@@ -1154,7 +1160,7 @@ fn an_agent_start_answers_claude_s_trust_question_once_when_the_target_home_perm
         "{}",
         home.screen("draws")
     );
-    let answered = note("draws", "answered, as YOLO is on");
+    let answered = note("draws", "answered, as --trust was given");
     assert!(
         wait_until(LOADED_TIMEOUT, || home.daemon_log().contains(&answered)),
         "{}",
