@@ -191,12 +191,16 @@ impl Response {
         {
             return detail.to_owned();
         }
-        format!("curl returned {}", self.exit)
+        format!("the request ended with {}", self.exit)
     }
 }
 
 fn request(url: &str, request: Request) -> Result<Response> {
     let program = curl_program()?;
+    #[cfg(windows)]
+    if !program.is_file() {
+        return request_without_curl(url, request);
+    }
     let mut command = super::super::programs::command(&program);
     command.args([
         "-q",
@@ -227,18 +231,50 @@ fn request(url: &str, request: Request) -> Result<Response> {
         .args(["--write-out", write_out, url])
         .output()
         .with_context(|| format!("could not run {} for {url}", program.display()))?;
+    Ok(response(&output))
+}
+
+/// [`request`] through PowerShell, where Windows has no curl.exe. It writes what curl would.
+#[cfg(windows)]
+fn request_without_curl(url: &str, request: Request) -> Result<Response> {
+    let (method, redirects, text) = match request {
+        Request::Version => ("GET", 10, "$response.Text"),
+        Request::LatestTag => ("HEAD", 0, "$response.Location"),
+        Request::AssetStatus => ("HEAD", 10, "''"),
+    };
+    let script = format!(
+        r#"$ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'
+{}
+$response = Invoke-HttpsRequest -Url $env:FACADE_REQUEST_URL -Method {method} -Redirects {redirects}
+[Console]::Out.Write({text} + "`t" + $response.Status)
+if ($response.Problem) {{ [Console]::Error.WriteLine($response.Problem); exit 1 }}
+if ([int] $response.Status -ge 400) {{ exit 22 }}
+"#,
+        super::HTTPS_REQUEST
+    );
+    let output = super::super::programs::command("powershell.exe")
+        .env("FACADE_REQUEST_URL", url)
+        .args(super::POWERSHELL_OPTIONS)
+        .args(["-Command", &script])
+        .output()
+        .with_context(|| format!("could not run powershell.exe for {url}"))?;
+    Ok(response(&output))
+}
+
+fn response(output: &std::process::Output) -> Response {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let (body, status) = stdout.rsplit_once('\t').unwrap_or((&stdout, ""));
     let http = match status.as_bytes() {
         [b'1'..=b'5', b'0'..=b'9', b'0'..=b'9'] => status.parse().ok(),
         _ => None,
     };
-    Ok(Response {
+    Response {
         text: body.to_owned(),
         http,
         exit: output.status,
         stderr: String::from_utf8_lossy(&output.stderr).into_owned(),
-    })
+    }
 }
 
 pub(super) fn test_curl_program() -> Option<PathBuf> {

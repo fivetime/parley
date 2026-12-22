@@ -402,3 +402,13 @@ fn a_cold_unix_bootstrap_reports_before_receiving_stdin() {
         "{stderr}"
     );
 }
+
+/// A person pastes this one line into cmd, which takes at most 8,191 characters.
+#[test]
+fn the_manual_windows_install_command_fits_in_cmds_line_limit() {
+    let build = format!("10.20.30+framework.1700000000.{}", "d".repeat(40));
+    let home = format!("C:\\Users\\{}\\.facade", "a".repeat(64));
+    let command =
+        facade_base::ssh::remote_install_command(RemoteSystem::Windows, &build, &home).unwrap();
+    assert!(command.len() <= 8_191, "{} characters", command.len());
+}

@@ -107,6 +107,16 @@ jobs:
             $reported = & "$env:FACADE_HOME\framework\bin\$name.exe" --version
             if ($reported -cne "$name $env:BUILD") { throw "$name.exe reported $reported" }
           }
+      - name: Install the latest release without curl.exe (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:Path = "$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+          if (Get-Command curl.exe -ErrorAction SilentlyContinue) { throw 'curl.exe is still on PATH' }
+          & .\framework\install.ps1 -InstallRoot C:\parley-online -NoPath -NoActivate
+          & C:\parley-online\framework\bin\facade.exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'The installed program did not run' }
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset }}
@@ -140,7 +150,7 @@ jobs:
           [ "$(unzip -p dist/facade-framework-win32-x64.zip VERSION)" = "$build" ]
           (cd dist && sha256sum facade-framework-* > SHA256SUMS && cat SHA256SUMS)
           echo "$build" > dist/facade-framework-version.txt
-          cp framework/install.sh framework/install.ps1 dist/
+          cp framework/install.sh framework/install.ps1 framework/install.cmd dist/
           cat > notes.md <<EOF
           Packages: Linux x64 (static, any distribution) and Windows x64 (not code-signed).
 
@@ -150,12 +160,13 @@ jobs:
           curl -fsSL https://github.com/$GH_REPO/releases/latest/download/install.sh | sh
           \`\`\`
 
-          Install on Windows, in PowerShell:
+          Install on Windows, in cmd or PowerShell:
 
-          \`\`\`powershell
-          curl.exe -fsSLo \$env:TEMP\\parley-install.ps1 https://github.com/$GH_REPO/releases/latest/download/install.ps1
-          powershell -ExecutionPolicy Bypass -File \$env:TEMP\\parley-install.ps1
+          \`\`\`bat
+          powershell -ExecutionPolicy Bypass -Command "irm https://github.com/$GH_REPO/releases/latest/download/install.ps1 | iex"
           \`\`\`
+
+          Or download \`install.cmd\` below and double-click it.
 
           Already installed: \`parley upgrade\`. It picks the package for the operating system and processor it runs on.
 

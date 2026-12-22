@@ -110,6 +110,13 @@ fn tagged_asset_url(version: &str, asset: &str, framework: bool) -> String {
 
 #[cfg(test)]
 #[test]
+fn install_ps1_holds_the_same_request_without_curl() {
+    let installer = include_str!("../../../../install.ps1").replace("\r\n", "\n");
+    assert!(installer.contains(&HTTPS_REQUEST.replace("\r\n", "\n")));
+}
+
+#[cfg(test)]
+#[test]
 fn a_framework_pin_and_a_legacy_pin_of_the_same_version_use_their_own_tags() {
     assert_eq!(
         script_url(Some(("0.1.6", "0.1.6+framework.dev")), "sh"),
@@ -181,6 +188,8 @@ const WINDOWS_DOWNLOAD_ERROR: &str = r#"
 "#;
 
 pub(super) const POWERSHELL_OPTIONS: [&str; 3] = ["-NoLogo", "-NoProfile", "-NonInteractive"];
+/// `Invoke-HttpsRequest`, for a Windows without curl.exe; install.ps1 holds the same text.
+const HTTPS_REQUEST: &str = include_str!("install/https_request.ps1");
 const POWERSHELL_SYSTEM_CURL: &str = r"Join-Path $env:SystemRoot 'System32\curl.exe'";
 
 pub(super) fn powershell_install_with_options(
@@ -229,6 +238,7 @@ fn powershell_install_using(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 {prefix}
+{HTTPS_REQUEST}
 $curl = {curl}
 $script = $null
 $observedHttp = '-'
@@ -237,6 +247,16 @@ $encoding = [Console]::OutputEncoding
 try {{
     foreach ($url in '{release}') {{
         $http = '-'
+        if (-not (Test-Path -LiteralPath $curl)) {{
+            $response = Invoke-HttpsRequest -Url $url
+            $http = $response.Status
+            if (-not $response.Problem -and $http -match '\A2[0-9]{{2}}\z') {{
+                $script = $response.Text
+                break
+            }}
+            if ($http -match '\A[1-5][0-9]{{2}}\z') {{ $observedHttp = $http }}
+            continue
+        }}
         try {{
             $response = (& $curl -q --proto '=https' --proto-redir '=https' -fsL `
                 --connect-timeout 10 --max-time 30 --write-out '%{{http_code}}' $url) -join "`n"
