@@ -25,7 +25,7 @@ pub(crate) fn run(version: Option<&str>) -> anyhow::Result<()> {
             })?
             .with_context(|| {
                 format!(
-                    "Could not update Facade Framework to {version}. The release was not found on GitHub or facadecode.com (HTTP 404).\n  \
+                    "Could not update Facade Framework to {version}. The release was not found on GitHub (HTTP 404).\n  \
                      Tip: Check the version, or run 'parley upgrade' to install the latest release."
                 )
             })?;
@@ -44,8 +44,8 @@ pub(crate) fn run(version: Option<&str>) -> anyhow::Result<()> {
     }
 
     let current = selected.clone().unwrap_or_else(facade_base::build_id);
-    if let Some(build) = install::latest_stable(&current)
-        .context("Could not check for updates from GitHub or facadecode.com")?
+    if let Some(build) =
+        install::latest_stable(&current).context("Could not check for updates from GitHub")?
     {
         return install_version(&build, &home, selected.as_deref());
     }

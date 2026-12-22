@@ -535,16 +535,15 @@ fn select_home(home: Option<PathBuf>) {
     }
 }
 
-/// The name `--version` prints: this program's own as a person installs it, `parley`. The program
-/// installed in a home is `facade`, and the machines that ask it its version expect that name.
+/// The name `--version` prints: `parley` when run by that name, as a person does. The machines and
+/// installers that ask a home's `facade` its version expect that name.
 fn version_name() -> &'static str {
-    let installed_as_parley = std::env::current_exe()
-        .is_ok_and(|program| program.file_stem().is_some_and(|name| name == "parley"));
-    if installed_as_parley {
-        "parley"
-    } else {
-        "facade"
-    }
+    let run_as_parley = std::env::args_os().next().is_some_and(|program| {
+        std::path::Path::new(&program)
+            .file_stem()
+            .is_some_and(|name| name == "parley")
+    });
+    if run_as_parley { "parley" } else { "facade" }
 }
 
 /// Runs a command and returns its exit code.

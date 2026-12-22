@@ -20,16 +20,16 @@ fn ssh_install_routes_by_version_and_pins_the_complete_build() {
     .unwrap();
     assert!(
         unix.contains(
-            "--version \"$4\" --expected-build \"$5\" --install-root \"$FACADE_HOME\" --no-path"
+            "--version \"$3\" --expected-build \"$4\" --install-root \"$FACADE_HOME\" --no-path"
         ),
         "{unix}"
     );
     assert!(
-        unix.contains("'/qa/selected home'") && unix.contains("/releases/0.1.6/"),
+        unix.contains("'/qa/selected home'") && unix.contains("/download/extension%2F0.1.6/"),
         "{unix}"
     );
     assert!(unix.ends_with(&format!("'{version}' '{build}'")), "{unix}");
-    assert!(unix.contains("\"$report\" != \"facade $5\""), "{unix}");
+    assert!(unix.contains("\"$report\" != \"facade $4\""), "{unix}");
 
     let windows = remote_bootstrap_command(
         RemoteSystem::Windows,
@@ -48,7 +48,7 @@ fn ssh_install_routes_by_version_and_pins_the_complete_build() {
         .0;
     let script = String::from_utf8(BASE64_STANDARD.decode(encoded).unwrap()).unwrap();
     for expected in [
-        "/releases/0.1.6/",
+        "/download/extension%2F0.1.6/",
         "ExpectedBuild",
         "InstallRoot",
         "NoPath",
@@ -64,7 +64,7 @@ fn ssh_install_routes_by_version_and_pins_the_complete_build() {
 
 #[test]
 fn windows_login_keeps_a_long_bootstrap_inside_cmds_line_limit() {
-    let home = format!("C:\\{}\\{}", "界".repeat(132), "界".repeat(134));
+    let home = format!("C:\\{}\\{}", "界".repeat(180), "界".repeat(180));
     let build = format!("0.1.6+1700000000.{}", "d".repeat(40));
     let login = |shell| {
         remote_login_admin_command(shell, Some(&home), &build, SshAdminMode::Enroll).unwrap()

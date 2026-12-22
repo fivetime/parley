@@ -7,8 +7,7 @@ mod releases;
 
 pub use releases::{UpgradeDownloadFailure, latest_stable, legacy_package_failure, release_build};
 
-const RELEASES: &str = "https://github.com/y5ez3g/facadecode/releases";
-const WEBSITE: &str = "https://facadecode.com";
+const RELEASES: &str = "https://github.com/fivetime/parley/releases";
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct InstallerOptions<'a> {
@@ -41,7 +40,7 @@ pub fn upgrade_command(
                 &format!("{curl}{UNIX_DOWNLOAD}{UNIX_UPGRADE}"),
                 "facade-install",
             ])
-            .args(script_urls(Some((version, expected_build)), "sh"))
+            .arg(script_url(Some((version, expected_build)), "sh"))
             .args(["--version", version, "--no-path", "--install-root"])
             .arg(home)
             .args(["--expected-build", expected_build]);
@@ -93,48 +92,32 @@ pub fn upgrade_command(
     }
 }
 
-pub(super) fn script_urls(pinned: Option<(&str, &str)>, extension: &str) -> [String; 2] {
+pub(super) fn script_url(pinned: Option<(&str, &str)>, extension: &str) -> String {
     match pinned {
-        Some((version, build)) => tagged_asset_urls(
+        Some((version, build)) => tagged_asset_url(
             version,
             &format!("install.{extension}"),
             crate::is_framework_build(build),
         ),
-        None => [
-            format!("{RELEASES}/latest/download/install.{extension}"),
-            format!("{WEBSITE}/install.{extension}"),
-        ],
+        None => format!("{RELEASES}/latest/download/install.{extension}"),
     }
 }
 
-fn tagged_asset_urls(version: &str, asset: &str, framework: bool) -> [String; 2] {
-    let (product, prefix) = if framework {
-        ("framework", "framework/")
-    } else {
-        ("extension", "")
-    };
-    [
-        format!("{RELEASES}/download/{product}%2F{version}/{asset}"),
-        format!("{WEBSITE}/releases/{prefix}{version}/{asset}"),
-    ]
+fn tagged_asset_url(version: &str, asset: &str, framework: bool) -> String {
+    let product = if framework { "framework" } else { "extension" };
+    format!("{RELEASES}/download/{product}%2F{version}/{asset}")
 }
 
 #[cfg(test)]
 #[test]
-fn a_framework_pin_and_a_legacy_pin_of_the_same_version_use_their_own_origins() {
+fn a_framework_pin_and_a_legacy_pin_of_the_same_version_use_their_own_tags() {
     assert_eq!(
-        script_urls(Some(("0.1.6", "0.1.6+framework.dev")), "sh"),
-        [
-            format!("{RELEASES}/download/framework%2F0.1.6/install.sh"),
-            format!("{WEBSITE}/releases/framework/0.1.6/install.sh"),
-        ],
+        script_url(Some(("0.1.6", "0.1.6+framework.dev")), "sh"),
+        format!("{RELEASES}/download/framework%2F0.1.6/install.sh"),
     );
     assert_eq!(
-        script_urls(Some(("0.1.6", "0.1.6+framework")), "ps1"),
-        [
-            format!("{RELEASES}/download/extension%2F0.1.6/install.ps1"),
-            format!("{WEBSITE}/releases/0.1.6/install.ps1"),
-        ],
+        script_url(Some(("0.1.6", "0.1.6+framework")), "ps1"),
+        format!("{RELEASES}/download/extension%2F0.1.6/install.ps1"),
     );
 }
 
@@ -159,7 +142,7 @@ fetch_installer() {
 
 #[cfg(unix)]
 const UNIX_UPGRADE: &str = r#"
-fetch_installer "$1" "$2"
+fetch_installer "$1"
 status=$?
 if [ "$status" -ne 0 ]; then
     if [ "${FACADE_UPGRADE_REPORT:-}" = 1 ] && [ "${FACADE_UPGRADE_ASSET_REPORT:-}" = 1 ]; then
@@ -170,7 +153,7 @@ if [ "$status" -ne 0 ]; then
     fi
     exit "$status"
 fi
-shift 2
+shift
 case "$script" in
     *--expected-build*) ;;
     *) printf 'facade-upgrade-installer-refused\n'; exit 1 ;;
@@ -224,7 +207,7 @@ fn powershell_install_using(
     curl: &str,
     pin_check: &str,
 ) -> String {
-    let [github, website] = script_urls(options.version.zip(options.expected_build), "ps1");
+    let release = script_url(options.version.zip(options.expected_build), "ps1");
     let mut arguments = String::new();
     for (option, value) in [
         ("-Version", options.version),
@@ -252,7 +235,7 @@ $observedHttp = '-'
 $encoding = [Console]::OutputEncoding
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 try {{
-    foreach ($url in '{github}', '{website}') {{
+    foreach ($url in '{release}') {{
         $http = '-'
         try {{
             $response = (& $curl -q --proto '=https' --proto-redir '=https' -fsL `

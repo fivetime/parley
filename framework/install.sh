@@ -54,8 +54,7 @@ case "$(uname -m)" in
     *) fail 'This processor architecture is not supported. Facade Framework supports x64 and arm64.' ;;
 esac
 
-releases=https://github.com/y5ez3g/facadecode/releases
-mirror=https://facadecode.com
+releases=https://github.com/fivetime/parley/releases
 asset="facade-framework-$os-$arch.tar.gz"
 valid_version() {
     case "$1" in *[!0-9.]*) return 1 ;; esac
@@ -90,12 +89,10 @@ download_package() {
     download "$1/$asset" "$work/$asset" show && download "$1/SHA256SUMS" "$work/SHA256SUMS"
 }
 download_framework() {
-    download_package "$releases/download/framework%2F$version" ||
-        download_package "$mirror/releases/framework/$version"
+    download_package "$releases/download/framework%2F$version"
 }
 download_legacy() {
-    download_package "$releases/download/extension%2F$version" ||
-        download_package "$mirror/releases/$version"
+    download_package "$releases/download/extension%2F$version"
 }
 download_release() {
     case "${expected_build:-$latest_build}" in
@@ -132,15 +129,14 @@ else
     if [ -z "$version" ]; then
         version_file="$work/latest-version"
         download "$releases/latest/download/facade-framework-version.txt" "$version_file" ||
-            download "$mirror/facade-framework-version.txt" "$version_file" ||
-            fail_download 'Could not check the latest stable Facade Framework version on GitHub or facadecode.com. Please check your connection and try again.'
+            fail_download 'Could not check the latest stable Facade Framework version on GitHub. Please check your connection and try again.'
         latest_build=$(read_build "$version_file") && valid_build "$latest_build" ||
             fail 'The latest stable release has invalid or missing build information. Please try again later.'
         version=${latest_build%%+*}
     fi
     "$for_person" && printf 'Installing Facade Framework %s for %s (%s)...\n' "$version" "$system" "$arch"
     if ! download_release; then
-        message="Could not download $asset and its SHA256SUMS file for Facade Framework $version from GitHub or facadecode.com. Please check your connection and try again."
+        message="Could not download $asset and its SHA256SUMS file for Facade Framework $version from GitHub. Please check your connection and try again."
         if [ -n "${expected_build:-$latest_build}" ]; then
             message="$message You can also pass a matching release package to --package, with its SHA256SUMS file in the same folder."
         fi
@@ -181,6 +177,8 @@ if [ -x "$bin/facade" ]; then
     before=$(FACADE_HOME="$root" "$bin/facade" --version)
 fi
 FACADE_HOME="$root" "$stage/facade" daemon "$mode"
+# `parley`, the name a person types, beside the launchers.
+ln -sfn facade "$bin/parley"
 reported=$(FACADE_HOME="$root" "$bin/facade" --version)
 selected=${reported#facade }
 [ "$reported" = "facade $selected" ] && valid_build "$selected" ||
@@ -202,7 +200,7 @@ build_note() {
 if [ "$reported" = "$before" ] || [ "$selected" != "$build" ]; then
     if "$for_person"; then
         printf '\n%s✔%s %sFacade Framework %s is already installed%s%s.\n' "$green" "$plain" "$bold" "${selected%%+*}" "$plain" "$(build_note "$selected")"
-        printf '  Location: %s\n' "$(shown "$bin/facade")"
+        printf '  Location: %s\n' "$(shown "$bin/parley")"
     else
         # Keep the receipt readable by older facade upgrade callers.
         printf 'Facade %s is already up to date in %s.\n' "$selected" "$bin"
@@ -321,7 +319,7 @@ PATH_SETUP
     remove_legacy_programs
     case "$PATH:" in
         "$bin":*) ;;
-        *) "$for_person" || printf 'Open a new terminal to use facade and facade-mcp.\n' ;;
+        *) "$for_person" || printf 'Open a new terminal to use parley and facade-mcp.\n' ;;
     esac
 fi
 if ! "$for_person"; then
@@ -341,10 +339,10 @@ else
     headline="Updated Facade Framework ${selected%%+*}" note=$(printf ' (build %.7s → %.7s)' "${old##*.}" "${new##*.}")
 fi
 printf '\n%s✔%s %s%s%s%s.\n\n' "$green" "$plain" "$bold" "$headline" "$plain" "$note"
-printf '  Location: %s\n' "$(shown "$bin/facade")"
+printf '  Location: %s\n' "$(shown "$bin/parley")"
 case "$PATH:" in
     "$bin":*)
-        printf '\n  Next: Run facade --help\n' ;;
+        printf '\n  Next: Run parley --help\n' ;;
     *)
         if [ -n "${profiles:-}" ]; then
             reload_command=source
@@ -356,9 +354,9 @@ case "$PATH:" in
             esac
             printf '  PATH: Added to %s\n\n' "$profiles"
             printf '  Next: Open a new terminal, or run: %s %s\n' "$reload_command" "$(shown "$reload")"
-            printf '        Then run: facade --help\n'
+            printf '        Then run: parley --help\n'
         else
             printf '  PATH: Unchanged\n\n'
-            printf '  Next: Add %s to your PATH, then run facade --help\n' "$(shown "$bin")"
+            printf '  Next: Add %s to your PATH, then run parley --help\n' "$(shown "$bin")"
         fi ;;
 esac

@@ -727,16 +727,10 @@ fn unix_pinned_command(
     version: &str,
     build: &str,
 ) -> String {
-    let [github, website] = install::script_urls(Some((version, build)), "sh");
+    let installer = install::script_url(Some((version, build)), "sh");
     sh_command(
         script,
-        &[
-            remote_home.unwrap_or_default(),
-            &github,
-            &website,
-            version,
-            build,
-        ],
+        &[remote_home.unwrap_or_default(), &installer, version, build],
     )
 }
 
@@ -745,11 +739,11 @@ pub const INSTALLER_DOWNLOAD_FAILED: &str = "Could not download Facade Framework
 fn unix_install_script() -> String {
     let download = install::UNIX_DOWNLOAD;
     format!(
-        r#"{download}fetch_installer "$2" "$3" || {{
+        r#"{download}fetch_installer "$2" || {{
     printf '%s\n' '{INSTALLER_DOWNLOAD_FAILED}' >&2
     exit "$status"
 }}
-sh -c "$script" -- --version "$4" --expected-build "$5" --install-root "$FACADE_HOME" --no-path >&2"#
+sh -c "$script" -- --version "$3" --expected-build "$4" --install-root "$FACADE_HOME" --no-path >&2"#
     )
 }
 
@@ -995,8 +989,8 @@ fn bootstrap_command(
                 format!(
                     r#"{} || exit $?
                     report=$("$program" --version) || exit 1
-                    if [ "$report" != "facade $5" ]; then
-                        printf 'Expected Facade Framework %s in %s, got %s\n' "$5" "$FACADE_HOME" "$report" >&2
+                    if [ "$report" != "facade $4" ]; then
+                        printf 'Expected Facade Framework %s in %s, got %s\n' "$4" "$FACADE_HOME" "$report" >&2
                         exit 1
                     fi"#,
                     unix_install_script()

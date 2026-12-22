@@ -33,8 +33,7 @@ $arch = switch ($processor.Architecture) {
     12 { 'arm64' }
     default { throw 'This processor architecture is not supported. Facade Framework supports Windows on x64 and arm64.' }
 }
-$releases = 'https://github.com/y5ez3g/facadecode/releases'
-$mirror = 'https://facadecode.com'
+$releases = 'https://github.com/fivetime/parley/releases'
 $asset = "facade-framework-win32-$arch.zip"
 $programs = @('facade.exe', 'facade-mcp.exe', 'conpty\conpty.dll', 'conpty\OpenConsole.exe')
 $bin = [IO.Path]::Combine($InstallRoot, 'framework', 'bin')
@@ -255,10 +254,9 @@ try {
     } else {
         if (-not $Version) {
             $versionFile = Join-Path $work 'latest-version'
-            if (-not (Get-Download "$releases/latest/download/facade-framework-version.txt" $versionFile) -and
-                -not (Get-Download "$mirror/facade-framework-version.txt" $versionFile)) {
+            if (-not (Get-Download "$releases/latest/download/facade-framework-version.txt" $versionFile)) {
                 Write-DownloadFailure
-                throw 'Could not check the latest stable Facade Framework version on GitHub or facadecode.com. Please check your connection and try again.'
+                throw 'Could not check the latest stable Facade Framework version on GitHub. Please check your connection and try again.'
             }
             $latestBuild = Read-Build $versionFile 'The latest stable release has invalid or missing build information. Please try again later.'
             $Version = ($latestBuild -split '\+', 2)[0]
@@ -271,16 +269,14 @@ try {
         $frameworkBuild = $pin -cmatch '\+framework\.'
         $available = $false
         if (!$pin -or $frameworkBuild) {
-            $available = (Get-ReleasePackage "$releases/download/framework%2F$Version") -or
-                (Get-ReleasePackage "$mirror/releases/framework/$Version")
+            $available = (Get-ReleasePackage "$releases/download/framework%2F$Version")
         }
         if (!$available -and !$frameworkBuild) {
-            $available = (Get-ReleasePackage "$releases/download/extension%2F$Version") -or
-                (Get-ReleasePackage "$mirror/releases/$Version")
+            $available = (Get-ReleasePackage "$releases/download/extension%2F$Version")
         }
         if (!$available) {
             Write-DownloadFailure
-            $message = "Could not download $asset and its SHA256SUMS file for Facade Framework $Version from GitHub or facadecode.com. Please check your connection and try again."
+            $message = "Could not download $asset and its SHA256SUMS file for Facade Framework $Version from GitHub. Please check your connection and try again."
             if ($ExpectedBuild -or $latestBuild) { $message += ' You can also pass a matching release package to -Package, with its SHA256SUMS file in the same folder.' }
             throw $message
         }

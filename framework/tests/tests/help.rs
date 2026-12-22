@@ -222,7 +222,7 @@ fn the_root_page_groups_the_commands() {
         root.starts_with("Run AI coding agents that can collaborate across your machines.")
             && root.contains("\nUsage: parley [OPTIONS] [COMMAND]\n")
             && root
-                .ends_with("\nRun 'parley <COMMAND> --help' for examples and options.\nLearn more at https://facadecode.com\n"),
+                .ends_with("\nRun 'parley <COMMAND> --help' for examples and options.\nLearn more at https://github.com/fivetime/parley\n"),
         "{root}"
     );
 }

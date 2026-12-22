@@ -73,11 +73,10 @@ const CURRENT_BUILD: &str = concat!(env!("CARGO_PKG_VERSION"), "+framework.dev")
 mod release_sources {
     use super::*;
 
-    const GITHUB: &str = "https://github.com/y5ez3g/facadecode/releases";
-    const MIRROR: &str = "https://facadecode.com";
-    const GITHUB_LATEST: &str = "https://github.com/y5ez3g/facadecode/releases/latest";
-    const GITHUB_METADATA: &str = "https://github.com/y5ez3g/facadecode/releases/latest/download/facade-framework-version.txt";
-    const MIRROR_METADATA: &str = "https://facadecode.com/facade-framework-version.txt";
+    const GITHUB: &str = "https://github.com/fivetime/parley/releases";
+    const GITHUB_LATEST: &str = "https://github.com/fivetime/parley/releases/latest";
+    const GITHUB_METADATA: &str =
+        "https://github.com/fivetime/parley/releases/latest/download/facade-framework-version.txt";
 
     struct Releases {
         folder: PathBuf,
@@ -169,17 +168,13 @@ while [ "$#" -gt 0 ]; do
 done
 printf '%s\n' "$url" >> "$fixture/requests"
 case "$url" in
-    https://facadecode.com/facade-framework-version.txt) route=mirror ;;
-    https://github.com/y5ez3g/facadecode/releases/latest/download/facade-framework-version.txt) route=github ;;
-    https://github.com/y5ez3g/facadecode/releases/latest) route=redirect ;;
-    https://github.com/y5ez3g/facadecode/releases/download/framework%2F*/facade-framework-version.txt) route=github-fixed ;;
-    https://facadecode.com/releases/framework/*/facade-framework-version.txt) route=mirror-fixed ;;
-    https://github.com/y5ez3g/facadecode/releases/download/extension%2F*/facade-framework-version.txt) route=github-legacy-fixed ;;
-    https://facadecode.com/releases/*/facade-framework-version.txt) route=mirror-legacy-fixed ;;
-    https://github.com/y5ez3g/facadecode/releases/download/framework%2F*/install.*|https://github.com/y5ez3g/facadecode/releases/download/extension%2F*/install.*) route=installer ;;
-    https://facadecode.com/releases/*/install.*) route=installer ;;
-    https://github.com/y5ez3g/facadecode/releases/download/extension%2F*/facade-framework-*|https://facadecode.com/releases/*/facade-framework-*) route=archive ;;
-    https://github.com/y5ez3g/facadecode/releases/download/extension%2F*/SHA256SUMS|https://facadecode.com/releases/*/SHA256SUMS) route=checksums ;;
+    https://github.com/fivetime/parley/releases/latest/download/facade-framework-version.txt) route=github ;;
+    https://github.com/fivetime/parley/releases/latest) route=redirect ;;
+    https://github.com/fivetime/parley/releases/download/framework%2F*/facade-framework-version.txt) route=github-fixed ;;
+    https://github.com/fivetime/parley/releases/download/extension%2F*/facade-framework-version.txt) route=github-legacy-fixed ;;
+    https://github.com/fivetime/parley/releases/download/framework%2F*/install.*|https://github.com/fivetime/parley/releases/download/extension%2F*/install.*) route=installer ;;
+    https://github.com/fivetime/parley/releases/download/extension%2F*/facade-framework-*) route=archive ;;
+    https://github.com/fivetime/parley/releases/download/extension%2F*/SHA256SUMS) route=checksums ;;
     *) printf '%s\n' "Unexpected release URL: $url" >&2; exit 64 ;;
 esac
 if [ "$route" = installer ] && [ -n "$output" ] && [ "${QA_REQUIRE_IN_MEMORY_INSTALLER:-}" = yes ]; then
@@ -187,7 +182,7 @@ if [ "$route" = installer ] && [ -n "$output" ] && [ "${QA_REQUIRE_IN_MEMORY_INS
     exit 64
 fi
 case "$route:$head" in
-    mirror:no|github:no|mirror-fixed:no|github-fixed:no|mirror-legacy-fixed:no|github-legacy-fixed:no|archive:yes|checksums:yes) expected=$(printf '\t%%{http_code}') ;;
+    github:no|github-fixed:no|github-legacy-fixed:no|archive:yes|checksums:yes) expected=$(printf '\t%%{http_code}') ;;
     redirect:yes) expected=$(printf '%%{redirect_url}\t%%{http_code}') ;;
     installer:no) expected='%{http_code}' ;;
     *) printf '%s\n' "Unexpected release request: $route:$head" >&2; exit 64 ;;
@@ -231,13 +226,8 @@ if [ "$fail" = yes ] && [ "$code" -ge 400 ]; then exit 22; fi
 "#;
 
     fn tagged_asset(origin: &str, version: &str, asset: &str, framework: bool) -> String {
-        let release = match (origin == GITHUB, framework) {
-            (true, true) => format!("{origin}/download/framework%2F{version}"),
-            (true, false) => format!("{origin}/download/extension%2F{version}"),
-            (false, true) => format!("{origin}/releases/framework/{version}"),
-            (false, false) => format!("{origin}/releases/{version}"),
-        };
-        format!("{release}/{asset}")
+        let product = if framework { "framework" } else { "extension" };
+        format!("{origin}/download/{product}%2F{version}/{asset}")
     }
 
     fn installer_url(origin: &str, version: &str) -> String {
@@ -253,14 +243,16 @@ if [ "$fail" = yes ] && [ "$code" -ge 400 ]; then exit 22; fi
     }
 
     fn fixed_marker_requests(version: &str) -> Vec<String> {
-        [GITHUB, MIRROR]
-            .map(|origin| tagged_asset(origin, version, "facade-framework-version.txt", true))
-            .to_vec()
+        vec![tagged_asset(
+            GITHUB,
+            version,
+            "facade-framework-version.txt",
+            true,
+        )]
     }
 
-    fn legacy_marker_requests(version: &str) -> [String; 2] {
-        [GITHUB, MIRROR]
-            .map(|origin| tagged_asset(origin, version, "facade-framework-version.txt", false))
+    fn legacy_marker_requests(version: &str) -> [String; 1] {
+        [GITHUB].map(|origin| tagged_asset(origin, version, "facade-framework-version.txt", false))
     }
 
     fn dated_build(version: &str) -> String {
@@ -270,7 +262,6 @@ if [ "$fail" = yes ] && [ "$code" -ge 400 ]; then exit 22; fi
     fn fixed_marker(sources: &Releases, version: &str) -> String {
         let build = dated_build(version);
         sources.response("github-fixed", 200, &format!("{build}\n"));
-        sources.response("mirror-fixed", 200, &format!("{build}\n"));
         build
     }
 
@@ -302,8 +293,7 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
         home.start_fake("existing");
         let build = format!("{CURRENT}+framework.9999999999.{}", "d".repeat(40));
         let sources = Releases::new(&home);
-        sources.response("mirror", 200, &build);
-        sources.response("github", 200, CURRENT);
+        sources.response("github", 200, &build);
         sources.response("installer", 200, installer_receipt());
         let output = sources.upgrade(&home, &[]);
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
@@ -318,63 +308,37 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
     }
 
     #[test]
-    fn upgrade_selects_the_highest_valid_stable_version() {
-        let build_8 = dated_build("0.1.8");
-        let build_9 = dated_build("0.1.9");
-        let build_10 = dated_build("0.1.10");
-        let lf = format!("{build_9}\n");
-        let crlf = format!("{build_10}\r\n");
-        for (name, mirror, github, wanted) in [
-            ("both", (200, lf.as_str()), (200, crlf.as_str()), "0.1.10"),
-            ("mirror", (200, build_8.as_str()), (404, ""), "0.1.8"),
-            (
-                "github",
-                (200, "0.1.99-rc.1"),
-                (200, build_9.as_str()),
-                "0.1.9",
-            ),
-            (
-                "body-lf",
-                (200, "0.1.\n99"),
-                (200, build_9.as_str()),
-                "0.1.9",
-            ),
-            (
-                "body-crlf",
-                (200, "0.1.\r\n99"),
-                (200, build_9.as_str()),
-                "0.1.9",
-            ),
-            (
-                "body-extra-line",
-                (200, "0.1.99\r\n\r\n"),
-                (200, build_9.as_str()),
-                "0.1.9",
-            ),
-        ] {
-            let home = TestHome::new(name);
+    fn upgrade_takes_a_valid_newer_stable_version_from_its_own_releases_alone() {
+        let next = newer_version();
+        let build = dated_build(&next);
+        for marker in [build.clone(), format!("{build}\n"), format!("{build}\r\n")] {
+            let home = TestHome::new("upgrade-newer");
             let sources = Releases::new(&home);
-            sources.response("mirror", mirror.0, mirror.1);
-            sources.response("github", github.0, github.1);
+            sources.response("github", 200, &marker);
             sources.response("installer", 200, installer_receipt());
             let output = sources.upgrade(&home, &[]);
             assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
             assert_eq!(
                 stdout(&output),
-                format!("Installed Facade {} in qa-bin.\n", dated_build(wanted))
+                format!("Installed Facade {build} in qa-bin.\n")
             );
             assert!(output.stderr.is_empty(), "{}", stderr(&output));
-            let requests = sources.requests();
-            assert_eq!(requests.len(), 3, "{requests:?}");
-            assert!(
-                requests[..2].iter().any(|url| url == GITHUB_METADATA),
-                "{requests:?}"
+            assert_eq!(
+                sources.requests(),
+                [GITHUB_METADATA.to_owned(), installer_url(GITHUB, &next)]
             );
+        }
+        for marker in ["9.1.99-rc.1", "9.1.\n99", "9.1.\r\n99", "9.1.99\r\n\r\n"] {
+            let home = TestHome::new("upgrade-invalid");
+            let sources = Releases::new(&home);
+            sources.response("github", 200, marker);
+            let output = sources.upgrade(&home, &[]);
+            assert_eq!(output.status.code(), Some(1), "{marker:?}");
             assert!(
-                requests[..2].iter().any(|url| url == MIRROR_METADATA),
-                "{requests:?}"
+                stderr(&output).contains("invalid stable build"),
+                "{marker:?}"
             );
-            assert_eq!(requests[2], installer_url(GITHUB, wanted));
+            assert_eq!(sources.requests(), [GITHUB_METADATA]);
         }
     }
 
@@ -393,11 +357,9 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
             let keeper = keeper(&home);
             let sources = Releases::new(&home);
             if let Some(location) = &redirect {
-                sources.response("mirror", 404, "");
                 sources.response("github", 404, "");
                 sources.redirect(location);
             } else {
-                sources.response("mirror", 200, CURRENT);
                 sources.response("github", 200, CURRENT);
             }
             let output = sources.upgrade(&home, &[]);
@@ -415,7 +377,7 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
                 assert_eq!(requests.pop().as_deref(), Some(GITHUB_LATEST));
             }
             requests.sort();
-            assert_eq!(requests, [MIRROR_METADATA, GITHUB_METADATA]);
+            assert_eq!(requests, [GITHUB_METADATA]);
             assert_eq!(home.daemon_pid(), daemon);
             assert!(alive(&keeper) && alive(&agent.process));
         }
@@ -432,19 +394,18 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
             (format!("{location}\r\n"), invalid.to_owned()),
             (format!("{location}-rc.1"), invalid.to_owned()),
             (
-                format!("{MIRROR}/tag/extension/{previous}"),
+                format!("https://github.com/y5ez3g/facadecode/releases/tag/extension/{previous}"),
                 invalid.to_owned(),
             ),
             (
                 format!("{GITHUB}/tag/framework/{next}"),
                 format!(
-                    "release {next} is newer than this build, but facade-framework-version.txt returned HTTP 404 from both origins"
+                    "release {next} is newer than this build, but facade-framework-version.txt returned HTTP 404"
                 ),
             ),
         ] {
             let home = TestHome::new("upgrade-tag");
             let sources = Releases::new(&home);
-            sources.response("mirror", 404, "");
             sources.response("github", 404, "");
             sources.redirect(&redirect);
             let output = sources.upgrade(&home, &[]);
@@ -453,13 +414,13 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
             assert_eq!(
                 stderr(&output),
                 format!(
-                    "Error: Could not check for updates from GitHub or facadecode.com: {GITHUB}/latest: {detail}\n"
+                    "Error: Could not check for updates from GitHub: {GITHUB}/latest: {detail}\n"
                 )
             );
             let mut requests = sources.requests();
             assert_eq!(requests.pop().as_deref(), Some(GITHUB_LATEST));
             requests.sort();
-            assert_eq!(requests, [MIRROR_METADATA, GITHUB_METADATA]);
+            assert_eq!(requests, [GITHUB_METADATA]);
         }
     }
 
@@ -470,7 +431,6 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
         let sources = Releases::new(&home);
         let build = fixed_marker(&sources, version);
         sources.response("github-legacy-fixed", 200, "0.1.6+1700000001.legacy\n");
-        sources.response("mirror-legacy-fixed", 200, "0.1.6+1700000001.legacy\n");
         sources.response("installer", 200, installer_receipt());
         let output = sources.upgrade(&home, &["--version", version]);
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
@@ -491,9 +451,7 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
         let build = format!("{version}+1700000000.{}", "c".repeat(40));
         let sources = Releases::new(&home);
         sources.response("github-fixed", 404, "");
-        sources.response("mirror-fixed", 404, "");
         sources.response("github-legacy-fixed", 200, &format!("{build}\n"));
-        sources.response("mirror-legacy-fixed", 404, "");
         sources.response("installer", 200, installer_receipt());
         let output = sources.upgrade(&home, &["--version", version]);
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
@@ -519,9 +477,7 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
             let home = TestHome::new("upgrade-unverified");
             let sources = Releases::new(&home);
             sources.response("github-fixed", status, body);
-            sources.response("mirror-fixed", status, body);
             sources.response("github-legacy-fixed", 404, "");
-            sources.response("mirror-legacy-fixed", 404, "");
             sources.response("installer", 200, installer_receipt());
             let output = sources.upgrade(&home, &["--version", CURRENT]);
             assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
@@ -537,17 +493,12 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
         }
     }
 
-    /// A version neither origin has under either tag is reported once, with what to do.
+    /// A version the releases have under neither tag is reported once, with what to do.
     #[test]
     fn a_fixed_upgrade_to_a_missing_version_says_so_once() {
         let home = TestHome::new("upgrade-missing-version");
         let sources = Releases::new(&home);
-        for route in [
-            "github-fixed",
-            "mirror-fixed",
-            "github-legacy-fixed",
-            "mirror-legacy-fixed",
-        ] {
+        for route in ["github-fixed", "github-legacy-fixed"] {
             sources.response(route, 404, "");
         }
         let version = newer_version();
@@ -557,7 +508,7 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
         assert_eq!(
             stderr(&output),
             format!(
-                "Error: Could not update Facade Framework to {version}. The release was not found on GitHub or facadecode.com (HTTP 404).\n  Tip: Check the version, or run 'parley upgrade' to install the latest release.\n"
+                "Error: Could not update Facade Framework to {version}. The release was not found on GitHub (HTTP 404).\n  Tip: Check the version, or run 'parley upgrade' to install the latest release.\n"
             )
         );
         let mut expected = fixed_marker_requests(&version);
@@ -698,11 +649,7 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
         );
         assert_eq!(
             sources.requests(),
-            [
-                fixed_marker_requests(&version),
-                vec![github, installer_url(MIRROR, &version)]
-            ]
-            .concat()
+            [fixed_marker_requests(&version), vec![github]].concat()
         );
     }
 
@@ -769,14 +716,10 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
             );
             let mut expected = fixed_marker_requests(&version);
             expected.push(installer_url(GITHUB, &version));
-            for origin in [
-                format!("{GITHUB}/download/extension%2F{version}"),
-                format!("{MIRROR}/releases/{version}"),
-            ] {
-                expected.push(format!("{origin}/{asset}"));
-                if archive_status == 200 {
-                    expected.push(format!("{origin}/SHA256SUMS"));
-                }
+            let origin = format!("{GITHUB}/download/extension%2F{version}");
+            expected.push(format!("{origin}/{asset}"));
+            if archive_status == 200 {
+                expected.push(format!("{origin}/SHA256SUMS"));
             }
             assert_eq!(sources.requests(), expected);
         }
@@ -832,20 +775,18 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
     fn a_release_check_failure_cannot_choose_an_installer() {
         let home = TestHome::new("upgrade-no-version");
         let sources = Releases::new(&home);
-        sources.response("mirror", 500, "");
-        sources.response("github", 404, "");
+        sources.response("github", 500, "");
         let output = sources.upgrade(&home, &[]);
         assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
         assert!(output.stdout.is_empty(), "{}", stdout(&output));
         assert!(
-            stderr(&output)
-                .starts_with("Error: Could not check for updates from GitHub or facadecode.com: "),
+            stderr(&output).starts_with("Error: Could not check for updates from GitHub: "),
             "{}",
             stderr(&output)
         );
         let mut requests = sources.requests();
         requests.sort();
-        assert_eq!(requests, [MIRROR_METADATA, GITHUB_METADATA]);
+        assert_eq!(requests, [GITHUB_METADATA]);
     }
 }
 

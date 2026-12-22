@@ -49,4 +49,4 @@ Start options (put them before the CLI name)
                              decides)
 
 Run 'parley <COMMAND> --help' for examples and options.
-Learn more at https://facadecode.com
+Learn more at https://github.com/fivetime/parley
