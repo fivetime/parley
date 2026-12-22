@@ -221,9 +221,33 @@ fn http_status(status: &str) -> Option<u16> {
 }
 
 fn asset_http_error(version: &str, asset: &str, status: u16) -> anyhow::Error {
+    if status == 404
+        && let Some(platform) = package_platform(asset)
+    {
+        return anyhow!(
+            "Could not update Facade Framework to {version}. That release has no package for {platform}."
+        );
+    }
     anyhow!(
         "Could not update Facade Framework to {version}. The download of {asset} returned HTTP {status}."
     )
+}
+
+/// The operating system and processor a release package is for, by its file name; None for
+/// another asset.
+fn package_platform(asset: &str) -> Option<String> {
+    let target = asset.strip_prefix("facade-framework-")?;
+    let target = target
+        .strip_suffix(".tar.gz")
+        .or_else(|| target.strip_suffix(".zip"))?;
+    let (os, arch) = target.split_once('-')?;
+    let os = match os {
+        "win32" => "Windows",
+        "darwin" => "macOS",
+        "linux" => "Linux",
+        _ => return None,
+    };
+    Some(format!("{os} ({arch})"))
 }
 
 fn is_install_receipt(line: &str) -> bool {
@@ -307,6 +331,27 @@ mod tests {
     use super::*;
 
     const NEW: &str = "0.1.6+1795665988.e13e14faa8be46ae69e192c8c0a175959185aeab";
+
+    #[test]
+    fn a_missing_package_names_the_platform_it_is_for() {
+        for (asset, platform) in [
+            ("facade-framework-win32-x64.zip", Some("Windows (x64)")),
+            (
+                "facade-framework-darwin-arm64.tar.gz",
+                Some("macOS (arm64)"),
+            ),
+            ("facade-framework-linux-arm64.tar.gz", Some("Linux (arm64)")),
+            ("facade-framework-version.txt", None),
+            ("SHA256SUMS", None),
+        ] {
+            assert_eq!(package_platform(asset).as_deref(), platform, "{asset}");
+        }
+        assert!(
+            asset_http_error("0.2.1", "facade-framework-linux-x64.tar.gz", 503)
+                .to_string()
+                .ends_with("returned HTTP 503.")
+        );
+    }
 
     #[test]
     fn a_person_reads_which_version_and_build_the_upgrade_selected() {

@@ -700,19 +700,27 @@ printf 'Installed Facade %s in qa-bin.\n' "$expected"
             sources.response("installer", 200, &installer);
             sources.response("archive", archive_status, "");
             sources.response("checksums", 404, "");
-            let missing = if archive_status == 404 {
-                asset.as_str()
+            let reason = if archive_status == 404 {
+                let os = match std::env::consts::OS {
+                    "windows" => "Windows",
+                    "macos" => "macOS",
+                    _ => "Linux",
+                };
+                let arch = if cfg!(target_arch = "aarch64") {
+                    "arm64"
+                } else {
+                    "x64"
+                };
+                format!("That release has no package for {os} ({arch}).")
             } else {
-                "SHA256SUMS"
+                "The download of SHA256SUMS returned HTTP 404.".to_owned()
             };
             let output = sources.upgrade(&home, &["--version", &version]);
             assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
             assert!(output.stdout.is_empty(), "{}", stdout(&output));
             assert_eq!(
                 stderr(&output),
-                format!(
-                    "Error: Could not update Facade Framework to {version}. The download of {missing} returned HTTP 404.\n"
-                )
+                format!("Error: Could not update Facade Framework to {version}. {reason}\n")
             );
             let mut expected = fixed_marker_requests(&version);
             expected.push(installer_url(GITHUB, &version));

@@ -276,6 +276,9 @@ try {
         }
         if (!$available) {
             Write-DownloadFailure
+            if ($downloadFailure.Http -eq '404' -and $downloadFailure.Asset -ceq $asset) {
+                throw "Facade Framework $Version has no package for Windows ($arch)."
+            }
             $message = "Could not download $asset and its SHA256SUMS file for Facade Framework $Version from GitHub. Please check your connection and try again."
             if ($ExpectedBuild -or $latestBuild) { $message += ' You can also pass a matching release package to -Package, with its SHA256SUMS file in the same folder.' }
             throw $message

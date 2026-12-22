@@ -136,6 +136,9 @@ else
     fi
     "$for_person" && printf 'Installing Facade Framework %s for %s (%s)...\n' "$version" "$system" "$arch"
     if ! download_release; then
+        if [ "$failed_http" = 404 ] && [ "$failed_asset" = "$asset" ]; then
+            fail_download "Facade Framework $version has no package for $system ($arch)."
+        fi
         message="Could not download $asset and its SHA256SUMS file for Facade Framework $version from GitHub. Please check your connection and try again."
         if [ -n "${expected_build:-$latest_build}" ]; then
             message="$message You can also pass a matching release package to --package, with its SHA256SUMS file in the same folder."

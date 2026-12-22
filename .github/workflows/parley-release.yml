@@ -1,6 +1,7 @@
-# Builds parley and publishes it as this repository's latest release, where `parley upgrade` and
-# install.sh find it. To release version X.Y.Z, set it in framework/Cargo.toml, then push the tag
-# framework/X.Y.Z.
+# Builds parley and publishes it as this repository's latest release, where `parley upgrade`,
+# install.sh and install.ps1 find it. To release version X.Y.Z, set it in framework/Cargo.toml and
+# Cargo.lock, then push the tag framework/X.Y.Z. Nothing is published unless every platform's
+# package installs and runs.
 name: Parley release
 
 on:
@@ -15,18 +16,35 @@ concurrency:
   group: parley-release-${{ github.ref }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
+env:
+  TAG: ${{ github.ref_name }}
+
 jobs:
-  linux-x64:
-    name: Linux x64
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    permissions:
-      contents: write
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      matrix:
+        include:
+          - name: Linux x64
+            os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            asset: facade-framework-linux-x64.tar.gz
+          - name: Windows x64
+            os: windows-2025
+            target: x86_64-pc-windows-msvc
+            asset: facade-framework-win32-x64.zip
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     env:
-      TAG: ${{ github.ref_name }}
-      TARGET: x86_64-unknown-linux-musl
-      ASSET: facade-framework-linux-x64.tar.gz
+      TARGET: ${{ matrix.target }}
+      ASSET: ${{ matrix.asset }}
       CC_x86_64_unknown_linux_musl: musl-gcc
+      # Windows programs then need no Visual C++ runtime installed.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -37,55 +55,110 @@ jobs:
           set -euo pipefail
           version=${TAG#framework/}
           [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$TAG is not framework/X.Y.Z"; exit 1; }
-          declared=$(sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p' Cargo.toml)
+          declared=$(tr -d '\r' < Cargo.toml | sed -n '/^\[workspace\.package\]/,/^\[/s/^version = "\(.*\)"$/\1/p')
           [ "$declared" = "$version" ] || { echo "::error::Cargo.toml has version $declared, the tag $version"; exit 1; }
           stamp="$(git log -1 --format=%ct).$(git rev-parse HEAD)"
-          { echo "VERSION=$version"; echo "FACADE_BUILD=$stamp"; echo "BUILD=$version+framework.$stamp"; } >> "$GITHUB_ENV"
-      - name: Install the musl toolchain
-        working-directory: framework
+          { echo "FACADE_BUILD=$stamp"; echo "BUILD=$version+framework.$stamp"; } >> "$GITHUB_ENV"
+      - name: Install musl
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y musl-tools
-          rustup target add "$TARGET"
-      - name: Build static programs
+      - name: Build
         working-directory: framework
-        run: cargo build --release --locked --target "$TARGET" -p facade -p facade-relay
+        run: |
+          rustup target add "$TARGET"
+          cargo build --release --locked --target "$TARGET" -p facade -p facade-relay
       - name: Package
         run: |
           set -euo pipefail
           mkdir -p dist package
-          cp "framework/target/$TARGET/release/facade" "framework/target/$TARGET/release/facade-mcp" LICENSE.txt package/
+          built=framework/target/$TARGET/release
+          cp LICENSE.txt package/
           echo "$BUILD" > package/VERSION
-          tar -C package --owner=0 --group=0 -czf "dist/$ASSET" facade facade-mcp VERSION LICENSE.txt
-          echo "$BUILD" > dist/facade-framework-version.txt
-          cp framework/install.sh dist/
-          cd dist
-          sha256sum "$ASSET" > SHA256SUMS
-          cat SHA256SUMS
-      - name: Install the package in a temporary home
+          if [ "$RUNNER_OS" = Windows ]; then
+            mkdir package/conpty
+            cp "$built/facade.exe" "$built/facade-mcp.exe" package/
+            cp "$built/conpty/conpty.dll" "$built/conpty/OpenConsole.exe" framework/vendor/conpty/*/LICENSE package/conpty/
+            "$SYSTEMROOT/System32/tar.exe" -acf "dist/$ASSET" -C package facade.exe facade-mcp.exe conpty VERSION LICENSE.txt
+          else
+            cp "$built/facade" "$built/facade-mcp" package/
+            tar -C package --owner=0 --group=0 -czf "dist/$ASSET" facade facade-mcp VERSION LICENSE.txt
+          fi
+          hash=$(sha256sum "dist/$ASSET")
+          printf '%s  %s\n' "${hash:0:64}" "$ASSET" | tee dist/SHA256SUMS
+      - name: Install the package in a temporary home (Linux)
+        if: runner.os == 'Linux'
         run: |
           set -euo pipefail
           home=$RUNNER_TEMP/parley-home
-          sh dist/install.sh --package "$PWD/dist/$ASSET" --expected-build "$BUILD" --install-root "$home" --no-path --no-activate
+          sh framework/install.sh --package "$PWD/dist/$ASSET" --expected-build "$BUILD" --install-root "$home" --no-path --no-activate
           [ "$(FACADE_HOME=$home "$home/framework/bin/parley" --version)" = "parley $BUILD" ]
           [ "$(FACADE_HOME=$home "$home/framework/bin/facade" --version)" = "facade $BUILD" ]
+      - name: Install the package in a temporary home (Windows)
+        if: runner.os == 'Windows'
+        # Windows PowerShell 5.1, which every Windows has.
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:FACADE_HOME = 'C:\parley-home'
+          & .\framework\install.ps1 -Package "$PWD\dist\$env:ASSET" -ExpectedBuild $env:BUILD -InstallRoot $env:FACADE_HOME -NoPath -NoActivate
+          foreach ($name in 'parley', 'facade') {
+            $reported = & "$env:FACADE_HOME\framework\bin\$name.exe" --version
+            if ($reported -cne "$name $env:BUILD") { throw "$name.exe reported $reported" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          version=${TAG#framework/}
+          build="$version+framework.$(git log -1 --format=%ct).$(git rev-parse HEAD)"
+          [ "$(tar -xzOf dist/facade-framework-linux-x64.tar.gz VERSION)" = "$build" ]
+          [ "$(unzip -p dist/facade-framework-win32-x64.zip VERSION)" = "$build" ]
+          (cd dist && sha256sum facade-framework-* > SHA256SUMS && cat SHA256SUMS)
+          echo "$build" > dist/facade-framework-version.txt
+          cp framework/install.sh framework/install.ps1 dist/
           cat > notes.md <<EOF
-          Linux x64 (static, runs on any distribution).
+          Packages: Linux x64 (static, any distribution) and Windows x64 (not code-signed).
 
-          Install:
+          Install on Linux:
 
           \`\`\`sh
           curl -fsSL https://github.com/$GH_REPO/releases/latest/download/install.sh | sh
           \`\`\`
 
-          Already installed: \`parley upgrade\`
+          Install on Windows, in PowerShell:
 
-          Build \`$BUILD\`. A fork of [Facade](https://github.com/y5ez3g/facadecode), MIT licensed.
+          \`\`\`powershell
+          curl.exe -fsSLo \$env:TEMP\\parley-install.ps1 https://github.com/$GH_REPO/releases/latest/download/install.ps1
+          powershell -ExecutionPolicy Bypass -File \$env:TEMP\\parley-install.ps1
+          \`\`\`
+
+          Already installed: \`parley upgrade\`. It picks the package for the operating system and processor it runs on.
+
+          Build \`$build\`. A fork of [Facade](https://github.com/y5ez3g/facadecode), MIT licensed.
           EOF
-          gh release create "$TAG" dist/* --verify-tag --latest --title "parley $VERSION" --notes-file notes.md
+          gh release create "$TAG" dist/* --verify-tag --latest --title "parley $version" --notes-file notes.md
