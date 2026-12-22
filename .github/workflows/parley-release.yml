@@ -1,7 +1,10 @@
 # Builds parley and publishes it as this repository's latest release, where `parley upgrade`,
 # install.sh and install.ps1 find it. To release version X.Y.Z, set it in framework/Cargo.toml and
-# Cargo.lock, then push the tag framework/X.Y.Z. Nothing is published unless every platform's
-# package installs and runs. To try an unpublished tag again with this branch's workflow, run it by
+# Cargo.lock, then push the tag framework/X.Y.Z. Nothing is published unless every
+# package builds, and installs and runs on its own system. Apple silicon is the exception: GitHub's
+# arm64 Macs are often not to be had, so an Intel Mac builds that package and checks it without
+# running it, and an Apple silicon Mac tries it after the release, when there is one.
+# To try an unpublished tag again with this branch's workflow, run it by
 # hand with that tag.
 name: Parley release
 
@@ -44,8 +47,9 @@ jobs:
             target: x86_64-pc-windows-msvc
             asset: facade-framework-win32-x64.zip
           - name: macOS arm64
-            os: macos-26
+            os: macos-15-intel
             target: aarch64-apple-darwin
+            cross: true
             asset: facade-framework-darwin-arm64.tar.gz
           - name: macOS x64
             os: macos-15-intel
@@ -100,7 +104,13 @@ jobs:
             cp "$built/facade" "$built/facade-mcp" package/
             if [ "$RUNNER_OS" = macOS ]; then
               # Apple silicon runs only signed programs; the linker's ad hoc signature is enough.
-              [ "$RUNNER_ARCH" != ARM64 ] || codesign --verify --strict package/facade package/facade-mcp
+              if [ "$TARGET" = aarch64-apple-darwin ]; then
+                for program in package/facade package/facade-mcp; do
+                  [ "$(lipo -archs "$program")" = arm64 ]
+                  codesign --verify --strict "$program"
+                done
+                LC_ALL=C grep -aq "$FACADE_BUILD" package/facade
+              fi
               owner=(--uid 0 --gid 0) sum=(shasum -a 256)
             else
               owner=(--owner=0 --group=0) sum=(sha256sum)
@@ -111,7 +121,7 @@ jobs:
           hash=$("${sum[@]}" "dist/$ASSET")
           printf '%s  %s\n' "${hash:0:64}" "$ASSET" | tee dist/SHA256SUMS
       - name: Install the package in a temporary home and start it (Linux, macOS)
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && !matrix.cross
         run: |
           set -euo pipefail
           home=$RUNNER_TEMP/parley-home
@@ -182,6 +192,8 @@ jobs:
           cat > notes.md <<EOF
           Packages: Linux x64 (static, any distribution), macOS on Intel and Apple silicon, and Windows x64. The macOS and Windows programs carry no developer signature.
 
+          The Apple silicon package is cross-compiled on an Intel Mac and was not run on Apple silicon before this release.
+
           Install on Linux or macOS:
 
           \`\`\`sh
@@ -201,3 +213,22 @@ jobs:
           Build \`$build\`. A fork of [Facade](https://github.com/y5ez3g/facadecode), MIT licensed.
           EOF
           gh release create "$TAG" dist/* --verify-tag --latest --title "parley $version" --notes-file notes.md
+
+  try-apple-silicon:
+    name: Try the release on Apple silicon
+    needs: publish
+    runs-on: macos-26
+    timeout-minutes: 10
+    # The release is out by now, and there may be no such Mac to run this on.
+    continue-on-error: true
+    steps:
+      - name: Install the release and start it
+        run: |
+          set -euo pipefail
+          [ "$(uname -m)" = arm64 ]
+          export FACADE_HOME=$RUNNER_TEMP/parley-home
+          curl -fsSL "https://github.com/$GITHUB_REPOSITORY/releases/download/framework%2F${TAG#framework/}/install.sh" |
+            sh -s -- --version "${TAG#framework/}" --install-root "$FACADE_HOME" --no-path
+          "$FACADE_HOME/framework/bin/parley" --version
+          "$FACADE_HOME/framework/bin/parley" status
+          "$FACADE_HOME/framework/bin/parley" list
