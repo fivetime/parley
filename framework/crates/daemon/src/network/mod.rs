@@ -3,6 +3,7 @@
 
 mod activity;
 mod advertise;
+mod group;
 mod routes;
 mod saved;
 mod session;
@@ -126,6 +127,12 @@ pub(crate) struct FrontConnection {
     pub(crate) transport: MachineTransport,
     pub(crate) expected_machine_id: Option<String>,
     pub(crate) kind: ConnectionKind,
+}
+
+/// A member of this machine's group as its admission names it.
+pub(crate) struct GroupMember {
+    pub(crate) machine_id: String,
+    pub(crate) key: String,
 }
 
 pub(crate) struct MachineGreeting {
@@ -295,6 +302,73 @@ impl Network {
         let mut state = self.0.state.lock().unwrap();
         state.local.name = name;
         state.publish(&self.0.events, None);
+    }
+
+    /// The machines of the group with which a session is open.
+    pub(crate) fn group_links(&self) -> BTreeSet<String> {
+        self.0.state.lock().unwrap().group_links()
+    }
+
+    /// GROUP-70: runs a session with the group member whose key the transport proved. The
+    /// machine at the other end has to be the one that key was admitted for.
+    pub(crate) async fn group_session<R, W>(
+        &self,
+        member: GroupMember,
+        dialed: bool,
+        read: R,
+        mut write: W,
+    ) -> Result<(), ErrorBody>
+    where
+        R: AsyncBufRead + Unpin + Send,
+        W: AsyncWrite + Unpin + Send,
+    {
+        let mut read = Reader::new(read);
+        let local = self.local_hello();
+        let remote = if dialed {
+            wire::introduce(&mut read, &mut write, &local, false, false).await?
+        } else {
+            wire::welcome(&mut read, &mut write, &local).await?
+        };
+        if remote.machine.machine_id != member.machine_id {
+            return Err(wire::error(
+                "refused",
+                "The group member introduced itself as another machine than the one admitted.",
+            ));
+        }
+        self.end_group_sessions_of_earlier_boots(&member.key, &remote.machine.boot_id);
+        let origin = Origin::Group { key: member.key };
+        let (registered, output) = self
+            .handshake(&mut read, &mut write, remote, origin, false)
+            .await?;
+        registered.activate()?;
+        // GROUP-76: the session stays for as long as both daemons run.
+        let _open = registered.peer.hold_open();
+        let result = registered.run(read, write, output).await;
+        registered.finish(None);
+        result
+    }
+
+    /// A member that starts again is the same machine in a new boot. Its sessions from the
+    /// boot before are with a process that is gone, though this end may not have noticed yet,
+    /// and would make the new one look like a second machine of the same ID.
+    fn end_group_sessions_of_earlier_boots(&self, key: &str, boot: &str) {
+        let mut state = self.0.state.lock().unwrap();
+        let gone: Vec<SessionId> = state
+            .links
+            .iter()
+            .filter(|(_, link)| {
+                matches!(&link.origin, Origin::Group { key: theirs } if theirs == key)
+                    && link.remote.boot_id != boot
+            })
+            .map(|(&id, _)| id)
+            .collect();
+        let mut withdrawn = false;
+        for id in gone {
+            withdrawn |= self.withdraw_link(&mut state, id, None);
+        }
+        if withdrawn {
+            state.publish(&self.0.events, None);
+        }
     }
 
     pub(crate) async fn accept_with_work<R, W>(
@@ -542,6 +616,9 @@ impl Network {
                     "Unexpected machine API version.",
                 ));
             }
+            if link.origin.is_group() {
+                group::admit(&forward, &link.remote.machine_id)?;
+            }
             let origin = caller_machine(&forward.caller);
             if !is_uuid_v4(origin)
                 || (origin != link.remote.machine_id
@@ -570,8 +647,19 @@ impl Network {
                     "Invalid or repeated machine on the route.",
                 ));
             }
-            state.identity(forward.route.last().expect("route starts here"))
+            if forward.route.len() > 1
+                && state
+                    .direct_link(&forward.route[1])
+                    .is_some_and(|next| next.origin.is_group())
+            {
+                return Err(group::not_passed_on());
+            }
+            (
+                state.identity(forward.route.last().expect("route starts here")),
+                link.origin.is_group(),
+            )
         };
+        let (identity, from_group) = identity;
         let route_attempt = validate_request(&forward, &identity.machine_id)?;
 
         let (resize_route, progress) = match route {
@@ -646,7 +734,15 @@ impl Network {
         tokio::select! {
             biased;
             answer = result => {
-                answer.map(Delivery::Local).map_err(|_| {
+                answer
+                    .map(|reply| {
+                        Delivery::Local(if from_group {
+                            group::trim(reply, &identity.machine_id)
+                        } else {
+                            reply
+                        })
+                    })
+                    .map_err(|_| {
                     wire::unavailable(identity, ExecutionOutcome::OutcomeUnknown, "The machine stopped processing the request.")
                 })
             },
@@ -670,7 +766,7 @@ impl Network {
         let table = {
             let state = self.0.state.lock().unwrap();
             state.check_peer(&remote, &origin)?;
-            (!initial_sent).then(|| advertise::encode(state.machines()))
+            (!initial_sent).then(|| state.table_for(&origin))
         };
         let (registered, output) = wire::exchange_tables(read, write, table, |table| {
             self.reserve(remote, origin, table)
@@ -694,7 +790,11 @@ impl Network {
         let remote = remote.machine;
         let table = state.validate_table(None, &remote, &origin, table)?;
         let id = SessionId(state.number());
-        let (peer, output) = Peer::new(self.0.session_work.get().cloned());
+        // GROUP-76: a group member's session is not this daemon's work.
+        let work = (!origin.is_group())
+            .then(|| self.0.session_work.get().cloned())
+            .flatten();
+        let (peer, output) = Peer::new(work);
         state.pending_links.insert(
             id,
             Link {

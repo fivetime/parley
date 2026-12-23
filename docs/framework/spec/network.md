@@ -10,6 +10,11 @@ install or upgrade Facade Framework there, how one build replaces another, and w
 different builds. Code is cited as file plus symbol. The
 Reference table carries the code and the test for each rule.
 
+Machines of a [group](groups.md) reach each other without SSH. Their sessions carry the same protocol and enter
+the same machine table, but they are kept apart from everything on this page: a group's machine is not advertised
+to a machine connected over SSH, nothing is passed on to or from it, it is not woken, installed or upgraded, and it
+may ask only for the agent list and a message's delivery.
+
 ```mermaid
 flowchart TD
     Req[A request needs machine X] --> Live{Does an open session reach X?}

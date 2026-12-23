@@ -417,6 +417,9 @@ impl Daemon {
                         "Facade Framework is shutting down",
                     ));
                 };
+                if incoming.is_none() {
+                    self.group.settled().await;
+                }
                 self.route_send(caller, args, incoming, cancel, send)
                     .await
                     .map(|result| CallResult::Sent(Box::new(result)))
@@ -442,6 +445,14 @@ impl Daemon {
                     .take_over(args, self.clone())
                     .await
                     .map(CallResult::serialized);
+            }
+            if incoming.is_none()
+                && matches!(
+                    call,
+                    wire::DaemonCall::AgentList(_) | wire::DaemonCall::MachineList(_)
+                )
+            {
+                self.group.settled().await;
             }
             let call = match self.group_call(caller, incoming.is_some(), call).await {
                 Ok(answer) => return answer,

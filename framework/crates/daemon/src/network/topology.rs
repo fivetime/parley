@@ -86,6 +86,10 @@ impl Link {
 
 pub(super) enum Origin {
     Incoming,
+    /// A member of this machine's group, named by the key the transport proved. GROUP-70.
+    Group {
+        key: String,
+    },
     Front(FrontConnection),
     Saved {
         machine_id: String,
@@ -96,8 +100,16 @@ pub(super) enum Origin {
 }
 
 impl Origin {
+    pub(super) fn is_group(&self) -> bool {
+        matches!(self, Self::Group { .. })
+    }
+
     fn describe(&self, remote: &ConnectedMachine) -> String {
         match self {
+            Self::Group { key } => format!(
+                "Group member {} ({}, key {key})",
+                remote.name, remote.machine_id
+            ),
             Self::Incoming => format!(
                 "Incoming session from {} ({})",
                 remote.name, remote.machine_id
@@ -151,6 +163,40 @@ impl Topology {
 
     pub(super) fn machines(&self) -> Vec<MachineInfo> {
         self.selected.values().map(|row| row.row.clone()).collect()
+    }
+
+    fn through_group(&self, selected: &Selected) -> bool {
+        selected
+            .via
+            .and_then(|via| self.links.get(&via))
+            .is_some_and(|link| link.origin.is_group())
+    }
+
+    /// The machines of the group with which a session is open.
+    pub(super) fn group_links(&self) -> BTreeSet<String> {
+        self.links
+            .values()
+            .filter(|link| link.origin.is_group())
+            .map(|link| link.remote.machine_id.clone())
+            .collect()
+    }
+
+    /// GROUP-72, GROUP-73: what a neighbour learns from this machine. A machine connected over
+    /// SSH is told of every machine but those of the group; a group member is told of this
+    /// machine alone, without its connections.
+    pub(super) fn table_for(&self, origin: &Origin) -> AdvertiseParams {
+        if origin.is_group() {
+            let mut own = self.selected[&self.local.machine_id].row.clone();
+            own.connections.clear();
+            return advertise::encode(vec![own]);
+        }
+        advertise::encode(
+            self.selected
+                .values()
+                .filter(|selected| !self.through_group(selected))
+                .map(|selected| selected.row.clone())
+                .collect(),
+        )
     }
 
     /// A reconnect can finish while an earlier SSH process still holds its local pipe open.
@@ -232,6 +278,10 @@ impl Topology {
         let Some(link) = self.links.get(&session) else {
             return;
         };
+        // A group member that stops is gone with its session; nothing here can wake it.
+        if link.origin.is_group() {
+            return;
+        }
         let id = &link.remote.machine_id;
         if let Some(saved) = self.saved.get_mut(id) {
             saved.failure = Some(FailedAttempt::sleeping());
@@ -377,6 +427,13 @@ impl Topology {
         let mut seen = BTreeSet::new();
         for mut row in table.machines {
             advertise::normalize_incoming(&mut row);
+            if origin.is_group() {
+                // GROUP-73: a member speaks for itself alone, whatever its table holds.
+                if row.machine_id != remote.machine_id {
+                    continue;
+                }
+                row.connections.clear();
+            }
             if !is_uuid_v4(&row.machine_id)
                 || !is_machine_name(&row.name)
                 || row.connections.iter().any(|connection| {
@@ -525,12 +582,13 @@ impl Topology {
             return;
         }
         if changed || joined.is_some() {
-            let table = advertise::encode(self.machines());
             for (&id, link) in &self.links {
                 if changed || Some(id) == joined {
                     let _activity = link.peer.hold_table_sync();
-                    link.peer
-                        .notify(Notification::new(methods::ADVERTISE, &table));
+                    link.peer.notify(Notification::new(
+                        methods::ADVERTISE,
+                        self.table_for(&link.origin),
+                    ));
                 }
             }
         }
@@ -580,13 +638,26 @@ impl Topology {
                 via: None,
             },
         )]);
-        for (via, link) in self.routable_links() {
+        // GROUP-71: a group member adds only a machine that nothing else reaches, so what a
+        // person may do on a machine connected over SSH does not shrink when it joins the group.
+        let links = self
+            .routable_links()
+            .filter(|(_, link)| !link.origin.is_group())
+            .chain(
+                self.routable_links()
+                    .filter(|(_, link)| link.origin.is_group()),
+            );
+        for (via, link) in links {
             for row in link.table.values() {
                 let Some(route) = row.route.as_deref() else {
                     continue;
                 };
                 let better = selected.get(&row.machine_id).is_none_or(|current| {
-                    routes::preferred(route, current.row.route.as_deref().expect("selected route"))
+                    !link.origin.is_group()
+                        && routes::preferred(
+                            route,
+                            current.row.route.as_deref().expect("selected route"),
+                        )
                 });
                 if better {
                     selected.insert(
@@ -698,7 +769,7 @@ impl Topology {
                         merge_connection(&mut connections, connection);
                     }
                 }
-                Origin::Saved { .. } => {}
+                Origin::Saved { .. } | Origin::Group { .. } => {}
             }
         }
         connections.sort_by(|a, b| connection_key(a).cmp(&connection_key(b)));

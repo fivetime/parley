@@ -9,3 +9,6 @@ pub mod roster;
 pub mod state;
 #[cfg(test)]
 mod testing;
+
+/// A member's public key, which the transport proves to whoever it talks to.
+pub use iroh::PublicKey;

@@ -1,5 +1,6 @@
 //! A member's presence on the network: it answers machines that join with a code and members
-//! that compare rosters, and calls other members for the same.
+//! that compare rosters, calls other members for the same, and opens the lasting sessions over
+//! which the members' daemons talk.
 //!
 //! Every connection is between two public keys that the transport has proven to each other
 //! before a byte of these exchanges is read (the library's TLS with raw public keys), so
@@ -15,10 +16,10 @@ use anyhow::{Context, Result, anyhow, bail};
 use iroh::{
     Endpoint, EndpointAddr, PublicKey, RelayConfig, RelayMap, RelayMode, RelayUrl, SecretKey,
     TransportAddr,
-    endpoint::{Connection, presets},
+    endpoint::{Connection, RecvStream, SendStream, presets},
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, mpsc};
 
 use crate::{
     code::{JoinCode, Token},
@@ -28,6 +29,7 @@ use crate::{
 
 const JOIN: &[u8] = b"facade/group/join/1";
 const SYNC: &[u8] = b"facade/group/sync/1";
+const SESSION: &[u8] = b"facade/group/session/1";
 
 /// How long a machine waits for its relay before it says the network is not there.
 const ONLINE_TIMEOUT: Duration = Duration::from_secs(15);
@@ -54,6 +56,30 @@ pub enum Event {
     Joined(Member),
     /// The roster changed in a comparison with another member.
     RosterChanged,
+}
+
+/// A lasting two-way stream with one member, whose key the transport proved.
+pub struct Session {
+    pub member: Member,
+    pub read: RecvStream,
+    pub write: SendStream,
+    pub line: Line,
+}
+
+/// The connection under a session. The session ends for both sides when this is dropped.
+pub struct Line(Connection);
+
+impl Line {
+    /// Resolves when the connection has ended, whichever side ended it.
+    pub async fn closed(&self) {
+        self.0.closed().await;
+    }
+}
+
+impl Drop for Line {
+    fn drop(&mut self) {
+        self.0.close(0u32.into(), b"closed");
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -110,6 +136,7 @@ struct Shared {
     membership: Mutex<Membership>,
     invitation: Mutex<Option<Invitation>>,
     events: broadcast::Sender<Event>,
+    sessions: mpsc::UnboundedSender<Session>,
 }
 
 /// A member, reachable for as long as this value lives.
@@ -117,6 +144,7 @@ pub struct Node {
     endpoint: Endpoint,
     shared: Arc<Shared>,
     accepting: tokio::task::JoinHandle<()>,
+    sessions: Mutex<Option<mpsc::UnboundedReceiver<Session>>>,
 }
 
 fn now() -> u64 {
@@ -141,7 +169,7 @@ async fn bind(secret: SecretKey, relays: &Relays) -> Result<Endpoint> {
     };
     builder
         .secret_key(secret)
-        .alpns(vec![JOIN.to_vec(), SYNC.to_vec()])
+        .alpns(vec![JOIN.to_vec(), SYNC.to_vec(), SESSION.to_vec()])
         .bind()
         .await
         .map_err(|error| anyhow!("Could not open the network: {error:#}"))
@@ -266,6 +294,9 @@ impl Shared {
 
     async fn answer(self: Arc<Self>, connection: Connection) -> Result<()> {
         let caller = connection.remote_id();
+        if connection.alpn() == SESSION {
+            return self.accept_session(caller, connection).await;
+        }
         let (mut sending, mut receiving) = connection.accept_bi().await?;
         let request = receiving.read_to_end(MESSAGE_LIMIT).await?;
         let reply = match connection.alpn() {
@@ -275,6 +306,27 @@ impl Shared {
         send(&mut sending, &reply).await?;
         // The caller closes once it has read the answer.
         let _ = tokio::time::timeout(CALL_TIMEOUT, connection.closed()).await;
+        Ok(())
+    }
+}
+
+impl Shared {
+    /// A member opens a session. Anybody else is turned away before a byte is read.
+    async fn accept_session(&self, caller: PublicKey, connection: Connection) -> Result<()> {
+        let Some(member) = self.roster().member(&caller) else {
+            connection.close(1u32.into(), b"not a member");
+            return Ok(());
+        };
+        let line = Line(connection);
+        let (write, read) = tokio::time::timeout(CALL_TIMEOUT, line.0.accept_bi())
+            .await
+            .context("The member opened no session.")??;
+        let _ = self.sessions.send(Session {
+            member,
+            read,
+            write,
+            line,
+        });
         Ok(())
     }
 }
@@ -335,11 +387,13 @@ impl Node {
     }
 
     fn serve(folder: &Path, membership: Membership, endpoint: Endpoint) -> Self {
+        let (sessions, incoming_sessions) = mpsc::unbounded_channel();
         let shared = Arc::new(Shared {
             folder: folder.to_owned(),
             membership: Mutex::new(membership),
             invitation: Mutex::new(None),
             events: broadcast::channel(64).0,
+            sessions,
         });
         let accepting = tokio::spawn({
             let (endpoint, shared) = (endpoint.clone(), shared.clone());
@@ -358,6 +412,7 @@ impl Node {
             endpoint,
             shared,
             accepting,
+            sessions: Mutex::new(Some(incoming_sessions)),
         }
     }
 
@@ -487,6 +542,37 @@ impl Node {
         }
     }
 
+    /// The sessions other members open with this one. There is one receiver; a second call
+    /// returns nothing.
+    pub fn sessions(&self) -> Option<mpsc::UnboundedReceiver<Session>> {
+        self.sessions.lock().expect("sessions lock").take()
+    }
+
+    /// Opens a session with `member`. The other side sees it once something is written.
+    pub async fn open_session(&self, member: PublicKey) -> Result<Session> {
+        let Some(found) = self.roster().member(&member) else {
+            bail!("That machine is not in the group.");
+        };
+        let opening = async {
+            let connection = self
+                .endpoint
+                .connect(self.address(member), SESSION)
+                .await
+                .map_err(|error| anyhow!("Could not reach the other machine: {error:#}"))?;
+            let line = Line(connection);
+            let (write, read) = line.0.open_bi().await?;
+            Ok(Session {
+                member: found,
+                read,
+                write,
+                line,
+            })
+        };
+        tokio::time::timeout(CALL_TIMEOUT, opening)
+            .await
+            .unwrap_or_else(|_| bail!("The other machine did not answer in time."))
+    }
+
     /// Compares rosters with `member`, each side taking in what the other knows. Returns
     /// whether this machine learned something.
     pub async fn compare_with(&self, member: PublicKey) -> Result<bool> {
@@ -500,7 +586,7 @@ impl Node {
 
     /// Leaves the group: tells the members that answer within the call's time, forgets the key
     /// and the roster, and stops answering. Returns how many members were told.
-    pub async fn leave(self) -> Result<usize> {
+    pub async fn leave(&self) -> Result<usize> {
         let secret = self
             .shared
             .membership
@@ -540,7 +626,7 @@ impl Node {
     }
 
     /// Stops answering; the membership stays saved.
-    pub async fn close(self) {
+    pub async fn close(&self) {
         self.accepting.abort();
         self.endpoint.close().await;
     }
@@ -827,5 +913,70 @@ mod tests {
         );
         assert!(started.elapsed() < CALL_TIMEOUT + Duration::from_secs(2));
         assert_eq!(names(&a), ["a", "b"]);
+    }
+
+    /// GROUP-43: a member opens a session with another, each end names the other from the key
+    /// the transport proved, bytes pass both ways, and the session ends for both when one end
+    /// lets go of it.
+    #[tokio::test]
+    async fn members_talk_over_a_session() {
+        let (_relay, relays) = relay().await;
+        let (fa, fb) = (Folder::new(), Folder::new());
+        let a = Node::found(fa.path(), &id(1), "a", &relays).await.unwrap();
+        let b = Node::join(fb.path(), &a.invite(LONG).await.unwrap(), &id(2), "b")
+            .await
+            .unwrap();
+        let mut incoming = a.sessions().expect("the first receiver");
+        assert!(a.sessions().is_none());
+
+        let mut ours = b.open_session(a.key()).await.unwrap();
+        assert_eq!(ours.member.name, "a");
+        ours.write.write_all(b"ping").await.unwrap();
+        let mut theirs = incoming.recv().await.unwrap();
+        assert_eq!(
+            (theirs.member.name.as_str(), theirs.member.key),
+            ("b", b.key())
+        );
+        let mut bytes = [0; 4];
+        theirs.read.read_exact(&mut bytes).await.unwrap();
+        assert_eq!(&bytes, b"ping");
+        theirs.write.write_all(b"pong").await.unwrap();
+        ours.read.read_exact(&mut bytes).await.unwrap();
+        assert_eq!(&bytes, b"pong");
+
+        drop(theirs);
+        tokio::time::timeout(LONG, ours.line.closed())
+            .await
+            .unwrap();
+        assert!(ours.read.read_exact(&mut bytes).await.is_err());
+    }
+
+    /// GROUP-44: a session is for a member the answering machine knows. One it has not heard
+    /// of gets none, and gets one after the two compared rosters.
+    #[tokio::test]
+    async fn only_a_known_member_gets_a_session() {
+        let (_relay, relays) = relay().await;
+        let (fa, fb, fc) = (Folder::new(), Folder::new(), Folder::new());
+        let a = Node::found(fa.path(), &id(1), "a", &relays).await.unwrap();
+        let b = Node::join(fb.path(), &a.invite(LONG).await.unwrap(), &id(2), "b")
+            .await
+            .unwrap();
+        let c = Node::join(fc.path(), &b.invite(LONG).await.unwrap(), &id(3), "c")
+            .await
+            .unwrap();
+        let mut incoming = a.sessions().unwrap();
+
+        if let Ok(mut refused) = c.open_session(a.key()).await {
+            let _ = refused.write.write_all(b"ping").await;
+            tokio::time::timeout(LONG, refused.line.closed())
+                .await
+                .unwrap();
+        }
+        assert!(incoming.try_recv().is_err());
+
+        c.compare_with(a.key()).await.unwrap();
+        let mut session = c.open_session(a.key()).await.unwrap();
+        session.write.write_all(b"ping").await.unwrap();
+        assert_eq!(incoming.recv().await.unwrap().member.name, "c");
     }
 }

@@ -248,6 +248,71 @@ pub(super) async fn introduce(
     .await
 }
 
+/// The answering end of [`introduce`], for a stream that no daemon socket accepted first.
+pub(super) async fn welcome(
+    read: &mut Reader<impl AsyncBufRead + Unpin>,
+    write: &mut (impl AsyncWrite + Unpin),
+    local: &ConnectedMachine,
+) -> Result<MachineGreeting, ErrorBody> {
+    let greeting = in_time(async {
+        let unexpected = || ErrorBody::invalid_argument("Expected a machine introduction.");
+        let MachineMessage::Request(request) = read.initial().await? else {
+            return Err(unexpected());
+        };
+        if request.id != Some(HELLO_ID) || request.method != methods::HELLO {
+            return Err(unexpected());
+        }
+        let hello: HelloParams = decode_arguments(request.params)?;
+        let remote = hello
+            .machine
+            .filter(|_| hello.kind == ClientKind::Machine)
+            .ok_or_else(unexpected)?;
+        if !hello.api_versions.contains(ApiVersion::MIN) {
+            return Err(ErrorBody::invalid_argument(
+                "Unexpected machine API version.",
+            ));
+        }
+        Ok(MachineGreeting {
+            api_version: ApiVersion::MIN,
+            machine: ConnectedMachine {
+                machine_id: remote.machine_id,
+                boot_id: remote.boot_id,
+                name: remote.name,
+                build: hello.build,
+                ssh_cleans_processes: remote.ssh_cleans_processes,
+            },
+            foreground: false,
+        })
+    })
+    .await;
+    let greeting = match greeting {
+        Ok(greeting) => greeting,
+        Err(error) => {
+            reject(write, Some(HELLO_ID), &error).await;
+            return Err(error);
+        }
+    };
+    let result = daemon::HelloResult {
+        api_version: ApiVersion::MIN,
+        build: local.build.clone(),
+        machine_id: local.machine_id.clone(),
+        machine: Some(daemon::MachineHelloResult {
+            boot_id: local.boot_id.clone(),
+            name: local.name.clone(),
+            ssh_cleans_processes: local.ssh_cleans_processes,
+        }),
+        // A group member learns nothing of this machine that it does not ask for.
+        pid: 0,
+        agent_count: 0,
+        keeper: None,
+        topics: Vec::new(),
+        ops: Vec::new(),
+        project_restore_warnings: Vec::new(),
+    };
+    in_time(send(write, &Response::ok(HELLO_ID, result))).await?;
+    Ok(greeting)
+}
+
 fn machine_versions() -> ApiVersions {
     ApiVersions::new(vec![ApiVersion::MIN]).expect("the machine API v1 offer")
 }

@@ -10,6 +10,7 @@ use std::time::Instant;
 
 use facade_scenarios::*;
 use iroh_relay::server::{RelayConfig, Server, ServerConfig};
+use serde_json::json;
 
 /// The address of a relay that runs until the test process ends.
 fn relay() -> &'static str {
@@ -96,11 +97,16 @@ impl Inviting {
         }
     }
 
-    /// Stops the command as Ctrl-C does where the test can send it, and by ending it elsewhere.
+    /// Stops the command as Ctrl-C does where the test can send it, and by ending it where it
+    /// cannot: on Windows, and where whatever started the tests has them ignore the signal.
     fn stop(mut self) {
         #[cfg(unix)]
-        send_signal(self.child.id() as i32, 2);
-        #[cfg(not(unix))]
+        {
+            send_signal(self.child.id() as i32, 2);
+            if wait_until(secs(2), || self.child.try_wait().unwrap().is_some()) {
+                return;
+            }
+        }
         self.child.kill().unwrap();
         self.child.wait().unwrap();
     }
@@ -111,6 +117,44 @@ impl Drop for Inviting {
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
+}
+
+/// Gives the machine of `home` a name, since every home of a test is on one computer.
+fn name(home: &TestHome, name: &str) {
+    let machines = home.run_facade_ok(&["machine", "list"]);
+    let id = machines
+        .lines()
+        .nth(1)
+        .and_then(|row| row.split_whitespace().nth(1))
+        .expect("this machine's row");
+    home.run_facade_ok(&["machine", "rename", id, name]);
+}
+
+/// Two machines in one group, `office` and `laptop`, each with an agent that keeps its daemon.
+fn grouped(test: &str) -> (TestHome, TestAgent, TestHome, TestAgent) {
+    let (a, b) = (home(&format!("{test}-a")), home(&format!("{test}-b")));
+    name(&a, "office");
+    name(&b, "laptop");
+    let (alice, bob) = (a.start_fake("alice"), b.start_fake("bob"));
+    let inviting = Inviting::start(&a);
+    b.run_facade_ok(&["join", &inviting.code]);
+    inviting.stop();
+    (a, alice, b, bob)
+}
+
+/// What the daemon of `home` wrote about its group and its machine sessions.
+fn logs(home: &TestHome) -> String {
+    std::fs::read_to_string(home.path.join("framework/logs/daemon.log"))
+        .unwrap_or_default()
+        .lines()
+        .filter(|line| line.contains("group") || line.contains("machine"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Waits until `parley list` in `home` shows an agent of that name.
+fn lists(home: &TestHome, agent: &str) -> bool {
+    wait_until(secs(20), || home.list_table().row("Name", agent).is_some())
 }
 
 fn refused(output: &std::process::Output) -> String {
@@ -124,18 +168,7 @@ fn refused(output: &std::process::Output) -> String {
 #[test]
 fn a_machine_joins_with_the_code_another_shows() {
     let (a, b) = (home("group-join-a"), home("group-join-b"));
-    a.run_facade_ok(&[
-        "machine",
-        "rename",
-        a.run_facade_ok(&["machine", "list"])
-            .lines()
-            .nth(1)
-            .unwrap()
-            .split_whitespace()
-            .nth(1)
-            .unwrap(),
-        "office",
-    ]);
+    name(&a, "office");
     let mut inviting = Inviting::start(&a);
     assert!(
         inviting
@@ -279,4 +312,130 @@ fn a_member_leaves_and_joins_again() {
     inviting.stop();
     let alone = a.run_facade_ok(&["leave"]);
     assert!(alone.starts_with("Left the group."), "{alone}");
+}
+
+/// GROUP-70, GROUP-74, GROUP-77: the machines of a group list each other's agents and send
+/// them messages, a person's and an agent's alike. A member is shown who an agent is, not the
+/// folder it works in. Starting, stopping, typing and reading the screen on another member's
+/// machine are refused there.
+#[test]
+fn members_list_each_others_agents_and_send_them_messages() {
+    let (a, alice, b, bob) = grouped("group-talk");
+    assert!(lists(&b, "alice"), "{}", b.run_facade_ok(&["list"]));
+    assert!(lists(&a, "bob"), "{}", a.run_facade_ok(&["list"]));
+    let (alice_at, bob_at) = (format!("{}@office", alice.id), format!("{}@laptop", bob.id));
+
+    let shown = b.listed_agent("alice").expect("alice in laptop's list");
+    assert_eq!(shown["address"], alice_at.as_str(), "{shown}");
+    assert_eq!(shown["folder"], "", "{shown}");
+    let own = b.listed_agent("bob").unwrap();
+    assert_ne!(own["folder"], "", "{own}");
+
+    b.run_facade_ok(&["send", &alice_at, "hello from the laptop"]);
+    assert!(
+        wait_for_screen_text(&a, &alice_at, "hello from the laptop"),
+        "{}",
+        a.screen(&alice_at)
+    );
+    a.run_facade_ok(&["send", &bob_at, "hello from the office"]);
+    assert!(
+        wait_for_screen_text(&b, &bob_at, "hello from the office"),
+        "{}",
+        b.screen(&bob_at)
+    );
+
+    // An agent sees and writes to the other machine's agent as a person does, and gets its
+    // reply.
+    let mut alice_tools = McpTestClient::open_configured(&a, &alice.id);
+    let mut bob_tools = McpTestClient::open_configured(&b, &bob.id);
+    let seen = alice_tools.call("list_agents", json!({}));
+    assert!(seen.to_string().contains(&bob_at), "{seen}");
+    let sent = alice_tools.call(
+        "send_message",
+        json!({ "to": bob_at, "text": "a question from alice" }),
+    );
+    assert_eq!(sent["status"], "success", "{sent}");
+    assert!(
+        wait_for_screen_text(&b, &bob_at, "a question from alice"),
+        "{}",
+        b.screen(&bob_at)
+    );
+    let inbox = bob_tools.call("read_messages", json!({ "last": 1 }));
+    let received = &inbox["data"]["messages"][0];
+    assert_eq!(received["from"], alice_at.as_str(), "{inbox}");
+    let reply = bob_tools.call(
+        "send_message",
+        json!({ "to": received["from"], "text": "an answer from bob", "reply_to": received["id"] }),
+    );
+    assert_eq!(reply["status"], "success", "{reply}");
+    assert!(
+        wait_for_screen_text(&a, &alice_at, "an answer from bob"),
+        "{}",
+        a.screen(&alice_at)
+    );
+    for tool in ["stop_agent", "read_screen"] {
+        let refused = bob_tools.call(tool, json!({ "agent": alice_at }));
+        assert_eq!(refused["status"], "failure", "{tool}: {refused}");
+    }
+
+    for refused_command in [
+        vec!["stop", &alice_at],
+        vec!["screen", &alice_at],
+        vec!["type", &alice_at, "ls"],
+        vec!["rename", &alice_at, "mallory"],
+        vec!["start", "-d", "--machine", "office", "fake"],
+    ] {
+        let said = refused(&b.run_facade(&refused_command));
+        assert!(
+            said.contains("can do nothing else here"),
+            "{refused_command:?}: {said}"
+        );
+    }
+    assert!(a.list_state("alice").is_some(), "alice still runs");
+    assert!(!a.screen(&alice_at).contains("ls\n"));
+}
+
+/// GROUP-78, GROUP-79: a member whose daemon starts again is with its group again by the
+/// time its first command answers, whichever of the two is the one that opens the session,
+/// and the member that stayed sees what the other starts afterwards.
+#[test]
+fn a_member_that_starts_again_is_with_its_group_again() {
+    let (a, _alice, b, _bob) = grouped("group-again");
+    assert!(lists(&b, "alice") && lists(&a, "bob"));
+
+    b.kill_home_processes();
+    let listed = b.run_facade_ok(&["list"]);
+    assert!(
+        listed.contains("alice"),
+        "{listed}\n{}\n{}",
+        logs(&b),
+        logs(&a)
+    );
+    b.start_fake("carol");
+    assert!(lists(&a, "carol"), "{}", a.run_facade_ok(&["list"]));
+
+    a.kill_home_processes();
+    let listed = a.run_facade_ok(&["list"]);
+    assert!(
+        listed.contains("carol"),
+        "{listed}\n{}\n{}",
+        logs(&a),
+        logs(&b)
+    );
+    a.start_fake("dave");
+    assert!(lists(&b, "dave"), "{}", b.run_facade_ok(&["list"]));
+}
+
+/// GROUP-38: a machine that left is gone from the other's list, and its agents with it.
+#[test]
+fn a_machine_that_left_is_gone_from_the_lists() {
+    let (a, _alice, b, _bob) = grouped("group-gone");
+    assert!(lists(&b, "alice") && lists(&a, "bob"));
+    b.run_facade_ok(&["leave"]);
+    assert!(
+        wait_until(secs(20), || a.list_table().row("Name", "bob").is_none()),
+        "{}",
+        a.run_facade_ok(&["list"])
+    );
+    assert!(b.list_table().row("Name", "alice").is_none());
 }

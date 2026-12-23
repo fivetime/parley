@@ -5,12 +5,22 @@
 This area covers machines that reach each other without SSH. A group is a set of machines whose people trust each
 other: one shows a join code with `parley invite`, another passes it to `parley join`, and `parley leave` takes a
 machine out. Members find each other across networks through a relay and connect directly where the networks allow
-it. This page covers who is a member, how a machine joins and leaves, how members keep the same list, and what one
-person may do with the group of the machine they sit at. What members may ask of each other once connected is not
-built yet; see [Not done](#not-done).
+it. This page covers who is a member, how a machine joins and leaves, how members keep the same list, what one
+person may do with the group of the machine they sit at, and what the members' machines may ask of each other: to
+list agents and to send them messages, nothing else.
 
 The feature is experimental. [Network](network.md) covers machines connected over SSH, which this area leaves as it
-is.
+is: a machine connected over SSH acts for the person who connected it and may ask anything, a group member is
+another person's machine.
+
+| | Connected over SSH | Member of the group |
+| --- | --- | --- |
+| Set up with | `parley machine add` and an SSH login | `parley invite` and `parley join` |
+| List agents, send messages | yes | yes |
+| Start, stop, resume, rename, type, read the screen, attach | yes | no |
+| Is told of the other machines | all but the group's | none |
+| Requests passed on to further machines | yes | no |
+| Started when it is needed | yes, over SSH | no: reachable while its daemon runs |
 
 ```mermaid
 sequenceDiagram
@@ -83,13 +93,41 @@ sequenceDiagram
     minutes in all. A command that was stopped therefore leaves no open invitation.
 28. **GROUP-53** A machine is in one group at a time. `parley join` on a member is refused and names
     `parley leave`.
-29. **GROUP-60** The member table shows each machine's name, its short ID and who invited it, marks this machine, and
+29. **GROUP-43** A session is a lasting two-way stream between two members. Each end names the other from the key the
+    transport proved. It ends for both when either end lets go of it.
+30. **GROUP-44** A session is for a member the answering machine knows. A machine it has not heard of gets none;
+    the two compare rosters first.
+31. **GROUP-70** Over a session the two daemons speak as they do over SSH, with one check before: the machine at the
+    other end must introduce itself with the machine ID its key was admitted for.
+32. **GROUP-71** A group member adds a machine only where no SSH connection reaches it. A machine that is both is
+    reached over SSH, with everything a person may do there.
+33. **GROUP-72** A machine connected over SSH is not told of the group's machines.
+34. **GROUP-73** A group member is told of this machine alone, without its connections, and speaks for itself
+    alone: what its table says of other machines is dropped.
+35. **GROUP-74** A group member may read this machine's agent list, watch it, send a message to an agent here, and
+    make the calls that carry a message's outcome back. Every other call and watch is refused, among them start,
+    stop, resume, rename, remove, type, screen, attach, status and the list of saved sessions.
+36. **GROUP-75** A group member asks in its own machine's name and of this machine. A request that names another
+    machine as its caller is refused, and so is one to pass on, in either direction.
+37. **GROUP-76** A session with a group member is not this daemon's work and does not keep it running; it stays
+    open for as long as both daemons run for other reasons.
+38. **GROUP-77** What goes back to a group member holds this machine's agents alone, each with who it is and its
+    state, without its folder, arguments, screen title, session, process ID and last words.
+39. **GROUP-78** In the first 3 seconds after the member started, `parley list`, `parley machine list` and a send
+    wait until there is a session with every member that answered, so a command given to a daemon that just started
+    sees the group.
+40. **GROUP-79** Every member opens one session to every other member that runs, so two members that both run
+    have two, and either carries what they say to each other. A member looks for members it has no session to when
+    it starts, when the roster changes, 2 seconds after a session it opened ended, and every 60 seconds. A member
+    that starts again is the same machine in a new boot: its sessions take the place of the earlier boot's.
+41. **GROUP-80** A daemon that stops in order closes its sessions and its member, so the others know at once.
+42. **GROUP-60** The member table shows each machine's name, its short ID and who invited it, marks this machine, and
     cannot be drawn outside its cells by a name.
-30. **GROUP-61** `parley invite` makes the group where there is none and says so, shows the code and the command that
+43. **GROUP-61** `parley invite` makes the group where there is none and says so, shows the code and the command that
     uses it, and prints each machine that joins.
-31. **GROUP-62** A refused join says "The join code is no longer valid" and how to get a new one.
-32. **GROUP-63** `parley join` without a code prints its help page and exits 2.
-33. **GROUP-64** `parley leave` says whether every other machine knows, or how many do.
+44. **GROUP-62** A refused join says "The join code is no longer valid" and how to get a new one.
+45. **GROUP-63** `parley join` without a code prints its help page and exits 2.
+46. **GROUP-64** `parley leave` says whether every other machine knows, or how many do.
 
 ### Why it works this way
 
@@ -103,17 +141,25 @@ sequenceDiagram
   group.
 - **A new key for every membership.** A key that was in a group can never be confused with a member of another
   group made by the same machine.
+- **Two kinds of machine.** A machine a person connected over SSH is that person's own: they could log in to it
+  anyway. A group member belongs to somebody else, who was let in to talk, not to run things. So the two do not
+  mix: a member is told nothing of the SSH machines and reaches nothing through this one.
+- **The receiving machine decides.** What a member may ask is checked where the request arrives, against the
+  machine the transport proved, so a changed or older program at the other end gains nothing.
+- **A session from each side.** A member that starts again reaches the others at once, while they may still hold
+  the sessions of the process that is gone and cannot reach its new one. With one session a pair, the two would
+  have to agree which of them opens it, and the one chosen is the wrong one half of the time.
 - **The relay is not trusted.** It passes encrypted packets and sees network addresses and keys, not content. A
   group can name its own with `group_relay` ([settings](interfaces/settings.md)); the code carries it, so only the
   founder sets it.
 
 ### Not done
 
-- Members cannot yet list each other's agents or exchange messages; this is the next step, with a fixed list of
-  what a member may ask.
 - No forwarding: a member does not reach the machines another member connected over SSH.
 - No administrators, no removal of another machine, no more than one group per machine.
-- No messages kept for a machine that is not running.
+- No messages kept for a machine that is not running, and nothing starts it: a member is reachable while its daemon
+  runs, which is while it has agents or was used in the last half minute.
+- `parley machine list` shows the members that are connected as machines, not the ones that are not.
 - The public relays are the transport library's makers', who describe them as for development and testing.
 
 ## Reference
@@ -146,6 +192,8 @@ sequenceDiagram
 | GROUP-40 | WHEN a member starts from its saved file, it MUST have the same key. | `framework/crates/group/src/node.rs` `Node::start()` | `framework/crates/group/src/node.rs` `a_restarted_member_is_the_same_member` | implemented |
 | GROUP-41 | IF a member does not answer, THEN THE call MUST fail within 15 s and change nothing. | `framework/crates/group/src/node.rs` `call()`, `CALL_TIMEOUT` | `framework/crates/group/src/node.rs` `a_member_that_is_not_running_cannot_be_reached` (4 s in tests) | implemented |
 | GROUP-42 | WHEN a standing invitation is held, it MUST stand on from then; one that ran out MUST stay ended. | `framework/crates/group/src/node.rs` `Node::hold_invitation()`, `Node::invitation_left()` | `framework/crates/group/src/node.rs` `an_invitation_stands_while_it_is_held` | implemented |
+| GROUP-43 | A session MUST name each end from the proven key and MUST end for both ends when one releases it. | `framework/crates/group/src/node.rs` `Node::open_session()`, `Shared::accept_session()`, `Line` | `framework/crates/group/src/node.rs` `members_talk_over_a_session` | implemented |
+| GROUP-44 | IF the caller is no member the answering machine knows, THEN it MUST get no session. | `framework/crates/group/src/node.rs` `Shared::accept_session()` | `framework/crates/group/src/node.rs` `only_a_known_member_gets_a_session` | implemented |
 | GROUP-50 | THE daemon MUST answer group calls only for a local terminal or editor. | `framework/crates/daemon/src/group.rs` `Daemon::group_call()`; `framework/crates/base/src/protocol/api_v1/daemon/registry.rs` `operations!` | none | implemented |
 | GROUP-51 | WHEN a daemon starts with a saved group, it MUST start the member. | `framework/crates/daemon/src/lib.rs` `start_and_serve()`; `framework/crates/daemon/src/group.rs` `Group::start_saved()` | `framework/tests/tests/groups.rs` `a_member_leaves_and_joins_again` (a member started on demand); none for the start with the daemon | implemented |
 | GROUP-52 | THE invitation MUST stand 20 s after the inviting command last asked and at most 10 minutes. | `framework/crates/daemon/src/group.rs` `Daemon::group_status()`, `INVITATION_HOLD`; `framework/crates/facade/src/group.rs` `invite()` | `framework/tests/tests/groups.rs` `a_code_ends_with_the_command_that_showed_it`; none for the 10 minutes | implemented |
@@ -155,6 +203,17 @@ sequenceDiagram
 | GROUP-62 | A refused join MUST say that the code is no longer valid and name `parley invite`. | `framework/crates/group/src/node.rs` `Refusal` | `framework/tests/tests/groups.rs` `a_code_ends_with_the_command_that_showed_it` | implemented |
 | GROUP-63 | `parley join` without a code MUST print its help page and exit 2. | `framework/crates/facade/src/cli.rs` `parse_from()` | `framework/tests/tests/groups.rs` `join_refuses_what_it_cannot_use`; `framework/tests/tests/help.rs` | implemented |
 | GROUP-64 | `parley leave` MUST say how many of the other machines know. | `framework/crates/facade/src/group.rs` `leave()` | `framework/tests/tests/groups.rs` `a_member_leaves_and_joins_again` | implemented |
+| GROUP-70 | IF the machine at the other end introduces itself with another machine ID than its key was admitted for, THEN THE daemon MUST refuse the session. | `framework/crates/daemon/src/network/mod.rs` `Network::group_session()`; `framework/crates/daemon/src/network/wire.rs` `welcome()` | `framework/crates/daemon/src/network/tests.rs` `a_member_that_is_another_machine_than_admitted_gets_no_session`, `a_group_member_and_this_machine_learn_of_each_other_alone` | implemented |
+| GROUP-71 | WHERE a machine is reached by a session that is not a group's, THE daemon MUST route to it there. | `framework/crates/daemon/src/network/topology.rs` `Topology::select()` | `framework/crates/daemon/src/network/tests.rs` `a_machine_connected_over_ssh_is_not_reached_through_the_group` | implemented |
+| GROUP-72 | THE daemon MUST NOT advertise a machine reached through the group to a machine that is not a member. | `framework/crates/daemon/src/network/topology.rs` `Topology::table_for()` | `framework/crates/daemon/src/network/tests.rs` `a_group_member_and_this_machine_learn_of_each_other_alone` | implemented |
+| GROUP-73 | THE daemon MUST advertise to a member its own row alone, without connections, and MUST keep of a member's table that member's row alone. | `framework/crates/daemon/src/network/topology.rs` `Topology::table_for()`, `Topology::validate_table()` | as GROUP-72 | implemented |
+| GROUP-74 | THE daemon MUST refuse a member every call but `internal.agent_records`, `agent.send`, `internal.deliver_notice`, `internal.command_reply` and `internal.ensure_route`, and every watch but `agents`. | `framework/crates/daemon/src/network/group.rs` `admit()`, `CALLS` | `framework/crates/daemon/src/network/group.rs` `a_member_lists_agents_and_sends_messages_and_nothing_else`; `framework/crates/daemon/src/network/tests.rs` `a_member_gets_the_agent_list_and_no_other_operation`; `framework/tests/tests/groups.rs` `members_list_each_others_agents_and_send_them_messages` | implemented |
+| GROUP-75 | IF a member's request names another machine as caller or a route beyond this machine, THEN THE daemon MUST refuse it; THE daemon MUST NOT pass a request on to a member. | `framework/crates/daemon/src/network/group.rs` `admit()`; `framework/crates/daemon/src/network/mod.rs` `Network::receive()` | `framework/crates/daemon/src/network/group.rs` `a_member_asks_only_for_itself_and_only_this_machine`; `framework/crates/daemon/src/network/tests.rs` `a_member_gets_the_agent_list_and_no_other_operation` | implemented |
+| GROUP-76 | THE session with a member MUST NOT count as the daemon's work and MUST NOT close for being idle. | `framework/crates/daemon/src/network/mod.rs` `Network::reserve()`, `Network::group_session()` | none | implemented |
+| GROUP-77 | THE answer to a member MUST hold this machine's agents alone, each with the fields of `SHOWN` and an empty folder and argument list. | `framework/crates/daemon/src/network/group.rs` `trim()` | `framework/crates/daemon/src/network/group.rs` `a_member_is_shown_who_the_agents_are_and_no_more`; `framework/tests/tests/groups.rs` `members_list_each_others_agents_and_send_them_messages` | implemented |
+| GROUP-78 | WHILE the member started less than 3 s ago, a local `agent.list`, `machine.list` and `agent.send` MUST wait for a session with every member that answered. | `framework/crates/daemon/src/group.rs` `Group::settled()`; `framework/crates/daemon/src/service.rs` `call_reporting()` | `framework/tests/tests/groups.rs` `a_member_that_starts_again_is_with_its_group_again` | implemented |
+| GROUP-79 | THE member MUST open a session to every other member it has none to, at its start, on a roster change, 2 s after one ended and every 60 s; a session of a new boot MUST replace those of the earlier boot. | `framework/crates/daemon/src/group.rs` `Keeping`; `framework/crates/daemon/src/network/mod.rs` `Network::end_group_sessions_of_earlier_boots()` | `framework/crates/daemon/src/network/tests.rs` `a_member_s_new_boot_takes_the_place_of_its_earlier_one`; `framework/tests/tests/groups.rs` `a_member_that_starts_again_is_with_its_group_again` | implemented; the retry times have no test |
+| GROUP-80 | WHEN the daemon stops in order, it MUST close its sessions and its member. | `framework/crates/daemon/src/lib.rs` `announce_machine_sleeping()`; `framework/crates/daemon/src/group.rs` `Group::close()` | none | implemented |
 
 ### Pitfalls
 
@@ -162,13 +221,22 @@ sequenceDiagram
   then never lets a hole be punched; the simulation in the prototype's `netsim.sh` drops them.
 - Machines that join within the same second are listed in the order of their keys, so a test must not expect an
   order among them.
+- A machine that was ended without closing leaves its sessions open at the other members for about 30 seconds,
+  and for that long they cannot open a new one to it: the transport still sends to its old address. The machine
+  itself reaches them at once, which is why each member opens its own session (GROUP-79).
+- Two members that both run have two sessions. The table uses the first; do not take two for a fault.
+- A test that stops `parley invite` with an interrupt hangs where its runner has the tests ignore that signal, as
+  a shell does for what it starts in the background. `Inviting::stop` in `groups.rs` ends the command after 2 s.
+- Every home of a scenario test is on one computer, so agents of two homes share IDs such as `a1`. Once the homes
+  are in one group a bare ID is ambiguous; a test names the machine too.
 - `parley invite` and `parley leave` act without arguments. The help test runs every other command bare and expects
   its page, so a new command of this kind belongs in that test's `defaults`.
 
 ### Inconsistencies and open questions
 
-- The help pages of `parley invite` and `parley join` already describe listing agents and sending messages, which
-  members cannot do yet.
-- [Security](security.md) and [Network](network.md) still say that connected machines trust each other fully and
-  reach each other only over SSH; they need the group's exception once members can ask something of each other.
+- A member's daemon logs a line when a member does not answer, once for each silence; `parley` shows a person
+  nothing about which members are not reachable.
+- Notices of agents that end or fail cross a group like messages do (`internal.deliver_notice`). They can only
+  concern an agent the member itself started, which a member cannot do here, so only the failed-send notice occurs.
 - Whether a relayed connection comes back by itself after its relay returns is not known.
+- Not tried yet between real networks, on Windows or on macOS.

@@ -357,6 +357,8 @@ pub(crate) struct Daemon {
 impl LifecycleActivity for Daemon {
     async fn announce_machine_sleeping(&self) {
         self.network.announce_sleeping().await;
+        // GROUP-80: the members hear that this one goes, and need not wait to find out.
+        self.group.close().await;
     }
 
     fn holds_agents(&self) -> bool {
@@ -932,7 +934,7 @@ impl Daemon {
             watch_ends: Mutex::default(),
             outside_desktop: facade_base::programs::outside_desktop(framework),
             other_machine: std::sync::OnceLock::new(),
-            group: group::Group::new(framework),
+            group: group::Group::new(framework, network.clone()),
             messages: Arc::new(Messages::new(store.message_table(), machine_id.clone())),
             send_store: tokio::sync::Mutex::default(),
             command_replies: command_replies::CommandReplies::default(),

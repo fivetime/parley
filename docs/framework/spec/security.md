@@ -281,6 +281,8 @@ older first-line rendering. These display choices do not change trust checks, wr
   plugin works the same way, though each run loads its own copy (open question 8).
 - **Machines trust each other fully.** A saved connection is an SSH login to the account, which can already run any
   command there. A limit inside Facade Framework would not stop it, so the trust note says "even with YOLO off".
+  A machine of a [group](groups.md) is not connected by an SSH login and belongs to another person, so it is
+  the exception: it lists this machine's agents and sends them messages, and is refused everything else.
 - **An installed SSH key signs in as the account (SEC-32, SEC-38).** Facade appends a public key and
   a marker, like a plain key installed with `ssh-copy-id`. Subject to the account's SSH policy, that key
   permits a shell and commands until revoked. Facade uses the account's normal SSH login for platform

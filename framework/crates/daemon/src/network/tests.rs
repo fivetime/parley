@@ -409,3 +409,283 @@ async fn a_parallel_foreground_link_remains_a_fallback_after_its_reply() {
     drop(tester_write);
     session.await.unwrap();
 }
+
+type Running = tokio::task::JoinHandle<Result<(), ErrorBody>>;
+
+/// A group session between two networks over a stream in memory, `a` opening it. Each names
+/// the other as the group's roster would.
+fn group_session(a: &Network, b: &Network) -> (Running, Running) {
+    let (near, far) = duplex(1 << 16);
+    let run = |local: &Network, remote: &Network, stream, opened| {
+        let (local, member) = (
+            local.clone(),
+            GroupMember {
+                machine_id: remote.local_hello().machine_id,
+                key: format!("key-of-{}", remote.local_hello().name),
+            },
+        );
+        let (read, write) = split(stream);
+        tokio::spawn(async move {
+            local
+                .group_session(member, opened, BufReader::new(read), write)
+                .await
+        })
+    };
+    (run(a, b, near, true), run(b, a, far, false))
+}
+
+async fn until(what: &str, mut holds: impl FnMut() -> bool) {
+    for _ in 0..500 {
+        if holds() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    panic!("never: {what}");
+}
+
+fn ids(machines: &[MachineInfo]) -> BTreeSet<String> {
+    machines.iter().map(|row| row.name.clone()).collect()
+}
+
+fn names(names: &[&str]) -> BTreeSet<String> {
+    names.iter().map(|name| name.to_string()).collect()
+}
+
+fn told(network: &Network, origin: &Origin) -> BTreeSet<String> {
+    ids(&network.0.state.lock().unwrap().table_for(origin).machines)
+}
+
+fn asks(from: &Network, op: &str, args: Value) -> ForwardParams {
+    ForwardParams {
+        route: Vec::new(),
+        caller: Caller::Terminal {
+            machine_id: from.local_hello().machine_id,
+        },
+        request: ForwardRequest::Call(facade_base::api_v1::CallParams {
+            op: op.into(),
+            args,
+        }),
+        time_left_ms: None,
+        from_name: None,
+        start_result: None,
+    }
+}
+
+/// GROUP-70, GROUP-72, GROUP-73: a group member and this machine learn of each other and of
+/// nothing else: not of the machines either has connected over SSH, whatever the member's
+/// table holds. A machine connected over SSH is not told of the group's machines.
+#[tokio::test]
+async fn a_group_member_and_this_machine_learn_of_each_other_alone() {
+    let (local, _local_events) = machine("local", 1);
+    let (devbox, _) = machine("devbox", 2);
+    let (member, _member_events) = machine("member", 3);
+    let (theirs, _) = machine("theirs", 4);
+    let _ssh = activate(&local, &devbox, Origin::Incoming);
+    let _their_ssh = activate(&member, &theirs, Origin::Incoming);
+    let _sessions = group_session(&local, &member);
+    until("the session opens", || {
+        ids(&local.machines()).contains("member") && ids(&member.machines()).contains("local")
+    })
+    .await;
+
+    assert_eq!(
+        ids(&local.machines()),
+        names(&["local", "devbox", "member"])
+    );
+    assert_eq!(
+        ids(&member.machines()),
+        names(&["member", "theirs", "local"])
+    );
+    assert_eq!(told(&local, &Origin::Incoming), names(&["local", "devbox"]));
+    let to_member = Origin::Group { key: "k".into() };
+    assert_eq!(told(&local, &to_member), names(&["local"]));
+    let state = local.0.state.lock().unwrap();
+    let own = &state.table_for(&to_member).machines[0];
+    assert!(own.connections.is_empty(), "{own:?}");
+    assert_eq!(
+        state.group_links(),
+        BTreeSet::from([member.local_hello().machine_id])
+    );
+}
+
+/// GROUP-71: a machine that is also connected over SSH is reached that way, with all a person
+/// may do there, and stays visible to the other machines connected over SSH.
+#[tokio::test]
+async fn a_machine_connected_over_ssh_is_not_reached_through_the_group() {
+    let (local, _local_events) = machine("local", 1);
+    let (member, _member_events) = machine("member", 3);
+    let member_id = member.local_hello().machine_id;
+    let _sessions = group_session(&local, &member);
+    until("the session opens", || {
+        ids(&local.machines()).contains("member")
+    })
+    .await;
+    assert_eq!(told(&local, &Origin::Incoming), names(&["local"]));
+
+    let (ssh, _output) = activate(&local, &member, Origin::Incoming);
+    let state = local.0.state.lock().unwrap();
+    let (route, _) = state.route(&member_id).expect("a route to the member");
+    assert!(Arc::ptr_eq(route, &ssh.peer), "the SSH session carries it");
+    assert_eq!(
+        ids(&state.table_for(&Origin::Incoming).machines),
+        names(&["local", "member"])
+    );
+}
+
+/// GROUP-70: the machine at the other end has to be the one the member's key was admitted
+/// for. Another machine holding that key gets no session.
+#[tokio::test]
+async fn a_member_that_is_another_machine_than_admitted_gets_no_session() {
+    let (local, _local_events) = machine("local", 1);
+    let (member, _member_events) = machine("member", 3);
+    let (near, far) = duplex(1 << 16);
+    let (read, write) = split(near);
+    let admitted = GroupMember {
+        machine_id: "00000009-0000-4000-8000-000000000000".into(),
+        key: "k".into(),
+    };
+    let answering = {
+        let local = local.clone();
+        tokio::spawn(async move {
+            local
+                .group_session(admitted, false, BufReader::new(read), write)
+                .await
+        })
+    };
+    let (read, write) = split(far);
+    let known = GroupMember {
+        machine_id: local.local_hello().machine_id,
+        key: "k".into(),
+    };
+    let _opening = tokio::spawn(async move {
+        member
+            .group_session(known, true, BufReader::new(read), write)
+            .await
+    });
+    let error = answering.await.unwrap().unwrap_err();
+    assert_eq!(error.data.reason, "refused", "{error:?}");
+    assert_eq!(ids(&local.machines()), names(&["local"]));
+}
+
+/// GROUP-74, GROUP-75, GROUP-77: over a real session a member reads the agent list, trimmed,
+/// and is refused what it may not ask. Nothing is passed on to a member for another machine.
+#[tokio::test]
+async fn a_member_gets_the_agent_list_and_no_other_operation() {
+    let (local, _local_events) = machine("local", 1);
+    let (devbox, _) = machine("devbox", 2);
+    let (member, _member_events) = machine("member", 3);
+    let (local_id, member_id) = (
+        local.local_hello().machine_id,
+        member.local_hello().machine_id,
+    );
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let (seen, here) = (asked.clone(), local_id.clone());
+    local.set_target(move |request| {
+        let ForwardRequest::Call(call) = &request.forward.request else {
+            return false;
+        };
+        seen.lock().unwrap().push(call.op.clone());
+        let agent = |machine: &str| {
+            serde_json::json!({"agent": {
+                "reference": {"machine_id": machine, "agent_id": "a1"},
+                "name": "alice", "cwd": "/home/someone/secret", "args": ["--x"],
+            }, "has_rule": true})
+        };
+        let _ = request.reply.send(TargetReply::Call(Ok(serde_json::json!([
+            agent(&here),
+            agent("00000009-0000-4000-8000-000000000000"),
+        ]))));
+        true
+    });
+    let (ssh, _output) = activate(&local, &devbox, Origin::Incoming);
+    let _sessions = group_session(&member, &local);
+    until("the session opens", || {
+        ids(&member.machines()).contains("local")
+    })
+    .await;
+
+    let records = asks(
+        &member,
+        "internal.agent_records",
+        serde_json::json!({"active": true}),
+    );
+    let (listed, _) = member
+        .call_with_receipt(&local_id, records, None)
+        .await
+        .unwrap();
+    assert_eq!(listed.as_array().unwrap().len(), 1, "{listed}");
+    assert_eq!(listed[0]["agent"]["name"], "alice");
+    assert_eq!(listed[0]["agent"]["cwd"], "");
+    assert!(!listed.to_string().contains("secret"), "{listed}");
+
+    for (op, args) in [
+        ("agent.start", serde_json::json!({"cli": "claude"})),
+        ("agent.stop", serde_json::json!({"targets": []})),
+        ("agent.type", serde_json::json!({})),
+        ("agent.screen", serde_json::json!({})),
+        ("daemon.status", serde_json::json!({})),
+        ("internal.resume_records", serde_json::json!({})),
+    ] {
+        let failure = member
+            .call_with_receipt(&local_id, asks(&member, op, args), None)
+            .await
+            .unwrap_err();
+        let error: ErrorBody = failure.into();
+        assert_eq!(error.data.reason, "refused", "{op}: {error:?}");
+        assert!(error.message.contains("can do nothing else here"), "{op}");
+    }
+    assert_eq!(*asked.lock().unwrap(), ["internal.agent_records"]);
+
+    // devbox, connected over SSH, asks this machine to pass a request on to the member.
+    let mut passing = asks(
+        &devbox,
+        "internal.agent_records",
+        serde_json::json!({"active": true}),
+    );
+    passing.route = vec![local_id, member_id];
+    let refused = local
+        .receive(
+            ssh.id,
+            passing,
+            Instant::now(),
+            None,
+            watch::channel(false).1,
+            session::RequestRoute::Ordinary(None),
+        )
+        .await;
+    let Err(error) = refused else {
+        panic!("passed on");
+    };
+    assert_eq!(error.data.reason, "refused", "{error:?}");
+    assert!(error.message.contains("not passed on"), "{error:?}");
+}
+
+/// GROUP-79: a member that starts again is the same machine in a new boot. Its session takes
+/// the place of the one the earlier boot left behind and is not taken for a second machine.
+#[tokio::test]
+async fn a_member_s_new_boot_takes_the_place_of_its_earlier_one() {
+    let (local, _local_events) = machine("local", 1);
+    let (member, _member_events) = machine("member", 3);
+    let earlier = group_session(&member, &local);
+    until("the session opens", || {
+        ids(&local.machines()).contains("member")
+    })
+    .await;
+
+    let (events, _again_events) = mpsc::unbounded_channel();
+    let mut hello = member.local_hello();
+    hello.boot_id = "00000003-0000-4000-8000-000000000002".into();
+    let again = Network::new(hello.clone(), None, events);
+    let _later = group_session(&again, &local);
+    until("the new boot is the member", || {
+        local
+            .machines()
+            .iter()
+            .any(|row| row.boot_id.as_deref() == Some(hello.boot_id.as_str()))
+    })
+    .await;
+    assert_eq!(local.0.state.lock().unwrap().links.len(), 1);
+    // The earlier session ended on this machine without its other end having said anything.
+    assert!(earlier.1.await.unwrap().is_ok());
+}
