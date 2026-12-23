@@ -20,6 +20,7 @@ mod cli;
 mod commands;
 mod daemon_client;
 mod errors;
+mod group;
 mod help;
 mod hooks;
 mod machine;
@@ -723,6 +724,9 @@ fn run(command: Command) -> anyhow::Result<i32> {
             commands::status(&mut client).map(done)
         }
         Command::Upgrade { version } => upgrade::run(version.as_deref()).map(done),
+        Command::Invite => group::invite(&mut connect_or_start()?).map(done),
+        Command::Join { code } => group::join(&mut connect_or_start()?, code).map(done),
+        Command::Leave => group::leave(&mut connect_or_start()?).map(done),
     }
 }
 

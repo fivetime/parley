@@ -107,6 +107,11 @@ System
   machine   Connect and manage machines over SSH
   upgrade   Upgrade Facade Framework
 
+Group (experimental)
+  invite    Show a code that lets machines join the group
+  join      Join a group with a code
+  leave     Leave the group
+
 Options
   -h, --help     Show help
   -V, --version  Show version
@@ -465,5 +470,57 @@ installed version. Running agents keep running during the upgrade."#,
         details: r#"Options
       --version X.Y.Z  Upgrade to this release if it is newer
   -h, --help           Show help"#,
+    },
+    Page {
+        path: "invite",
+        intro: r#"Show a code that lets other machines join this machine's group.
+
+A group connects machines without SSH, across networks: its members see
+each other's running agents and exchange messages with them. Members
+cannot start, stop or control agents on each other's machines.
+
+The first invitation creates the group. The code is valid for 10
+minutes while this command runs, and for any number of machines. Give
+it only to machines you trust: every member can invite others.
+
+This feature is experimental. Machines meet through a relay, which
+sees their network addresses but not what they exchange. To use your
+own relay, name it as the group relay in facade.json before the
+first invitation."#,
+        usage: r#"Usage: parley invite"#,
+        examples: r#"  parley invite"#,
+        details: r#"Options
+  -h, --help  Show help"#,
+    },
+    Page {
+        path: "join",
+        intro: r#"Join a group with a code from 'parley invite'.
+
+Run 'parley invite' on a machine in the group, then run this command
+with the code it shows. Afterwards 'parley list' shows the agents
+running on the group's machines, and 'parley send' reaches them.
+
+A machine is in one group at a time."#,
+        usage: r#"Usage: parley join <CODE>"#,
+        examples: r#"  parley join ae6u...q"#,
+        details: r#"Arguments
+  <CODE>  Join code from 'parley invite'
+
+Options
+  -h, --help  Show help"#,
+    },
+    Page {
+        path: "leave",
+        intro: r#"Leave the group.
+
+The other machines are told, and this machine forgets the group. To
+come back, join again with a new code.
+
+Nobody can remove another machine. To exclude one, the others leave
+and form a new group."#,
+        usage: r#"Usage: parley leave"#,
+        examples: r#"  parley leave"#,
+        details: r#"Options
+  -h, --help  Show help"#,
     },
 ];

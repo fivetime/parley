@@ -166,7 +166,7 @@ export interface BatchStopResult {
 	readonly machines?: MachineQuery[];
 }
 
-export type CallParams = { readonly op: 'agent.list'; readonly args: AgentListArgs } | { readonly op: 'agent.start'; readonly args: StartArgs } | { readonly op: 'agent.stop'; readonly args: StopArgs } | { readonly op: 'agent.resume_list'; readonly args: ResumeListArgs } | { readonly op: 'agent.resume'; readonly args: ResumeArgs } | { readonly op: 'agent.inspect'; readonly args: AgentTargetArgs } | { readonly op: 'agent.screen'; readonly args: ScreenArgs } | { readonly op: 'agent.type'; readonly args: AgentTypeArgs } | { readonly op: 'agent.send'; readonly args: SendArgs } | { readonly op: 'agent.remove'; readonly args: AgentTargetArgs } | { readonly op: 'agent.rename'; readonly args: RenameArgs } | { readonly op: 'attach.resize'; readonly args: AttachResizeArgs } | { readonly op: 'cli.list'; readonly args: CliListArgs } | { readonly op: 'location.list'; readonly args: LocationListArgs } | { readonly op: 'machine.list'; readonly args: NoArgs } | { readonly op: 'machine.connect'; readonly args: MachineConnectArgs } | { readonly op: 'machine.remove'; readonly args: MachineRemoveArgs } | { readonly op: 'machine.rename'; readonly args: MachineRenameArgs } | { readonly op: 'daemon.status'; readonly args: StatusArgs } | { readonly op: 'daemon.log'; readonly args: LogArgs } | { readonly op: 'daemon.upgrade'; readonly args: DaemonUpgradeArgs } | { readonly op: 'internal.agent_records'; readonly args: InternalAgentRecordsArgs } | { readonly op: 'internal.resume_records'; readonly args: NoArgs } | { readonly op: 'internal.ensure_route'; readonly args: InternalEnsureRouteArgs } | { readonly op: 'internal.attach_resize'; readonly args: InternalAttachResizeArgs } | { readonly op: 'internal.deliver_start_result'; readonly args: InternalDeliverStartResultArgs } | { readonly op: 'internal.deliver_wait_notice'; readonly args: InternalDeliverWaitNoticeArgs } | { readonly op: 'internal.deliver_notice'; readonly args: InternalDeliverNoticeArgs } | { readonly op: 'internal.command_reply'; readonly args: CommandReplyArgs };
+export type CallParams = { readonly op: 'agent.list'; readonly args: AgentListArgs } | { readonly op: 'agent.start'; readonly args: StartArgs } | { readonly op: 'agent.stop'; readonly args: StopArgs } | { readonly op: 'agent.resume_list'; readonly args: ResumeListArgs } | { readonly op: 'agent.resume'; readonly args: ResumeArgs } | { readonly op: 'agent.inspect'; readonly args: AgentTargetArgs } | { readonly op: 'agent.screen'; readonly args: ScreenArgs } | { readonly op: 'agent.type'; readonly args: AgentTypeArgs } | { readonly op: 'agent.send'; readonly args: SendArgs } | { readonly op: 'agent.remove'; readonly args: AgentTargetArgs } | { readonly op: 'agent.rename'; readonly args: RenameArgs } | { readonly op: 'attach.resize'; readonly args: AttachResizeArgs } | { readonly op: 'cli.list'; readonly args: CliListArgs } | { readonly op: 'location.list'; readonly args: LocationListArgs } | { readonly op: 'machine.list'; readonly args: NoArgs } | { readonly op: 'machine.connect'; readonly args: MachineConnectArgs } | { readonly op: 'machine.remove'; readonly args: MachineRemoveArgs } | { readonly op: 'machine.rename'; readonly args: MachineRenameArgs } | { readonly op: 'group.status'; readonly args: GroupStatusArgs } | { readonly op: 'group.invite'; readonly args: NoArgs } | { readonly op: 'group.end_invitation'; readonly args: NoArgs } | { readonly op: 'group.join'; readonly args: GroupJoinArgs } | { readonly op: 'group.leave'; readonly args: NoArgs } | { readonly op: 'daemon.status'; readonly args: StatusArgs } | { readonly op: 'daemon.log'; readonly args: LogArgs } | { readonly op: 'daemon.upgrade'; readonly args: DaemonUpgradeArgs } | { readonly op: 'internal.agent_records'; readonly args: InternalAgentRecordsArgs } | { readonly op: 'internal.resume_records'; readonly args: NoArgs } | { readonly op: 'internal.ensure_route'; readonly args: InternalEnsureRouteArgs } | { readonly op: 'internal.attach_resize'; readonly args: InternalAttachResizeArgs } | { readonly op: 'internal.deliver_start_result'; readonly args: InternalDeliverStartResultArgs } | { readonly op: 'internal.deliver_wait_notice'; readonly args: InternalDeliverWaitNoticeArgs } | { readonly op: 'internal.deliver_notice'; readonly args: InternalDeliverNoticeArgs } | { readonly op: 'internal.command_reply'; readonly args: CommandReplyArgs };
 
 export type Caller = { readonly kind: 'terminal'; readonly machine_id: string } | { readonly kind: 'ide'; readonly machine_id: string } | { readonly kind: 'agent'; readonly agent: { readonly machine_id: string; readonly agent_id: string }; readonly root: { readonly machine_id: string; readonly agent_id: string }; readonly yolo: boolean };
 
@@ -310,6 +310,44 @@ export interface ForwardWatchResult {
 	readonly watch: number;
 	readonly snapshot: AgentsSnapshot | MachineInfo[] | ScreenSnapshot;
 	readonly view?: AttachBinding;
+}
+
+export interface GroupInviteResult {
+	readonly code: string;
+	readonly seconds: number;
+	readonly founded: boolean;
+	readonly members: GroupMember[];
+}
+
+export interface GroupJoinArgs {
+	readonly code: string;
+}
+
+export interface GroupJoinResult {
+	readonly members: GroupMember[];
+}
+
+export interface GroupLeaveResult {
+	readonly members: number;
+	readonly told: number;
+}
+
+/** One member of the group as this machine knows it. */
+export interface GroupMember {
+	readonly machine_id: string;
+	readonly name: string;
+	readonly key: string;
+	readonly local: boolean;
+	readonly invited_by?: string;
+}
+
+export interface GroupStatusArgs {
+	readonly hold_invitation?: boolean;
+}
+
+export interface GroupStatusResult {
+	readonly members: GroupMember[];
+	readonly inviting_seconds?: number;
 }
 
 export interface HelloParams {
@@ -932,6 +970,11 @@ export interface DaemonOperations {
 	readonly "machine.connect": { readonly args: MachineConnectArgs; readonly result: MachineConnectResult };
 	readonly "machine.remove": { readonly args: MachineRemoveArgs; readonly result: MachineRemoveResult };
 	readonly "machine.rename": { readonly args: MachineRenameArgs; readonly result: MachineRenameResult };
+	readonly "group.status": { readonly args: GroupStatusArgs; readonly result: GroupStatusResult };
+	readonly "group.invite": { readonly args: NoArgs; readonly result: GroupInviteResult };
+	readonly "group.end_invitation": { readonly args: NoArgs; readonly result: EmptyResult };
+	readonly "group.join": { readonly args: GroupJoinArgs; readonly result: GroupJoinResult };
+	readonly "group.leave": { readonly args: NoArgs; readonly result: GroupLeaveResult };
 	readonly "daemon.status": { readonly args: StatusArgs; readonly result: StatusResult };
 	readonly "daemon.log": { readonly args: LogArgs; readonly result: LogResult };
 	readonly "daemon.upgrade": { readonly args: DaemonUpgradeArgs; readonly result: DaemonUpgradeResult };

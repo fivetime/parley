@@ -27,6 +27,9 @@ const PAGES: &[&[&str]] = &[
     &["machine", "rename"],
     &["status"],
     &["upgrade"],
+    &["invite"],
+    &["join"],
+    &["leave"],
 ];
 
 /// Help is read at this width; one page is read narrower too.
@@ -160,6 +163,8 @@ fn every_help_page_is_its_golden_file_whichever_way_it_is_asked_for() {
         &["resume"],
         &["status"],
         &["upgrade"],
+        &["invite"],
+        &["leave"],
         &["machine", "list"],
     ];
     for path in PAGES {

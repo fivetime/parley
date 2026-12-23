@@ -1,0 +1,25 @@
+[package]
+name = "facade-group"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Groups of machines that reach each other without SSH: who belongs, the join code, and the connections."
+
+[dependencies]
+facade-base.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+# The connections between group members: each machine is its public key, the library finds a
+# direct path through NAT where one exists and falls back to an encrypted relay. Facade Framework
+# had no network transport of its own besides the user's `ssh`.
+iroh = { version = "1.7", default-features = false, features = ["tls-ring", "portmapper"] }
+# The join code's text form; iroh already brings this crate.
+data-encoding = "2"
+
+[dev-dependencies]
+facade-base = { workspace = true, features = ["test-support"] }
+# A relay server inside the test process, so no test leaves the machine.
+iroh-relay = { version = "1.7", default-features = false, features = ["server", "tls-ring"] }

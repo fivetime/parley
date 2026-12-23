@@ -1,0 +1,22 @@
+Show a code that lets other machines join this machine's group.
+
+A group connects machines without SSH, across networks: its members see
+each other's running agents and exchange messages with them. Members
+cannot start, stop or control agents on each other's machines.
+
+The first invitation creates the group. The code is valid for 10
+minutes while this command runs, and for any number of machines. Give
+it only to machines you trust: every member can invite others.
+
+This feature is experimental. Machines meet through a relay, which
+sees their network addresses but not what they exchange. To use your
+own relay, name it as the group relay in facade.json before the
+first invitation.
+
+Usage: parley invite
+
+Examples
+  parley invite
+
+Options
+  -h, --help  Show help

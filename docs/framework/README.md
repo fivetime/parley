@@ -25,6 +25,7 @@ temporary Facade home are in [framework/README.md](../../framework/README.md).
 | [Messaging](spec/messaging.md) | Messages, delivery, states, notices, Guests and identity |
 | [Terminals](spec/terminals.md) | Attach, screen, typing and keys, scrolling, screen recovery |
 | [Network](spec/network.md) | Machines, connections, the per-command table, install, upgrade and versions |
+| [Groups](spec/groups.md) | Machines that reach each other without SSH: membership, the join code, what members may ask |
 | [Lifecycle](spec/lifecycle.md) | An agent's life and identity; starting, stopping and recovering the local services; storage |
 | [Security](spec/security.md) | YOLO, managed agents and Guests, credentials, SSH keys |
 
@@ -83,6 +84,7 @@ test names and commit messages cite it.
 | MSG | [Messaging](spec/messaging.md) |
 | TERM | [Terminals](spec/terminals.md) |
 | NET | [Network](spec/network.md) |
+| GROUP | [Groups](spec/groups.md) |
 | LIFE | [Lifecycle](spec/lifecycle.md) |
 | SEC | [Security](spec/security.md) |
 | SHELL | [Shell interface](spec/interfaces/shell.md) |

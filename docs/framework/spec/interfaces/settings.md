@@ -78,6 +78,9 @@ read. Nothing rewrites an existing file.
     takes its place among the built-ins and in the template. A `clis.agent` entry now adds a CLI named `agent`, so
     one that edited Cursor's (no `type`, or `"type": "agent"`) is one unavailable entry with its problem, and one of
     type `custom` still runs its own program.
+19. **SET-19** `group_relay` names the relay of a group this machine founds. A value that is not an http or https
+    address without spaces, of at most 200 bytes, is a problem that names the setting. A machine that joins takes the
+    relay from its join code, whatever its own file says.
 
 ### Top-level settings
 
@@ -85,6 +88,8 @@ read. Nothing rewrites an existing file.
 | --- | --- | --- | --- |
 | `yolo` | `true` or `false` | `true` | Each CLI's no-approval mode and reach of every agent, or each CLI's own approvals and the agent's own creation tree ([security](../security.md)) |
 | `names` | Array of nonblank strings, each trimmed | The template's built-in names | Names for agents started without one |
+| `message_rule` | String of at most 1000 bytes, trimmed | The built-in rule | What every managed agent is told about a message from another agent; an empty string tells them nothing |
+| `group_relay` | Address of at most 200 bytes that starts with `https://` or `http://` | absent | The relay at which a group this machine founds meets, in place of the public relays ([groups](../groups.md)) |
 | `clis` | Object of entries by name | `{}` | Edits built-ins or adds CLIs |
 | `$schema` | String | absent | Editor metadata; its value is not used |
 
@@ -171,6 +176,7 @@ read. Nothing rewrites an existing file.
 | SET-16 | WHEN an agent resumes, THE daemon MUST use its original entry as configured now, and MUST refuse a gone, disabled, wrong or retyped entry. | `framework/crates/daemon/src/operations.rs` `resume`; `framework/crates/rules/src/command_line/entries.rs` `select` | `framework/tests/tests/configuration.rs` `a_resume_runs_its_start_s_args_and_refuses_an_entry_retyped_or_gone`, `a_resume_refuses_an_entry_turned_off_or_wrong` | implemented |
 | SET-17 | THE Shell, MCP `start_agent` and the CLI lists MUST use the same entry selection and refusal. | `framework/crates/rules/src/command_line/entries.rs` `select`; `framework/crates/daemon/src/command_line.rs` | `framework/tests/tests/configuration.rs` `start_agent_and_the_cli_catalog_use_the_settings_file`, `a_start_an_entry_refuses_names_the_entry` | implemented |
 | SET-18 | WHERE an entry is keyed `agent`, THE rules MUST read it as an added CLI: IF it has no valid `type`, THEN it MUST be listed as unavailable with its problem; THE rules MUST NOT migrate it to `grok`. | `framework/crates/rules/src/lib.rs` `FILES`; `framework/crates/rules/src/command_line/entries.rs` `Reader::added_type` | `framework/crates/rules/src/command_line/entries.rs` `an_entry_s_type_is_its_built_in_s_or_one_it_names`, `a_configured_entry_can_keep_its_type_when_a_new_rule_takes_its_name` | implemented |
+| SET-19 | WHERE `group_relay` is present, THE settings reader MUST accept only an http or https address without whitespace of at most 200 bytes, and MUST report anything else as a problem naming the setting. | `framework/crates/base/src/settings.rs` `is_relay_address()`, `parse()` | `framework/crates/base/src/settings.rs` `the_group_relay_reads_as_an_address` | implemented |
 
 ### Invariants
 

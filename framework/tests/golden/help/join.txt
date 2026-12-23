@@ -1,0 +1,18 @@
+Join a group with a code from 'parley invite'.
+
+Run 'parley invite' on a machine in the group, then run this command
+with the code it shows. Afterwards 'parley list' shows the agents
+running on the group's machines, and 'parley send' reaches them.
+
+A machine is in one group at a time.
+
+Usage: parley join <CODE>
+
+Examples
+  parley join ae6u...q
+
+Arguments
+  <CODE>  Join code from 'parley invite'
+
+Options
+  -h, --help  Show help

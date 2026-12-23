@@ -1101,6 +1101,86 @@
           "additionalProperties": false,
           "properties": {
             "op": {
+              "const": "group.status"
+            },
+            "args": {
+              "$ref": "#/$defs/GroupStatusArgs"
+            }
+          },
+          "required": [
+            "op",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "group.invite"
+            },
+            "args": {
+              "$ref": "#/$defs/NoArgs"
+            }
+          },
+          "required": [
+            "op",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "group.end_invitation"
+            },
+            "args": {
+              "$ref": "#/$defs/NoArgs"
+            }
+          },
+          "required": [
+            "op",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "group.join"
+            },
+            "args": {
+              "$ref": "#/$defs/GroupJoinArgs"
+            }
+          },
+          "required": [
+            "op",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "group.leave"
+            },
+            "args": {
+              "$ref": "#/$defs/NoArgs"
+            }
+          },
+          "required": [
+            "op",
+            "args"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
               "const": "daemon.status"
             },
             "args": {
@@ -2210,6 +2290,145 @@
       "required": [
         "watch",
         "snapshot"
+      ]
+    },
+    "GroupInviteResult": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The text another machine passes to `join`."
+        },
+        "seconds": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Seconds for which the code lets machines in."
+        },
+        "founded": {
+          "type": "boolean",
+          "description": "Whether this call made the group."
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GroupMember"
+          }
+        }
+      },
+      "required": [
+        "code",
+        "seconds",
+        "founded",
+        "members"
+      ]
+    },
+    "GroupJoinArgs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code"
+      ]
+    },
+    "GroupJoinResult": {
+      "type": "object",
+      "properties": {
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GroupMember"
+          }
+        }
+      },
+      "required": [
+        "members"
+      ]
+    },
+    "GroupLeaveResult": {
+      "type": "object",
+      "properties": {
+        "members": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "The other members when this machine left."
+        },
+        "told": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "description": "How many of them answered and know now; the rest hear it from those."
+        }
+      },
+      "required": [
+        "members",
+        "told"
+      ]
+    },
+    "GroupMember": {
+      "type": "object",
+      "properties": {
+        "machine_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "description": "The member's public key in the group."
+        },
+        "local": {
+          "type": "boolean",
+          "description": "Whether this is the machine that answers."
+        },
+        "invited_by": {
+          "type": "string",
+          "description": "The name of the member that let this one in; absent for the machine that made the group."
+        }
+      },
+      "required": [
+        "machine_id",
+        "name",
+        "key",
+        "local"
+      ],
+      "description": "One member of the group as this machine knows it."
+    },
+    "GroupStatusArgs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "hold_invitation": {
+          "type": "boolean",
+          "description": "Set by the command that shows the join code: its invitation stands only while that\ncommand keeps asking, so a command that was stopped leaves no open invitation."
+        }
+      }
+    },
+    "GroupStatusResult": {
+      "type": "object",
+      "properties": {
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GroupMember"
+          },
+          "description": "The members, the founder first; empty where this machine is in no group."
+        },
+        "inviting_seconds": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "description": "Seconds for which this machine's invitation still stands; absent where none does."
+        }
+      },
+      "required": [
+        "members"
       ]
     },
     "HelloParams": {
@@ -3401,6 +3620,86 @@
                     },
                     "args": {
                       "$ref": "#/$defs/MachineRenameArgs"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "args"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "group.status"
+                    },
+                    "args": {
+                      "$ref": "#/$defs/GroupStatusArgs"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "args"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "group.invite"
+                    },
+                    "args": {
+                      "$ref": "#/$defs/NoArgs"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "args"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "group.end_invitation"
+                    },
+                    "args": {
+                      "$ref": "#/$defs/NoArgs"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "args"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "group.join"
+                    },
+                    "args": {
+                      "$ref": "#/$defs/GroupJoinArgs"
+                    }
+                  },
+                  "required": [
+                    "op",
+                    "args"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "op": {
+                      "const": "group.leave"
+                    },
+                    "args": {
+                      "$ref": "#/$defs/NoArgs"
                     }
                   },
                   "required": [
@@ -6915,6 +7214,21 @@
               "$ref": "#/$defs/MachineRenameResult"
             },
             {
+              "$ref": "#/$defs/GroupStatusResult"
+            },
+            {
+              "$ref": "#/$defs/GroupInviteResult"
+            },
+            {
+              "$ref": "#/$defs/EmptyResult"
+            },
+            {
+              "$ref": "#/$defs/GroupJoinResult"
+            },
+            {
+              "$ref": "#/$defs/GroupLeaveResult"
+            },
+            {
               "$ref": "#/$defs/StatusResult"
             },
             {
@@ -7551,6 +7865,67 @@
           "ide"
         ],
         "forwarded": true
+      },
+      "group.status": {
+        "args": {
+          "$ref": "#/$defs/GroupStatusArgs"
+        },
+        "result": {
+          "$ref": "#/$defs/GroupStatusResult"
+        },
+        "local": [
+          "terminal",
+          "ide"
+        ],
+        "forwarded": false
+      },
+      "group.invite": {
+        "args": {
+          "$ref": "#/$defs/NoArgs"
+        },
+        "result": {
+          "$ref": "#/$defs/GroupInviteResult"
+        },
+        "local": [
+          "terminal"
+        ],
+        "forwarded": false
+      },
+      "group.end_invitation": {
+        "args": {
+          "$ref": "#/$defs/NoArgs"
+        },
+        "result": {
+          "$ref": "#/$defs/EmptyResult"
+        },
+        "local": [
+          "terminal"
+        ],
+        "forwarded": false
+      },
+      "group.join": {
+        "args": {
+          "$ref": "#/$defs/GroupJoinArgs"
+        },
+        "result": {
+          "$ref": "#/$defs/GroupJoinResult"
+        },
+        "local": [
+          "terminal"
+        ],
+        "forwarded": false
+      },
+      "group.leave": {
+        "args": {
+          "$ref": "#/$defs/NoArgs"
+        },
+        "result": {
+          "$ref": "#/$defs/GroupLeaveResult"
+        },
+        "local": [
+          "terminal"
+        ],
+        "forwarded": false
       },
       "daemon.status": {
         "args": {

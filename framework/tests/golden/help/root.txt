@@ -35,6 +35,11 @@ System
   machine   Connect and manage machines over SSH
   upgrade   Upgrade Facade Framework
 
+Group (experimental)
+  invite    Show a code that lets machines join the group
+  join      Join a group with a code
+  leave     Leave the group
+
 Options
   -h, --help     Show help
   -V, --version  Show version

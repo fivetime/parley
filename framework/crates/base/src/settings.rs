@@ -39,6 +39,9 @@ pub struct Settings {
     /// What every managed agent is told about a 📨 from another agent: None where the file gives
     /// none, for [`crate::instructions::DEFAULT_MESSAGE_RULE`]; an empty text tells them nothing.
     pub message_rule: Option<String>,
+    /// The relay at which a group this machine founds meets: None where the file gives none,
+    /// for the public relays.
+    pub group_relay: Option<String>,
     /// The members of `clis` in the file's order: each CLI entry's name, and its value as the file
     /// holds it (SET-6, SET-8, SET-17).
     pub clis: Vec<Member>,
@@ -80,6 +83,7 @@ impl fmt::Debug for Settings {
             .field("yolo", &self.yolo)
             .field("names", &self.names)
             .field("message_rule", &self.message_rule)
+            .field("group_relay", &self.group_relay)
             .field("clis", &self.clis)
             .finish()
     }
@@ -90,6 +94,7 @@ impl PartialEq for Settings {
         self.yolo == other.yolo
             && self.names == other.names
             && self.message_rule == other.message_rule
+            && self.group_relay == other.group_relay
             && self.clis == other.clis
     }
 }
@@ -100,6 +105,7 @@ impl Default for Settings {
             yolo: true,
             names: None,
             message_rule: None,
+            group_relay: None,
             clis: Vec::new(),
             source: None,
         }
@@ -107,10 +113,11 @@ impl Default for Settings {
 }
 
 /// Each setting the file may hold, with what its value must be as a problem says it.
-const SETTINGS: [(&str, &str); 5] = [
+const SETTINGS: [(&str, &str); 6] = [
     ("yolo", "yolo must be true or false"),
     ("names", NAMES_ARE_STRINGS),
     ("message_rule", MESSAGE_RULE_IS_TEXT),
+    ("group_relay", GROUP_RELAY_IS_AN_ADDRESS),
     ("clis", CLIS_ARE_OBJECTS),
     ("$schema", "$schema must be a string"),
 ];
@@ -126,6 +133,20 @@ const NAMES_ARE_STRINGS: &str = "names must be an array of strings";
 pub const MESSAGE_RULE_MAX_BYTES: usize = 1000;
 
 const MESSAGE_RULE_IS_TEXT: &str = "message_rule must be a string of at most 1000 bytes";
+
+/// The longest `group_relay`, in UTF-8 bytes: it travels in every join code.
+pub const GROUP_RELAY_MAX_BYTES: usize = 200;
+
+const GROUP_RELAY_IS_AN_ADDRESS: &str =
+    "group_relay must be an address of at most 200 bytes that starts with https:// or http://";
+
+fn is_relay_address(text: &str) -> bool {
+    text.len() <= GROUP_RELAY_MAX_BYTES
+        && ["https://", "http://"].iter().any(|scheme| {
+            text.strip_prefix(scheme)
+                .is_some_and(|rest| !rest.is_empty() && !rest.contains(char::is_whitespace))
+        })
+}
 
 const CLIS_ARE_OBJECTS: &str = "clis must be an object mapping CLI names to configurations";
 
@@ -253,6 +274,9 @@ pub fn parse(text: &str, shown: &str) -> Result<Settings, Vec<String>> {
             ("message_rule", Json::String(rule)) if rule.len() <= MESSAGE_RULE_MAX_BYTES => {
                 settings.message_rule = Some(rule.trim_matches(is_space).to_owned());
             }
+            ("group_relay", Json::String(relay)) if is_relay_address(&relay) => {
+                settings.group_relay = Some(relay);
+            }
             ("clis", Json::Object(clis)) => settings.clis = clis,
             ("$schema", Json::String(_)) => {}
             (key, other) => problems.push(match SETTINGS.iter().find(|(name, _)| *name == key) {
@@ -265,7 +289,7 @@ pub fn parse(text: &str, shown: &str) -> Result<Settings, Vec<String>> {
                     format!("{}: {must}; received {received}", place(at))
                 }
                 None => format!(
-                    "{}: {} is not a Facade Framework setting. Valid keys: yolo, names, message_rule, clis and $schema",
+                    "{}: {} is not a Facade Framework setting. Valid keys: yolo, names, message_rule, group_relay, clis and $schema",
                     place(at),
                     quoted(key)
                 ),
@@ -724,6 +748,36 @@ mod tests {
         }
     }
 
+    /// SET-19: `group_relay` is an http or https address without spaces, at most 200 bytes;
+    /// anything else is a problem that names the setting, and no file gives none.
+    #[test]
+    fn the_group_relay_reads_as_an_address() {
+        let relay = |text: &str| read(text).map(|settings| settings.group_relay);
+        assert_eq!(relay("{}"), Ok(None));
+        assert_eq!(
+            relay(r#"{"group_relay": "https://relay.example.org"}"#),
+            Ok(Some("https://relay.example.org".to_owned()))
+        );
+        assert_eq!(
+            relay(r#"{"group_relay": "http://127.0.0.1:3340/"}"#),
+            Ok(Some("http://127.0.0.1:3340/".to_owned()))
+        );
+        let long = format!(r#"{{"group_relay": "https://{}"}}"#, "a".repeat(200));
+        for wrong in [
+            r#"{"group_relay": "relay.example.org"}"#,
+            r#"{"group_relay": "https://"}"#,
+            r#"{"group_relay": "https://a b"}"#,
+            r#"{"group_relay": 3}"#,
+            long.as_str(),
+        ] {
+            let problems = read(wrong).unwrap_err();
+            assert!(
+                problems[0].contains("group_relay must be an address"),
+                "{problems:?}"
+            );
+        }
+    }
+
     /// `message_rule` gives its text trimmed, "" for none, and refuses anything but a string of at
     /// most 1000 bytes.
     #[test]
@@ -844,7 +898,7 @@ mod tests {
         assert_eq!(
             said(r#"{"color": 1}"#),
             [format!(
-                r#"{FILE}:1:2: "color" is not a Facade Framework setting. Valid keys: yolo, names, message_rule, clis and $schema"#
+                r#"{FILE}:1:2: "color" is not a Facade Framework setting. Valid keys: yolo, names, message_rule, group_relay, clis and $schema"#
             )]
         );
         assert_eq!(

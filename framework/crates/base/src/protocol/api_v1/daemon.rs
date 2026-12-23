@@ -7,6 +7,7 @@
 
 mod agents;
 mod attach;
+mod group;
 mod machine;
 mod peer;
 mod registry;
@@ -34,6 +35,7 @@ pub use crate::operations::EmptyResult;
 
 pub use agents::*;
 pub use attach::*;
+pub use group::*;
 pub use machine::*;
 pub use peer::*;
 pub use registry::*;

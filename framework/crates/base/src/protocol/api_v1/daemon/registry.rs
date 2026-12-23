@@ -132,6 +132,11 @@ operations! {
     MachineConnect: "machine.connect", "Authorize a foreground machine connection.", MachineConnectArgs => MachineConnectResult, TERMINAL, false;
     MachineRemove: "machine.remove", "Remove a saved connection.", MachineRemoveArgs => MachineRemoveResult, PEOPLE, false;
     MachineRename: "machine.rename", "Change the name of a machine.", MachineRenameArgs => MachineRenameResult, PEOPLE, true;
+    GroupStatus: "group.status", "Read this machine's group and its invitation.", GroupStatusArgs => GroupStatusResult, PEOPLE, false;
+    GroupInvite: "group.invite", "Open an invitation to this machine's group, making the group where there is none.", NoArgs => GroupInviteResult, TERMINAL, false;
+    GroupEndInvitation: "group.end_invitation", "End this machine's invitation.", NoArgs => EmptyResult, TERMINAL, false;
+    GroupJoin: "group.join", "Join the group of the machine that gave out a join code.", GroupJoinArgs => GroupJoinResult, TERMINAL, false;
+    GroupLeave: "group.leave", "Leave this machine's group.", NoArgs => GroupLeaveResult, TERMINAL, false;
     DaemonStatus: "daemon.status", "Read a daemon's status.", StatusArgs => StatusResult, PEOPLE, true;
     DaemonLog: "daemon.log", "Read the last lines of the local daemon log.", LogArgs => LogResult, PEOPLE, false;
     DaemonUpgrade: "daemon.upgrade", "Arrange for a compatible build to take over.", DaemonUpgradeArgs => DaemonUpgradeResult, TERMINAL, false;

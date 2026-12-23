@@ -129,7 +129,7 @@ guide says.
 | <a id="batchstopresult"></a>`BatchStopResult` | | object | |  |
 | | `items` | `StopItem[]` | yes |  |
 | | `machines` | `MachineQuery[]` | no |  |
-| <a id="callparams"></a>`CallParams` | | `{ readonly op: 'agent.list'; readonly args: AgentListArgs } \| { readonly op: 'agent.start'; readonly args: StartArgs } \| { readonly op: 'agent.stop'; readonly args: StopArgs } \| { readonly op: 'agent.resume_list'; readonly args: ResumeListArgs } \| { readonly op: 'agent.resume'; readonly args: ResumeArgs } \| { readonly op: 'agent.inspect'; readonly args: AgentTargetArgs } \| { readonly op: 'agent.screen'; readonly args: ScreenArgs } \| { readonly op: 'agent.type'; readonly args: AgentTypeArgs } \| { readonly op: 'agent.send'; readonly args: SendArgs } \| { readonly op: 'agent.remove'; readonly args: AgentTargetArgs } \| { readonly op: 'agent.rename'; readonly args: RenameArgs } \| { readonly op: 'attach.resize'; readonly args: AttachResizeArgs } \| { readonly op: 'cli.list'; readonly args: CliListArgs } \| { readonly op: 'location.list'; readonly args: LocationListArgs } \| { readonly op: 'machine.list'; readonly args: NoArgs } \| { readonly op: 'machine.connect'; readonly args: MachineConnectArgs } \| { readonly op: 'machine.remove'; readonly args: MachineRemoveArgs } \| { readonly op: 'machine.rename'; readonly args: MachineRenameArgs } \| { readonly op: 'daemon.status'; readonly args: StatusArgs } \| { readonly op: 'daemon.log'; readonly args: LogArgs } \| { readonly op: 'daemon.upgrade'; readonly args: DaemonUpgradeArgs } \| { readonly op: 'internal.agent_records'; readonly args: InternalAgentRecordsArgs } \| { readonly op: 'internal.resume_records'; readonly args: NoArgs } \| { readonly op: 'internal.ensure_route'; readonly args: InternalEnsureRouteArgs } \| { readonly op: 'internal.attach_resize'; readonly args: InternalAttachResizeArgs } \| { readonly op: 'internal.deliver_start_result'; readonly args: InternalDeliverStartResultArgs } \| { readonly op: 'internal.deliver_wait_notice'; readonly args: InternalDeliverWaitNoticeArgs } \| { readonly op: 'internal.deliver_notice'; readonly args: InternalDeliverNoticeArgs } \| { readonly op: 'internal.command_reply'; readonly args: CommandReplyArgs }` | |  |
+| <a id="callparams"></a>`CallParams` | | `{ readonly op: 'agent.list'; readonly args: AgentListArgs } \| { readonly op: 'agent.start'; readonly args: StartArgs } \| { readonly op: 'agent.stop'; readonly args: StopArgs } \| { readonly op: 'agent.resume_list'; readonly args: ResumeListArgs } \| { readonly op: 'agent.resume'; readonly args: ResumeArgs } \| { readonly op: 'agent.inspect'; readonly args: AgentTargetArgs } \| { readonly op: 'agent.screen'; readonly args: ScreenArgs } \| { readonly op: 'agent.type'; readonly args: AgentTypeArgs } \| { readonly op: 'agent.send'; readonly args: SendArgs } \| { readonly op: 'agent.remove'; readonly args: AgentTargetArgs } \| { readonly op: 'agent.rename'; readonly args: RenameArgs } \| { readonly op: 'attach.resize'; readonly args: AttachResizeArgs } \| { readonly op: 'cli.list'; readonly args: CliListArgs } \| { readonly op: 'location.list'; readonly args: LocationListArgs } \| { readonly op: 'machine.list'; readonly args: NoArgs } \| { readonly op: 'machine.connect'; readonly args: MachineConnectArgs } \| { readonly op: 'machine.remove'; readonly args: MachineRemoveArgs } \| { readonly op: 'machine.rename'; readonly args: MachineRenameArgs } \| { readonly op: 'group.status'; readonly args: GroupStatusArgs } \| { readonly op: 'group.invite'; readonly args: NoArgs } \| { readonly op: 'group.end_invitation'; readonly args: NoArgs } \| { readonly op: 'group.join'; readonly args: GroupJoinArgs } \| { readonly op: 'group.leave'; readonly args: NoArgs } \| { readonly op: 'daemon.status'; readonly args: StatusArgs } \| { readonly op: 'daemon.log'; readonly args: LogArgs } \| { readonly op: 'daemon.upgrade'; readonly args: DaemonUpgradeArgs } \| { readonly op: 'internal.agent_records'; readonly args: InternalAgentRecordsArgs } \| { readonly op: 'internal.resume_records'; readonly args: NoArgs } \| { readonly op: 'internal.ensure_route'; readonly args: InternalEnsureRouteArgs } \| { readonly op: 'internal.attach_resize'; readonly args: InternalAttachResizeArgs } \| { readonly op: 'internal.deliver_start_result'; readonly args: InternalDeliverStartResultArgs } \| { readonly op: 'internal.deliver_wait_notice'; readonly args: InternalDeliverWaitNoticeArgs } \| { readonly op: 'internal.deliver_notice'; readonly args: InternalDeliverNoticeArgs } \| { readonly op: 'internal.command_reply'; readonly args: CommandReplyArgs }` | |  |
 | <a id="caller"></a>`Caller` | | `{ readonly kind: 'terminal'; readonly machine_id: string } \| { readonly kind: 'ide'; readonly machine_id: string } \| { readonly kind: 'agent'; readonly agent: { readonly machine_id: string; readonly agent_id: string }; readonly root: { readonly machine_id: string; readonly agent_id: string }; readonly yolo: boolean }` | |  |
 | <a id="cancelparams"></a>`CancelParams` | | object | |  |
 | | `id` | `number` | yes |  |
@@ -215,6 +215,29 @@ guide says.
 | | `watch` | `number` | yes |  |
 | | `snapshot` | `AgentsSnapshot \| MachineInfo[] \| ScreenSnapshot` | yes |  |
 | | `view` | `AttachBinding` | no |  |
+| <a id="groupinviteresult"></a>`GroupInviteResult` | | object | |  |
+| | `code` | `string` | yes | The text another machine passes to `join`. |
+| | `seconds` | `number` | yes | Seconds for which the code lets machines in. |
+| | `founded` | `boolean` | yes | Whether this call made the group. |
+| | `members` | `GroupMember[]` | yes |  |
+| <a id="groupjoinargs"></a>`GroupJoinArgs` | | object | |  |
+| | `code` | `string` | yes |  |
+| <a id="groupjoinresult"></a>`GroupJoinResult` | | object | |  |
+| | `members` | `GroupMember[]` | yes |  |
+| <a id="groupleaveresult"></a>`GroupLeaveResult` | | object | |  |
+| | `members` | `number` | yes | The other members when this machine left. |
+| | `told` | `number` | yes | How many of them answered and know now; the rest hear it from those. |
+| <a id="groupmember"></a>`GroupMember` | | object | | One member of the group as this machine knows it. |
+| | `machine_id` | `string` | yes |  |
+| | `name` | `string` | yes |  |
+| | `key` | `string` | yes | The member's public key in the group. |
+| | `local` | `boolean` | yes | Whether this is the machine that answers. |
+| | `invited_by` | `string` | no | The name of the member that let this one in; absent for the machine that made the group. |
+| <a id="groupstatusargs"></a>`GroupStatusArgs` | | object | |  |
+| | `hold_invitation` | `boolean` | no | Set by the command that shows the join code: its invitation stands only while that command keeps asking, so a command that was stopped leaves no open invitation. |
+| <a id="groupstatusresult"></a>`GroupStatusResult` | | object | |  |
+| | `members` | `GroupMember[]` | yes | The members, the founder first; empty where this machine is in no group. |
+| | `inviting_seconds` | `number` | no | Seconds for which this machine's invitation still stands; absent where none does. |
 | <a id="helloparams"></a>`HelloParams` | | object | |  |
 | | `api_versions` | `ApiVersions` | yes |  |
 | | `build` | `string` | yes |  |

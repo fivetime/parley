@@ -401,7 +401,7 @@ Each detail below belongs to the rule named at its end.
 
 ```jsonl daemon-local
 {"jsonrpc":"2.0","id":1,"method":"hello","params":{"api_versions":[1],"build":"1.0.0+example","kind":"terminal"}}
-{"jsonrpc":"2.0","id":1,"result":{"api_version":1,"build":"1.0.0+example","machine_id":"11111111-1111-4111-8111-111111111111","pid":4321,"agent_count":1,"ops":["agent.list","agent.start","agent.stop","agent.resume_list","agent.resume","agent.inspect","agent.screen","agent.type","agent.send","agent.remove","agent.rename","attach.resize","cli.list","location.list","machine.list","machine.connect","machine.remove","machine.rename","daemon.status","daemon.log","daemon.upgrade"],"topics":["agents","machines","attach","attach.shell"],"keeper":{"pid":4320,"build":"1.0.0+example"}}}
+{"jsonrpc":"2.0","id":1,"result":{"api_version":1,"build":"1.0.0+example","machine_id":"11111111-1111-4111-8111-111111111111","pid":4321,"agent_count":1,"ops":["agent.list","agent.start","agent.stop","agent.resume_list","agent.resume","agent.inspect","agent.screen","agent.type","agent.send","agent.remove","agent.rename","attach.resize","cli.list","location.list","machine.list","machine.connect","machine.remove","machine.rename","group.status","group.invite","group.end_invitation","group.join","group.leave","daemon.status","daemon.log","daemon.upgrade"],"topics":["agents","machines","attach","attach.shell"],"keeper":{"pid":4320,"build":"1.0.0+example"}}}
 {"jsonrpc":"2.0","id":2,"method":"call","params":{"op":"agent.list","args":{"scope":{"kind":"local"}}}}
 {"jsonrpc":"2.0","id":2,"result":{"agents":[],"machines":[{"machine_id":"11111111-1111-4111-8111-111111111111","short_id":"11111111","name":"laptop","selector":"laptop","state":"online","status":"answered"}]}}
 ```
@@ -688,6 +688,11 @@ Operations available to `call`. Set `op` to the name and `args` to its arguments
 | `machine.connect` | [`MachineConnectArgs`](daemon-api-types.md#machineconnectargs) | [`MachineConnectResult`](daemon-api-types.md#machineconnectresult) | terminal | Authorize a foreground machine connection. |
 | `machine.remove` | [`MachineRemoveArgs`](daemon-api-types.md#machineremoveargs) | [`MachineRemoveResult`](daemon-api-types.md#machineremoveresult) | terminal, ide | Remove a saved connection. |
 | `machine.rename` | [`MachineRenameArgs`](daemon-api-types.md#machinerenameargs) | [`MachineRenameResult`](daemon-api-types.md#machinerenameresult) | terminal, ide, machine forward | Change the name of a machine. |
+| `group.status` | [`GroupStatusArgs`](daemon-api-types.md#groupstatusargs) | [`GroupStatusResult`](daemon-api-types.md#groupstatusresult) | terminal, ide | Read this machine's group and its invitation. |
+| `group.invite` | [`NoArgs`](daemon-api-types.md#noargs) | [`GroupInviteResult`](daemon-api-types.md#groupinviteresult) | terminal | Open an invitation to this machine's group, making the group where there is none. |
+| `group.end_invitation` | [`NoArgs`](daemon-api-types.md#noargs) | [`EmptyResult`](daemon-api-types.md#emptyresult) | terminal | End this machine's invitation. |
+| `group.join` | [`GroupJoinArgs`](daemon-api-types.md#groupjoinargs) | [`GroupJoinResult`](daemon-api-types.md#groupjoinresult) | terminal | Join the group of the machine that gave out a join code. |
+| `group.leave` | [`NoArgs`](daemon-api-types.md#noargs) | [`GroupLeaveResult`](daemon-api-types.md#groupleaveresult) | terminal | Leave this machine's group. |
 | `daemon.status` | [`StatusArgs`](daemon-api-types.md#statusargs) | [`StatusResult`](daemon-api-types.md#statusresult) | terminal, ide, machine forward | Read a daemon's status. |
 | `daemon.log` | [`LogArgs`](daemon-api-types.md#logargs) | [`LogResult`](daemon-api-types.md#logresult) | terminal, ide | Read the last lines of the local daemon log. |
 | `daemon.upgrade` | [`DaemonUpgradeArgs`](daemon-api-types.md#daemonupgradeargs) | [`DaemonUpgradeResult`](daemon-api-types.md#daemonupgraderesult) | terminal | Arrange for a compatible build to take over. |

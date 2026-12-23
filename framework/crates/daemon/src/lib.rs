@@ -40,6 +40,7 @@ mod api;
 mod command_line;
 mod command_replies;
 mod delivery;
+mod group;
 mod machine_service;
 mod network_operations;
 mod operations;
@@ -349,6 +350,8 @@ pub(crate) struct Daemon {
     outside_desktop: Option<wire::OutsideDesktop>,
     /// Set as the daemon starts to serve.
     other_machine: std::sync::OnceLock<Arc<dyn OtherMachine>>,
+    /// This machine's group, if it is in one.
+    group: group::Group,
 }
 
 impl LifecycleActivity for Daemon {
@@ -685,6 +688,20 @@ async fn start_and_serve(
         runs,
     ));
     let _ = daemon.other_machine.set(other_machine);
+    // GROUP-51: a member answers its group for as long as its daemon runs.
+    if daemon.group.is_member() {
+        let daemon = daemon.clone();
+        tokio::spawn(async move {
+            match tokio::time::timeout(group::START_PATIENCE, daemon.group.start_saved()).await {
+                Ok(Ok(_)) => {}
+                Ok(Err(error)) => log(
+                    "warn",
+                    &format!("the group is not reachable: {}", error.message),
+                ),
+                Err(_) => log("warn", "the group is not reachable: starting took too long"),
+            }
+        });
+    }
     if daemon.outside_desktop == Some(wire::OutsideDesktop::TaskFailed)
         && let Some(why) = facade_base::startup::Attempt::inherited(&framework)
             .and_then(|attempt| attempt.desktop_failure())
@@ -915,6 +932,7 @@ impl Daemon {
             watch_ends: Mutex::default(),
             outside_desktop: facade_base::programs::outside_desktop(framework),
             other_machine: std::sync::OnceLock::new(),
+            group: group::Group::new(framework),
             messages: Arc::new(Messages::new(store.message_table(), machine_id.clone())),
             send_store: tokio::sync::Mutex::default(),
             command_replies: command_replies::CommandReplies::default(),

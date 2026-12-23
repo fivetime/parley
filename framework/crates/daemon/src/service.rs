@@ -145,7 +145,7 @@ pub(crate) enum CallResult {
 }
 
 impl CallResult {
-    fn serialized(result: impl Serialize) -> Self {
+    pub(crate) fn serialized(result: impl Serialize) -> Self {
         Self::Wire(value_of(result))
     }
 
@@ -443,6 +443,10 @@ impl Daemon {
                     .await
                     .map(CallResult::serialized);
             }
+            let call = match self.group_call(caller, incoming.is_some(), call).await {
+                Ok(answer) => return answer,
+                Err(other) => other,
+            };
             if let wire::DaemonCall::MachineRemove(args) = call {
                 require_person(caller).map_err(api::project_error)?;
                 // SEC-36, SEC-37: with a scope the result says what became of each side.

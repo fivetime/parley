@@ -26,6 +26,8 @@ unicode-width.workspace = true
 [dev-dependencies]
 facade-daemon.workspace = true
 tokio.workspace = true
+# The relay that group scenarios meet at, inside the test process.
+iroh-relay = { version = "1.7", default-features = false, features = ["server", "tls-ring"] }
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true

@@ -37,6 +37,11 @@ fn hello_selects_api_version_and_advertises_the_session_catalog() {
         "daemon.log",
         "daemon.status",
         "daemon.upgrade",
+        "group.end_invitation",
+        "group.invite",
+        "group.join",
+        "group.leave",
+        "group.status",
         "location.list",
         "machine.connect",
         "machine.list",
@@ -72,7 +77,18 @@ fn hello_selects_api_version_and_advertises_the_session_catalog() {
         let expected: Vec<_> = terminal_operations
             .iter()
             .copied()
-            .filter(|op| kind == "terminal" || !matches!(*op, "daemon.upgrade" | "machine.connect"))
+            .filter(|op| {
+                kind == "terminal"
+                    || !matches!(
+                        *op,
+                        "daemon.upgrade"
+                            | "machine.connect"
+                            | "group.invite"
+                            | "group.end_invitation"
+                            | "group.join"
+                            | "group.leave"
+                    )
+            })
             .collect();
         assert_eq!(operations, expected, "{welcome}");
         let mut topics: Vec<_> = result["topics"]

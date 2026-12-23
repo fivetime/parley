@@ -1,0 +1,15 @@
+Leave the group.
+
+The other machines are told, and this machine forgets the group. To
+come back, join again with a new code.
+
+Nobody can remove another machine. To exclude one, the others leave
+and form a new group.
+
+Usage: parley leave
+
+Examples
+  parley leave
+
+Options
+  -h, --help  Show help

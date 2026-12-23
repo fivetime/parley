@@ -14,6 +14,7 @@ members = [
 	"vendor/vte",
 	"crates/screen",
 	"crates/rules",
+	"crates/group",
 ]
 
 [workspace.package]
@@ -29,6 +30,7 @@ facade-screen = { path = "crates/screen" }
 facade-rules = { path = "crates/rules" }
 facade-keeper = { path = "crates/keeper" }
 facade-daemon = { path = "crates/daemon" }
+facade-group = { path = "crates/group" }
 
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }

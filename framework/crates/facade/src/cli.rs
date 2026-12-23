@@ -158,6 +158,12 @@ pub(crate) enum Command {
         #[arg(long, value_name = "X.Y.Z", value_parser = upgrade_version)]
         version: Option<String>,
     },
+    Invite,
+    Join {
+        #[arg(value_name = "CODE", required = true, num_args = 1..)]
+        code: Vec<String>,
+    },
+    Leave,
     // Help and version are dispatch results, without subcommands of their own.
     #[command(skip)]
     Help(&'static Page),
@@ -519,7 +525,7 @@ pub(crate) fn parse_from(argv: &[OsString]) -> Result<Arguments, ParseError> {
         [command]
             if matches!(
                 command.to_str(),
-                Some("start" | "attach" | "stop" | "screen" | "rename" | "send" | "type")
+                Some("start" | "attach" | "stop" | "screen" | "rename" | "send" | "type" | "join")
             ) =>
         {
             return usage_help(words);
