@@ -128,6 +128,8 @@ sequenceDiagram
 44. **GROUP-62** A refused join says "The join code is no longer valid" and how to get a new one.
 45. **GROUP-63** `parley join` without a code prints its help page and exits 2.
 46. **GROUP-64** `parley leave` says whether every other machine knows, or how many do.
+47. **GROUP-65** `parley machine list` shows the group below the machines: every member with whether it is this
+    machine, online or not running, and who invited it. The machine table itself holds only members that run.
 
 ### Why it works this way
 
@@ -159,7 +161,6 @@ sequenceDiagram
 - No administrators, no removal of another machine, no more than one group per machine.
 - No messages kept for a machine that is not running, and nothing starts it: a member is reachable while its daemon
   runs, which is while it has agents or was used in the last half minute.
-- `parley machine list` shows the members that are connected as machines, not the ones that are not.
 - The public relays are the transport library's makers', who describe them as for development and testing.
 
 ## Reference
@@ -203,6 +204,7 @@ sequenceDiagram
 | GROUP-62 | A refused join MUST say that the code is no longer valid and name `parley invite`. | `framework/crates/group/src/node.rs` `Refusal` | `framework/tests/tests/groups.rs` `a_code_ends_with_the_command_that_showed_it` | implemented |
 | GROUP-63 | `parley join` without a code MUST print its help page and exit 2. | `framework/crates/facade/src/cli.rs` `parse_from()` | `framework/tests/tests/groups.rs` `join_refuses_what_it_cannot_use`; `framework/tests/tests/help.rs` | implemented |
 | GROUP-64 | `parley leave` MUST say how many of the other machines know. | `framework/crates/facade/src/group.rs` `leave()` | `framework/tests/tests/groups.rs` `a_member_leaves_and_joins_again` | implemented |
+| GROUP-65 | `parley machine list` MUST list every member of the group with its state below the machine table. | `framework/crates/facade/src/group.rs` `roster_section()`; `framework/crates/facade/src/machine/roster.rs` `list()` | `framework/crates/facade/src/group.rs` `the_group_section_says_which_members_run`; `framework/tests/tests/groups.rs` `a_machine_that_left_is_gone_from_the_lists` | implemented |
 | GROUP-70 | IF the machine at the other end introduces itself with another machine ID than its key was admitted for, THEN THE daemon MUST refuse the session. | `framework/crates/daemon/src/network/mod.rs` `Network::group_session()`; `framework/crates/daemon/src/network/wire.rs` `welcome()` | `framework/crates/daemon/src/network/tests.rs` `a_member_that_is_another_machine_than_admitted_gets_no_session`, `a_group_member_and_this_machine_learn_of_each_other_alone` | implemented |
 | GROUP-71 | WHERE a machine is reached by a session that is not a group's, THE daemon MUST route to it there. | `framework/crates/daemon/src/network/topology.rs` `Topology::select()` | `framework/crates/daemon/src/network/tests.rs` `a_machine_connected_over_ssh_is_not_reached_through_the_group` | implemented |
 | GROUP-72 | THE daemon MUST NOT advertise a machine reached through the group to a machine that is not a member. | `framework/crates/daemon/src/network/topology.rs` `Topology::table_for()` | `framework/crates/daemon/src/network/tests.rs` `a_group_member_and_this_machine_learn_of_each_other_alone` | implemented |

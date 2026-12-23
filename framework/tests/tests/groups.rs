@@ -431,6 +431,29 @@ fn a_member_that_starts_again_is_with_its_group_again() {
 fn a_machine_that_left_is_gone_from_the_lists() {
     let (a, _alice, b, _bob) = grouped("group-gone");
     assert!(lists(&b, "alice") && lists(&a, "bob"));
+    // GROUP-65: the machine list names the group's members and says which of them run.
+    let machines = a.run_facade_ok(&["machine", "list"]);
+    let group = machines
+        .split("\n\nGroup (experimental)\n")
+        .nth(1)
+        .unwrap_or_else(|| panic!("no group in {machines}"));
+    let table = Table::parse(group);
+    assert_eq!(table.column("Name"), ["office", "laptop"], "{machines}");
+    assert_eq!(
+        table.column("State"),
+        ["This machine", "Online"],
+        "{machines}"
+    );
+    b.kill_home_processes();
+    assert!(
+        wait_until(secs(60), || a
+            .run_facade_ok(&["machine", "list"])
+            .contains("Not running")),
+        "{}",
+        a.run_facade_ok(&["machine", "list"])
+    );
+    assert!(lists(&b, "alice"), "laptop is back");
+
     b.run_facade_ok(&["leave"]);
     assert!(
         wait_until(secs(20), || a.list_table().row("Name", "bob").is_none()),

@@ -26,6 +26,7 @@ use super::{
 pub(super) fn list(daemon: &mut DaemonClient) -> anyhow::Result<()> {
     let listed = daemon.call::<MachineList>(NoArgs {})?;
     let visible = identities(&listed.machines);
+    let members = crate::group::members(daemon);
     let local_id = daemon.hello_result.machine_id.as_str();
     let mut ordered: Vec<_> = listed.machines.iter().collect();
     ordered.sort_by_key(|machine| machine.machine_id != local_id);
@@ -81,6 +82,15 @@ pub(super) fn list(daemon: &mut DaemonClient) -> anyhow::Result<()> {
         "{}",
         table(&["Name", "ID", "State", "Version", "Route", "Saved"], &rows)
     );
+    let online: std::collections::BTreeSet<&str> = listed
+        .machines
+        .iter()
+        .filter(|machine| machine.route.is_some())
+        .map(|machine| machine.machine_id.as_str())
+        .collect();
+    if !members.is_empty() {
+        println_or_end!("\n{}", crate::group::roster_section(&members, &online));
+    }
     for diagnostic in diagnostics {
         eprintln!("{diagnostic}");
     }

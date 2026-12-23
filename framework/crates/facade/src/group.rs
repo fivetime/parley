@@ -56,6 +56,44 @@ pub(crate) fn member_table(members: &[GroupMember]) -> String {
         .join("\n")
 }
 
+/// GROUP-65: the group as `parley machine list` shows it below the machines: every member,
+/// also the ones that do not run now, which the machine table leaves out.
+pub(crate) fn roster_section(members: &[GroupMember], online: &BTreeSet<&str>) -> String {
+    let rows: Vec<Vec<String>> = members
+        .iter()
+        .map(|member| {
+            let state = match (member.local, online.contains(member.machine_id.as_str())) {
+                (true, _) => "This machine",
+                (false, true) => "Online",
+                (false, false) => "Not running",
+            };
+            vec![
+                single_line(&member.name),
+                member.machine_id.chars().take(8).collect(),
+                state.to_owned(),
+                member
+                    .invited_by
+                    .as_deref()
+                    .map_or("-".to_owned(), single_line),
+            ]
+        })
+        .collect();
+    format!(
+        "Group (experimental)\n{}",
+        crate::table(&["Name", "ID", "State", "Invited by"], &rows)
+    )
+}
+
+/// The members of this machine's group, or none where it is in no group.
+pub(crate) fn members(daemon: &mut DaemonClient) -> Vec<GroupMember> {
+    daemon
+        .call::<GroupStatus>(GroupStatusArgs {
+            hold_invitation: false,
+        })
+        .map(|status| status.members)
+        .unwrap_or_default()
+}
+
 fn minutes(seconds: u64) -> String {
     match seconds.div_ceil(60) {
         1 => "1 minute".to_owned(),
@@ -145,6 +183,40 @@ mod tests {
             local,
             invited_by: invited_by.map(str::to_owned),
         }
+    }
+
+    /// GROUP-65: the group's section names every member with whether it runs now.
+    #[test]
+    fn the_group_section_says_which_members_run() {
+        let members = [
+            member(
+                "office",
+                "a825c51b-0000-4000-8000-000000000001",
+                false,
+                None,
+            ),
+            member(
+                "laptop",
+                "05a4191c-0000-4000-8000-000000000002",
+                true,
+                Some("office"),
+            ),
+            member(
+                "tower",
+                "17c0ffee-0000-4000-8000-000000000003",
+                false,
+                Some("laptop"),
+            ),
+        ];
+        let online = BTreeSet::from(["a825c51b-0000-4000-8000-000000000001"]);
+        assert_eq!(
+            roster_section(&members, &online),
+            "Group (experimental)\n\
+             Name     ID         State          Invited by\n\
+             office   a825c51b   Online         -\n\
+             laptop   05a4191c   This machine   office\n\
+             tower    17c0ffee   Not running    laptop"
+        );
     }
 
     /// GROUP-60: the member table lines up its columns, marks this machine, shows the short
