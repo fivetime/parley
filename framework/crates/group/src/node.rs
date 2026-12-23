@@ -17,6 +17,7 @@ use iroh::{
     Endpoint, EndpointAddr, PublicKey, RelayConfig, RelayMap, RelayMode, RelayUrl, SecretKey,
     TransportAddr,
     endpoint::{Connection, RecvStream, SendStream, presets},
+    tls::CaTlsConfig,
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use tokio::sync::{broadcast, mpsc};
@@ -164,7 +165,11 @@ async fn bind(secret: SecretKey, relays: &Relays) -> Result<Endpoint> {
             } else {
                 RelayMode::custom([url.clone()])
             };
-            Endpoint::builder(presets::Minimal).relay_mode(mode)
+            // GROUP-45: whoever runs a relay of their own may have signed its certificate
+            // themselves, so it is checked as this computer checks any other.
+            Endpoint::builder(presets::Minimal)
+                .relay_mode(mode)
+                .ca_tls_config(CaTlsConfig::system())
         }
     };
     builder

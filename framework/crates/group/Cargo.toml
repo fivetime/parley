@@ -15,7 +15,7 @@ tokio.workspace = true
 # The connections between group members: each machine is its public key, the library finds a
 # direct path through NAT where one exists and falls back to an encrypted relay. Facade Framework
 # had no network transport of its own besides the user's `ssh`.
-iroh = { version = "1.7", default-features = false, features = ["tls-ring", "portmapper"] }
+iroh = { version = "1.7", default-features = false, features = ["tls-ring", "portmapper", "platform-verifier"] }
 # The join code's text form; iroh already brings this crate.
 data-encoding = "2"
 

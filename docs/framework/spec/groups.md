@@ -97,38 +97,41 @@ sequenceDiagram
     transport proved. It ends for both when either end lets go of it.
 30. **GROUP-44** A session is for a member the answering machine knows. A machine it has not heard of gets none;
     the two compare rosters first.
-31. **GROUP-70** Over a session the two daemons speak as they do over SSH, with one check before: the machine at the
+31. **GROUP-45** A relay set with `group_relay` is checked against the certificates this computer trusts, so a
+    relay somebody runs with a certificate they signed themselves works once the computer trusts it. The
+    public relays are checked against the list built into the program.
+32. **GROUP-70** Over a session the two daemons speak as they do over SSH, with one check before: the machine at the
     other end must introduce itself with the machine ID its key was admitted for.
-32. **GROUP-71** A group member adds a machine only where no SSH connection reaches it. A machine that is both is
+33. **GROUP-71** A group member adds a machine only where no SSH connection reaches it. A machine that is both is
     reached over SSH, with everything a person may do there.
-33. **GROUP-72** A machine connected over SSH is not told of the group's machines.
-34. **GROUP-73** A group member is told of this machine alone, without its connections, and speaks for itself
+34. **GROUP-72** A machine connected over SSH is not told of the group's machines.
+35. **GROUP-73** A group member is told of this machine alone, without its connections, and speaks for itself
     alone: what its table says of other machines is dropped.
-35. **GROUP-74** A group member may read this machine's agent list, watch it, send a message to an agent here, and
+36. **GROUP-74** A group member may read this machine's agent list, watch it, send a message to an agent here, and
     make the calls that carry a message's outcome back. Every other call and watch is refused, among them start,
     stop, resume, rename, remove, type, screen, attach, status and the list of saved sessions.
-36. **GROUP-75** A group member asks in its own machine's name and of this machine. A request that names another
+37. **GROUP-75** A group member asks in its own machine's name and of this machine. A request that names another
     machine as its caller is refused, and so is one to pass on, in either direction.
-37. **GROUP-76** A session with a group member is not this daemon's work and does not keep it running; it stays
+38. **GROUP-76** A session with a group member is not this daemon's work and does not keep it running; it stays
     open for as long as both daemons run for other reasons.
-38. **GROUP-77** What goes back to a group member holds this machine's agents alone, each with who it is and its
+39. **GROUP-77** What goes back to a group member holds this machine's agents alone, each with who it is and its
     state, without its folder, arguments, screen title, session, process ID and last words.
-39. **GROUP-78** In the first 3 seconds after the member started, `parley list`, `parley machine list` and a send
+40. **GROUP-78** In the first 3 seconds after the member started, `parley list`, `parley machine list` and a send
     wait until there is a session with every member that answered, so a command given to a daemon that just started
     sees the group.
-40. **GROUP-79** Every member opens one session to every other member that runs, so two members that both run
+41. **GROUP-79** Every member opens one session to every other member that runs, so two members that both run
     have two, and either carries what they say to each other. A member looks for members it has no session to when
     it starts, when the roster changes, 2 seconds after a session it opened ended, and every 60 seconds. A member
     that starts again is the same machine in a new boot: its sessions take the place of the earlier boot's.
-41. **GROUP-80** A daemon that stops in order closes its sessions and its member, so the others know at once.
-42. **GROUP-60** The member table shows each machine's name, its short ID and who invited it, marks this machine, and
+42. **GROUP-80** A daemon that stops in order closes its sessions and its member, so the others know at once.
+43. **GROUP-60** The member table shows each machine's name, its short ID and who invited it, marks this machine, and
     cannot be drawn outside its cells by a name.
-43. **GROUP-61** `parley invite` makes the group where there is none and says so, shows the code and the command that
+44. **GROUP-61** `parley invite` makes the group where there is none and says so, shows the code and the command that
     uses it, and prints each machine that joins.
-44. **GROUP-62** A refused join says "The join code is no longer valid" and how to get a new one.
-45. **GROUP-63** `parley join` without a code prints its help page and exits 2.
-46. **GROUP-64** `parley leave` says whether every other machine knows, or how many do.
-47. **GROUP-65** `parley machine list` shows the group below the machines: every member with whether it is this
+45. **GROUP-62** A refused join says "The join code is no longer valid" and how to get a new one.
+46. **GROUP-63** `parley join` without a code prints its help page and exits 2.
+47. **GROUP-64** `parley leave` says whether every other machine knows, or how many do.
+48. **GROUP-65** `parley machine list` shows the group below the machines: every member with whether it is this
     machine, online or not running, and who invited it. The machine table itself holds only members that run.
 
 ### Why it works this way
@@ -195,6 +198,7 @@ sequenceDiagram
 | GROUP-42 | WHEN a standing invitation is held, it MUST stand on from then; one that ran out MUST stay ended. | `framework/crates/group/src/node.rs` `Node::hold_invitation()`, `Node::invitation_left()` | `framework/crates/group/src/node.rs` `an_invitation_stands_while_it_is_held` | implemented |
 | GROUP-43 | A session MUST name each end from the proven key and MUST end for both ends when one releases it. | `framework/crates/group/src/node.rs` `Node::open_session()`, `Shared::accept_session()`, `Line` | `framework/crates/group/src/node.rs` `members_talk_over_a_session` | implemented |
 | GROUP-44 | IF the caller is no member the answering machine knows, THEN it MUST get no session. | `framework/crates/group/src/node.rs` `Shared::accept_session()` | `framework/crates/group/src/node.rs` `only_a_known_member_gets_a_session` | implemented |
+| GROUP-45 | WHERE `group_relay` is set, THE member MUST verify the relay with the operating system's trusted certificates. | `framework/crates/group/src/node.rs` `bind()` | none; tried by hand in simulated networks with a relay whose certificate a test authority signed | implemented |
 | GROUP-50 | THE daemon MUST answer group calls only for a local terminal or editor. | `framework/crates/daemon/src/group.rs` `Daemon::group_call()`; `framework/crates/base/src/protocol/api_v1/daemon/registry.rs` `operations!` | none | implemented |
 | GROUP-51 | WHEN a daemon starts with a saved group, it MUST start the member. | `framework/crates/daemon/src/lib.rs` `start_and_serve()`; `framework/crates/daemon/src/group.rs` `Group::start_saved()` | `framework/tests/tests/groups.rs` `a_member_leaves_and_joins_again` (a member started on demand); none for the start with the daemon | implemented |
 | GROUP-52 | THE invitation MUST stand 20 s after the inviting command last asked and at most 10 minutes. | `framework/crates/daemon/src/group.rs` `Daemon::group_status()`, `INVITATION_HOLD`; `framework/crates/facade/src/group.rs` `invite()` | `framework/tests/tests/groups.rs` `a_code_ends_with_the_command_that_showed_it`; none for the 10 minutes | implemented |
@@ -240,5 +244,8 @@ sequenceDiagram
   nothing about which members are not reachable.
 - Notices of agents that end or fail cross a group like messages do (`internal.deliver_notice`). They can only
   concern an agent the member itself started, which a member cannot do here, so only the failed-send notice occurs.
-- Whether a relayed connection comes back by itself after its relay returns is not known.
-- Not tried yet between real networks, on Windows or on macOS.
+- Tried by hand in simulated networks (namespaces with NAT routers and a relay): two machines joined, listed and
+  exchanged messages in every case. On one LAN, behind two ordinary routers, and with one machine on a public
+  address they went direct and worked with the relay stopped. With symmetric NAT or blocked UDP on one or both
+  sides they need the relay; after it stopped and returned they exchanged messages again within 15 to 65 seconds.
+- Not tried yet on Windows or on macOS.
