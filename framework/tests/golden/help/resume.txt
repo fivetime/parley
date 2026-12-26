@@ -9,7 +9,7 @@ Press Ctrl+] to detach and leave the agent running in the background.
 
 Usage:
   parley resume [--local | --machine <MACHINE>]
-  parley resume [-d|--detach] [--trust] <REFERENCE>
+  parley resume [-d|--detach] [--trust] [--allow-takeover] <REFERENCE>
 
 Examples
   parley resume
@@ -27,5 +27,7 @@ Options
       --machine <MACHINE>  List resumable agents on the specified machine
       --trust              Trust the agent's working directory, so the CLI
                            does not ask (default: the CLI decides)
+      --allow-takeover     Let other agents type into its terminal
+                           (default: only you can)
   -d, --detach             Resume in the background
   -h, --help               Show help

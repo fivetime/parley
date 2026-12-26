@@ -111,6 +111,8 @@ pub(crate) struct StartOrigin {
     pub(crate) unattended: bool,
     /// The person gave `--trust`.
     pub(crate) trust: bool,
+    /// The person gave `--allow-takeover`.
+    pub(crate) takeover: bool,
     pub(crate) deadline: Option<std::time::Instant>,
     pub(crate) wait: StartupWait,
 }
@@ -192,6 +194,8 @@ pub(crate) struct RestartRequest {
     pub(crate) unattended: bool,
     /// The person gave `--trust`.
     pub(crate) trust: bool,
+    /// The person gave `--allow-takeover`.
+    pub(crate) takeover: bool,
     pub(crate) cols: u16,
     pub(crate) rows: u16,
     /// None keeps the colors the agent's screen already has.
@@ -739,6 +743,7 @@ impl Daemon {
             root: root.agent_id,
             root_machine_id: root.machine_id,
             yolo,
+            takeover: origin.takeover,
             request_id: args.request_id.clone(),
             prompt: None,
             location_id: info.location_id.clone(),
@@ -858,6 +863,7 @@ impl Daemon {
                     )));
                 }
             };
+        handle.set_takeover(origin.takeover);
         // A prompt holds the run's messages from before the agent is listed, so that none goes
         // ahead of it.
         let mut watch_prompt = None;
@@ -1490,6 +1496,7 @@ impl Daemon {
                 &committed,
                 &process,
                 yolo,
+                args.takeover,
                 Some(&started_at),
                 digest.as_ref(),
                 launch_command.as_deref(),
@@ -1501,6 +1508,7 @@ impl Daemon {
             return Err(error);
         }
         agent.set_yolo(yolo);
+        agent.set_takeover(args.takeover);
         let (reply, installed) = oneshot::channel();
         let install = AgentCommand::InstallRun {
             run: number,

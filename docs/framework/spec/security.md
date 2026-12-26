@@ -164,6 +164,17 @@ flowchart LR
     any key edit does (SEC-33), and opens no connection. It cannot tell who runs it: what keeps it to a person is
     Windows' own prompt, which someone at the desktop has to accept, and the daemon's rule that only a person adds or
     removes machines. Without a desktop, or when the person declines, nothing is edited.
+48. **SEC-48** Only people type into an agent's terminal, because whoever types there also answers the CLI's
+    permission prompts. An agent's `type_text` and `press_keys` are refused, also its creator's and its own, unless
+    the person who started or resumed the target gave `--allow-takeover`. The choice is one run's: it outlives a
+    daemon restart, and a resume without the option ends it. It is not a setting, and MCP `start_agent` has no such
+    option. The daemon that runs the target refuses, whatever YOLO is; messages, reading a screen and stopping keep
+    their own rules. A daemon from before this rule refuses nothing.
+49. **SEC-49** `parley type` that a managed agent runs in its own shell counts as that agent's typing, and such a
+    command cannot use `--allow-takeover`. The daemon knows it by the processes above the command. This is no
+    sandbox: a process that left the agent's process tree, or one that uses `parley attach`, acts as the person,
+    as every program of the account does (SEC-16). A custom program without a rule is no agent here, so a person
+    can work in a shell that Facade Framework runs.
 
 ### What YOLO adds, per CLI
 
@@ -376,6 +387,8 @@ older first-line rendering. These display choices do not change trust checks, wr
 | SEC-45 | WHEN a settings problem says what it received, THE settings reader MUST show a string only for a setting with fixed choices (`yolo`; an entry's `type`, `icon` and `enabled`) and MUST show any other string as "a string". | `framework/crates/base/src/settings.rs` `Json::shown`, `Json::shown_choice`, `parse`; `framework/crates/rules/src/command_line/entries.rs` `Reader::fill`, `Reader::added_type` | `framework/crates/rules/src/command_line/entries.rs` `a_problem_never_shows_a_string_of_a_free_form_setting` | implemented |
 | SEC-46 | WHERE the platform is Windows, WHEN the Shell starts the services through a scheduled task (NET-56), THE task MUST name the Shell's own account SID as its principal, MUST use the interactive token at the least privilege level, MUST store no password, MUST run at normal priority and MUST be named `Facade Framework start <16 hex>`; THE Shell MUST choose only a session whose user SID equals its own and MUST delete the task after the start. | `framework/crates/base/src/platform/programs/desktop.rs` `task_definition()`, `own_desktop_session()`, `start_in_desktop()` | `framework/crates/base/src/platform/programs/desktop.rs` `sec_46_the_task_runs_as_the_account_while_signed_in_without_a_password`, `net_56_only_a_signed_in_session_of_the_same_account_is_chosen`, `net_56_task_scheduler_takes_the_task_and_deletes_it` | implemented |
 | SEC-47 | WHEN the Shell needs administrator permission to edit the Administrators key file, THE Shell MUST run `parley machine authorized-keys` through Windows' permission prompt. THE command MUST accept only `add <full machine ID> <marker name> <ed25519 key>` or `remove <full machine ID>`, the latter also with `--ask`, with which it raises that prompt itself for a caller that cannot, such as Facade Extension; it MUST name the file itself, MUST write it as SEC-33 says and MUST NOT connect to the daemon or the network. IF the permission is not given, THEN THE Shell MUST report the edit as not made. | `framework/crates/base/src/platform/ssh/authorization.rs` `KeyEdit`; `framework/crates/base/src/platform/ssh/windows.rs` `fixed_authorization_path`, `run_elevated`; `framework/crates/facade/src/machine.rs` `revoke_key_with_permission` | `framework/tests/tests/machines.rs` `sec_47_the_key_edit_command_takes_one_machine_s_edit_and_nothing_else` | implemented |
+| SEC-48 | IF an agent calls `agent.type` for an agent whose run was not started or resumed by a person with `--allow-takeover`, THEN THE daemon that runs the target MUST refuse it before anything is typed. THE choice MUST outlive a daemon restart and MUST end with the run. | `framework/crates/daemon/src/service.rs` `agent_operation`, `takeover_refused`; `framework/crates/base/src/start.rs` `LaunchChoices`; `framework/crates/daemon/src/store/mod.rs` `record_restart` | `framework/tests/tests/takeover.rs` `other_agents_type_only_where_the_person_allowed_it`, `the_choice_outlives_the_daemon_and_ends_with_the_run` | implemented |
+| SEC-49 | WHEN a Shell process below a running managed agent of a known CLI sends typed input, THE daemon MUST take that agent as the caller; IF it asks for `--allow-takeover`, THEN THE daemon MUST refuse the start or resume. | `framework/crates/daemon/src/machine_service.rs` `local_call_caller`, `agent_around` | `framework/tests/tests/takeover.rs` `a_command_an_agent_runs_acts_for_that_agent` | implemented |
 
 ### Invariants
 

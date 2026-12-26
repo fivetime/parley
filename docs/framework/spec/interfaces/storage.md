@@ -13,7 +13,7 @@ here is a published contract change.
 flowchart TD
   H["Facade home"] --> S["facade.json (settings)"]
   H --> F["framework/"]
-  F --> DB["facade.db: SQLite, WAL, user_version 10"]
+  F --> DB["facade.db: SQLite, WAL, user_version 11"]
   F --> SC["screens/AGENT/: checkpoints, logs, current, state"]
   F --> RU["runs/AGENT/RANDOM/: private run folder"]
   F --> LO["logs/daemon.log, logs/keeper.log"]
@@ -32,11 +32,11 @@ service lock. The keeper owns its log and lock. Each home is independent: two ho
    daemon that holds the home's service lock through one write connection. The Shell may open it read-only to name
    machines while no daemon runs. A shared session hook also reads only the active run's existing rule, PID
    and birth identity through the daemon library; it neither migrates nor writes the database. The daemon's connection uses a 2,000 KiB page-cache target on all three platforms.
-3. **STORE-3** The store's format version is SQLite's `user_version`, now 10. It is independent of the daemon and
+3. **STORE-3** The store's format version is SQLite's `user_version`, now 11. It is independent of the daemon and
    keeper API versions.
 4. **STORE-4** An older store migrates in one transaction that also writes the new `user_version`. A failed
    migration rolls back and the store does not open.
-5. **STORE-5** A store at version 10 or later opens without migration. A row this build cannot read stays as it is,
+5. **STORE-5** A store at version 11 or later opens without migration. A row this build cannot read stays as it is,
    and its agent ID stays reserved. Earlier releases read the tables and columns they understand.
 6. **STORE-6** A nonempty development store without `saved_connections` is refused before anything is written, and
    its database and WAL are left as they were.
@@ -166,8 +166,9 @@ authenticated table for the hop in question.
 | below 8 | 8 adds `saved_connections.remote_reader` and `agents.session_name`, both nullable (NET-54, DAPI-17) |
 | below 9 | `native_relay_bindings` and the nullable `machine.legacy_relay_scope` and `machine.legacy_relay_cutoff`. A version 8 home with a surviving keeper run saves the new daemon's process-birth cutoff for old relays (SEC-25). |
 | below 10 | `messages.seen`, nullable: what Facade Framework saw of the recipient's input, which a delivery's `seen` gives |
+| below 11 | `agents.takeover`, nullable: whether the run takes input from other agents (SEC-48); empty means no |
 
-The steps run in this order in one transaction (`migrate`), which then writes `user_version` 10.
+The steps run in this order in one transaction (`migrate`), which then writes `user_version` 11.
 A new store creates the first tables and then runs the same steps, so a new store and a migrated
 one have the same tables. A store at version 7 keeps its rows, and `agents.session_name` starts
 null until the daemon reads the name again.

@@ -25,7 +25,7 @@ mod viewers;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -441,6 +441,8 @@ struct Shared {
     record: Mutex<Record>,
     /// The run that newly admitted input is for, advanced before its terminal is installed.
     run: AtomicU64,
+    /// Whether other agents may type into the run's terminal.
+    takeover: AtomicBool,
 }
 
 struct Record {
@@ -511,6 +513,7 @@ impl Shared {
                 sent,
             }),
             run: AtomicU64::new(FIRST_RUN),
+            takeover: AtomicBool::new(false),
         }
     }
 }
@@ -786,6 +789,16 @@ impl AgentHandle {
     /// Records the committed YOLO setting for a resumed run.
     pub(crate) fn set_yolo(&self, yolo: bool) {
         self.shared.record.lock().unwrap().info.yolo = yolo;
+    }
+
+    /// Whether the person who started or resumed the run lets other agents type into it.
+    pub(crate) fn takeover(&self) -> bool {
+        self.shared.takeover.load(Ordering::Acquire)
+    }
+
+    /// Records the committed `--allow-takeover` of a run.
+    pub(crate) fn set_takeover(&self, takeover: bool) {
+        self.shared.takeover.store(takeover, Ordering::Release);
     }
 
     /// Applies a guest's committed name. A guest has no actor to take the rename command.

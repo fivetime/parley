@@ -67,6 +67,9 @@ Options
       --trust                Trust the working directory, so the CLI does not
                              ask. Some CLIs remember this. It does not skip
                              permission prompts (default: the CLI decides)
+      --allow-takeover       Let other agents type and press keys in this
+                             agent's terminal, which also lets them answer
+                             its permission prompts (default: only you can)
   -d, --detach               Start in the background
   -h, --help                 Show help"#,
 };
@@ -124,6 +127,8 @@ Start options (put them before the CLI name)
       --worktree <BRANCH>    Work in a new Git worktree
       --trust                Trust the working directory (default: the CLI
                              decides)
+      --allow-takeover       Let other agents type into its terminal
+                             (default: only you can)
 
 Run 'parley <COMMAND> --help' for examples and options.
 Learn more at https://github.com/fivetime/parley"#,
@@ -188,7 +193,7 @@ terminal. Add '-d' to resume in the background.
 Press Ctrl+] to detach and leave the agent running in the background."#,
         usage: r#"Usage:
   parley resume [--local | --machine <MACHINE>]
-  parley resume [-d|--detach] [--trust] <REFERENCE>"#,
+  parley resume [-d|--detach] [--trust] [--allow-takeover] <REFERENCE>"#,
         examples: r#"  parley resume
   parley resume --local
   parley resume --machine devbox
@@ -203,6 +208,8 @@ Options
       --machine <MACHINE>  List resumable agents on the specified machine
       --trust              Trust the agent's working directory, so the CLI
                            does not ask (default: the CLI decides)
+      --allow-takeover     Let other agents type into its terminal
+                           (default: only you can)
   -d, --detach             Resume in the background
   -h, --help               Show help"#,
     },

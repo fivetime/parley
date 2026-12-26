@@ -875,6 +875,7 @@ fn record(id: &str) -> AgentRecord {
         root: id.into(),
         root_machine_id: "test-machine".into(),
         yolo: false,
+        takeover: false,
         request_id: None,
         prompt: None,
         location_id: facade_base::model::machine::location_id("/w"),

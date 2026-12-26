@@ -3021,7 +3021,7 @@ fn relay_keeps_the_original_answers_to_a_committed_read_and_key_during_upgrade()
     home.start_facade_with(&[("FACADE_TEST_GATES", "mcp-inbox-answer,before-type-input")]);
     let key_log = home.project.join("keys");
     let reader = home.start_named_fake("reader", &[]);
-    let target = home.start_named_fake("target", &[("FAKECLI_KEYS", key_log.to_str().unwrap())]);
+    let target = home.start_takeover_fake("target", &[("FAKECLI_KEYS", key_log.to_str().unwrap())]);
     home.release_gate("before-type-input");
     home.run_facade_ok(&["type", "reader", "hold the inbox"]);
     assert!(wait_until(secs(10), || home

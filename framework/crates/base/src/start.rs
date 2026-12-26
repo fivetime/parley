@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 pub const LAUNCH_CONTEXT: &str = "FACADE_LAUNCH_CONTEXT";
 const UNATTENDED: &str = "FACADE_LAUNCH_UNATTENDED";
 const TRUST: &str = "FACADE_LAUNCH_TRUST";
+const TAKEOVER: &str = "FACADE_LAUNCH_TAKEOVER";
 
 /// What a person chose for a launch on Shell's command line.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -17,12 +18,18 @@ pub struct LaunchChoices {
     pub unattended: bool,
     /// `--trust`: the person trusts the folder the CLI starts in.
     pub trust: bool,
+    /// `--allow-takeover`: other agents may type into this agent's terminal.
+    pub takeover: bool,
 }
 
 impl LaunchChoices {
     /// Carries the choices in the launch environment, in place of any it holds.
     pub fn carry(self, env: &mut BTreeMap<String, String>) {
-        for (name, chosen) in [(UNATTENDED, self.unattended), (TRUST, self.trust)] {
+        for (name, chosen) in [
+            (UNATTENDED, self.unattended),
+            (TRUST, self.trust),
+            (TAKEOVER, self.takeover),
+        ] {
             if chosen {
                 env.insert(name.into(), "1".into());
             } else {
@@ -37,7 +44,13 @@ impl LaunchChoices {
         Self {
             unattended: chosen(UNATTENDED),
             trust: chosen(TRUST),
+            takeover: chosen(TAKEOVER),
         }
+    }
+
+    /// Whether the launch environment asks for `--allow-takeover`, which it keeps.
+    pub fn asks_for_takeover(env: &BTreeMap<String, String>) -> bool {
+        env.get(TAKEOVER).is_some_and(|chosen| chosen == "1")
     }
 }
 

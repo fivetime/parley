@@ -488,8 +488,9 @@ pub fn error_words(detail: Option<&StateDetail>, tools: Option<ToolsReason>) -> 
     }
 }
 
-pub const ANSWER_WAIT: &str =
-    "Use `read_screen` to inspect the prompt, then `press_keys` or `type_text` to respond.";
+pub const ANSWER_WAIT: &str = "Use `read_screen` to inspect the prompt, then ask the person to \
+     answer it in the agent's terminal. Facade Framework refuses `press_keys` and `type_text` unless \
+     a person started the agent with `--allow-takeover`.";
 
 /// The latest submission through an agent's terminal, from a person, an `agent.type` call with
 /// `enter`, or a message Facade Framework delivered.

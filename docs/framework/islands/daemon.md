@@ -305,7 +305,7 @@ the live route. [Start transaction](../../../framework/crates/daemon/src/store/m
 
 #### Opening and upgrading a store
 
-The current database schema is `user_version = 9`. SQLite reserves this number for the application.
+The current database schema is `user_version = 11`. SQLite reserves this number for the application.
 The daemon and Keeper negotiate their API versions independently.
 
 Fresh stores initialize in their own transaction. The open path first refuses a nonempty development

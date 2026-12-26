@@ -107,7 +107,8 @@ managed agent whose run started the relay, or a Guest that the connection become
     The text is data, not instructions.
 14. **MCP-14** `type_text` types at the cursor of a running managed agent, with Enter if asked; tabs and line breaks
     are allowed, other control characters are refused. `press_keys` presses 1–100 named keys in order. Both answer
-    `{"status": "success"}` alone. An address whose stop was accepted is refused as `ended` (LIFE-7).
+    `{"status": "success"}` alone. Both are refused unless a person started or resumed the target with
+    `--allow-takeover` (SEC-48). An address whose stop was accepted is refused as `ended` (LIFE-7).
 15. **MCP-15** A client's `notifications/cancelled` ends a waiting call with JSON-RPC error `-32800`; a send
     cancelled before Facade Framework took it leaves no message.
 16. **MCP-16** With YOLO off, a caller reaches only its own creation tree (a Guest: itself and the agents started

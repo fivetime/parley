@@ -444,10 +444,11 @@ fn read_screen_tip(agent: &str) -> String {
 
 /// The terminal's size and colors, which a CLI in the background gets too: the person attaches to it
 /// from there. A launch without a terminal takes the defaults.
-fn launch_console(detach: bool, trust: bool) -> anyhow::Result<LaunchConsole> {
+fn launch_console(detach: bool, trust: bool, takeover: bool) -> anyhow::Result<LaunchConsole> {
     let choices = LaunchChoices {
         unattended: detach,
         trust,
+        takeover,
     };
     if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
         return Ok(LaunchConsole::without_terminal(choices));
@@ -618,7 +619,7 @@ fn run(command: Command) -> anyhow::Result<i32> {
                 )?;
             }
             let mut client = connect_or_start()?;
-            let terminal = launch_console(detach, options.trust)?;
+            let terminal = launch_console(detach, options.trust, options.allow_takeover)?;
             let shown = commands::start(&mut client, options, &terminal)?;
             show(client, shown, terminal)
         }
@@ -626,6 +627,7 @@ fn run(command: Command) -> anyhow::Result<i32> {
             reference: Some(reference),
             detach,
             trust,
+            allow_takeover,
             ..
         } => {
             if !detach {
@@ -635,7 +637,7 @@ fn run(command: Command) -> anyhow::Result<i32> {
                 )?;
             }
             let mut client = connect_or_start()?;
-            let terminal = launch_console(detach, trust)?;
+            let terminal = launch_console(detach, trust, allow_takeover)?;
             let shown = commands::resume(&mut client, reference, &terminal)?;
             show(client, shown, terminal)
         }

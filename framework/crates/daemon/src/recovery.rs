@@ -377,6 +377,7 @@ impl Daemon {
         };
         let handle =
             agent::spawn(actor, rx, tx, self.changes.clone())?.with_start_prompt(record.prompt);
+        handle.set_takeover(record.takeover);
         steps.fetch_add(1, Ordering::Relaxed);
         Ok(Recovered {
             handle,
@@ -399,7 +400,7 @@ impl Daemon {
         };
         blocking_in_place(|| {
             self.store
-                .record_restart(id, &process, record.yolo, None, None, None)
+                .record_restart(id, &process, record.yolo, false, None, None, None)
         })?;
         log(
             "info",
@@ -409,6 +410,8 @@ impl Daemon {
         record.run_birth = Some(process.birth);
         record.exit = None;
         record.creator_stop = false;
+        // Whether that resume had `--allow-takeover` was never committed.
+        record.takeover = false;
         Ok(())
     }
 

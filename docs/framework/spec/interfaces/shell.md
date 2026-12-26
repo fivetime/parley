@@ -109,10 +109,10 @@ reach Facade Framework. A command then connects to the daemon of its Facade home
 
 | Command | Usage | Notes |
 | --- | --- | --- |
-| `start` | `parley start [OPTIONS] <CLI> [CLI_ARGS]...` | `-n/--name`, `--machine`, `--workdir`, `--worktree`, `--trust`, `-d/--detach`; `--machine` installs or upgrades Facade Framework there when needed (DAPI-15, DAPI-44) |
+| `start` | `parley start [OPTIONS] <CLI> [CLI_ARGS]...` | `-n/--name`, `--machine`, `--workdir`, `--worktree`, `--trust`, `--allow-takeover` (SEC-48), `-d/--detach`; `--machine` installs or upgrades Facade Framework there when needed (DAPI-15, DAPI-44) |
 | `list` | `parley list [--local \| --machine <MACHINE>]` | Running managed agents and connected Guests, newest first |
 | `stop` | `parley stop <AGENT>...`, `--local`, `--machine <MACHINE>`, `--all` | Records, screens and inboxes are kept; agents it started keep running |
-| `resume` | `parley resume [--local \| --machine <MACHINE>]`; `parley resume [-d] [--trust] <REFERENCE>` | Lists, or resumes one; resuming onto another machine installs or upgrades Facade Framework there when needed |
+| `resume` | `parley resume [--local \| --machine <MACHINE>]`; `parley resume [-d] [--trust] [--allow-takeover] <REFERENCE>` | Lists, or resumes one; resuming onto another machine installs or upgrades Facade Framework there when needed |
 | `rename` | `parley rename <AGENT> <NAME>` | Running or ended agent, or connected Guest; the reference stays |
 | `attach` | `parley attach <AGENT>` | Running managed agent; Ctrl+] detaches |
 | `send` | `parley send [-w \| -r] [-t <SECONDS>] <RECIPIENT> <TEXT>` | `-w/--wait-delivery`, `-r/--wait-reply`, `-t/--timeout` |

@@ -79,6 +79,8 @@ pub(crate) struct StartOptions {
     pub(crate) worktree: Option<String>,
     #[arg(long)]
     pub(crate) trust: bool,
+    #[arg(long)]
+    pub(crate) allow_takeover: bool,
     #[arg(value_name = "CLI", trailing_var_arg = true, num_args = 1..)]
     pub(crate) cli_and_args: Vec<String>,
 }
@@ -117,6 +119,8 @@ pub(crate) enum Command {
         detach: bool,
         #[arg(long)]
         trust: bool,
+        #[arg(long)]
+        allow_takeover: bool,
         #[arg(value_name = "REFERENCE")]
         reference: Option<String>,
     },
@@ -483,7 +487,7 @@ fn with_implied_start(argv: &[OsString]) -> Option<Vec<OsString>> {
     let program = loop {
         let word = words.next()?.to_str()?;
         match word {
-            "-d" | "--detach" | "--trust" => {}
+            "-d" | "--detach" | "--trust" | "--allow-takeover" => {}
             "-n" | "--name" | "--machine" | "--workdir" | "--worktree" => {
                 words.next()?;
             }
@@ -982,6 +986,7 @@ fn validate(page: &Page, command: &Command) -> Result<(), ParseError> {
             machine,
             detach,
             trust,
+            allow_takeover,
             reference,
         } => {
             if *local && machine.is_some() {
@@ -991,11 +996,13 @@ fn validate(page: &Page, command: &Command) -> Result<(), ParseError> {
                     &format!("Usage: {}", listing.trim_start()),
                 ));
             }
-            if (*detach || *trust || reference.is_some()) && (*local || machine.is_some()) {
+            if (*detach || *trust || *allow_takeover || reference.is_some())
+                && (*local || machine.is_some())
+            {
                 let option = if *local { "--local" } else { "--machine" };
                 return Err(usage(format!(
                     "Error: '{option}' is only available when listing resumable agents and saved sessions.\n  \
-                     Tip: Use it without '-d', '--trust' or <REFERENCE>.\n{}\n{}",
+                     Tip: Use it without '-d', '--trust', '--allow-takeover' or <REFERENCE>.\n{}\n{}",
                     page.usage,
                     help_tip(page)
                 )));
@@ -1003,15 +1010,23 @@ fn validate(page: &Page, command: &Command) -> Result<(), ParseError> {
             if *trust && reference.is_none() {
                 return Err(usage(
                     "Error: '--trust' requires an agent or saved session to resume.\n\
-                     Usage: parley resume [-d|--detach] [--trust] <REFERENCE>\n\
+                     Usage: parley resume [-d|--detach] [--trust] [--allow-takeover] <REFERENCE>\n\
                      Example: parley resume -d --trust a5@laptop\n  \
+                     Tip: Run 'parley resume' to find resumable agents and saved sessions.",
+                ));
+            }
+            if *allow_takeover && reference.is_none() {
+                return Err(usage(
+                    "Error: '--allow-takeover' requires an agent or saved session to resume.\n\
+                     Usage: parley resume [-d|--detach] [--trust] [--allow-takeover] <REFERENCE>\n\
+                     Example: parley resume --allow-takeover a5@laptop\n  \
                      Tip: Run 'parley resume' to find resumable agents and saved sessions.",
                 ));
             }
             if *detach && reference.is_none() {
                 return Err(usage(
                     "Error: '-d' requires an agent or saved session to resume.\n\
-                     Usage: parley resume [-d|--detach] [--trust] <REFERENCE>\n\
+                     Usage: parley resume [-d|--detach] [--trust] [--allow-takeover] <REFERENCE>\n\
                      Example: parley resume -d a5@laptop\n  \
                      Tip: Run 'parley resume' to find resumable agents and saved sessions.",
                 ));
@@ -1294,6 +1309,7 @@ mod tests {
     fn a_known_agent_program_implies_start() {
         let implied = |text: &str| with_implied_start(&words(text));
         for given in [
+            "--allow-takeover -d claude",
             "claude",
             "codex --model x",
             "-n bob --machine control1 agy",

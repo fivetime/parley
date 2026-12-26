@@ -835,6 +835,7 @@ impl Daemon {
                     launch: LaunchOrigin::Person,
                     unattended: args.choices.unattended,
                     trust: args.choices.trust,
+                    takeover: args.choices.takeover,
                     wait,
                 };
                 let started = self
@@ -909,6 +910,7 @@ impl Daemon {
                     from_login_shell,
                     unattended: args.choices.unattended,
                     trust: args.choices.trust,
+                    takeover: args.choices.takeover,
                     cols: args.cols,
                     rows: args.rows,
                     colors: args.colors.map(crate::presence::launch_colors),

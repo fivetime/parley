@@ -237,7 +237,7 @@
               "idempotentHint": false,
               "openWorldHint": false
             },
-            "description": "Type text at the cursor of a managed agent's terminal, optionally followed by Enter.\nInput may go into a draft or menu. Use read_screen if the input state is unclear. For messages, use send_message, which waits for the terminal to accept them.",
+            "description": "Type text at the cursor of a managed agent's terminal, optionally followed by Enter.\nInput may go into a draft or menu. Use read_screen if the input state is unclear. For messages, use send_message, which waits for the terminal to accept them.\nRefused unless a person started the agent with --allow-takeover.",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -272,7 +272,7 @@
               "idempotentHint": false,
               "openWorldHint": false
             },
-            "description": "Press keys in order in a managed agent's terminal.\nThey affect the current focus, including drafts and menus. Use read_screen if the input state or result is unclear.",
+            "description": "Press keys in order in a managed agent's terminal.\nThey affect the current focus, including drafts and menus. Use read_screen if the input state or result is unclear.\nRefused unless a person started the agent with --allow-takeover.",
             "inputSchema": {
               "type": "object",
               "properties": {
@@ -605,11 +605,25 @@
       }
     }
   },
+  "type_text to an agent started without --allow-takeover": {
+    "call": {
+      "tool": "type_text",
+      "arguments": {
+        "agent": "helper",
+        "text": "hello there"
+      }
+    },
+    "response": {
+      "status": "failure",
+      "reason": "refused",
+      "message": "a3@golden-host does not take input from other agents; nothing was typed. Use send_message to write to it. Only a person can allow this, by starting or resuming it with --allow-takeover"
+    }
+  },
   "type_text": {
     "call": {
       "tool": "type_text",
       "arguments": {
-        "agent": "a3@golden-host",
+        "agent": "a4@golden-host",
         "text": "hello there",
         "enter": true
       }
@@ -636,7 +650,7 @@
     "call": {
       "tool": "type_text",
       "arguments": {
-        "agent": "helper",
+        "agent": "desk",
         "text": "",
         "enter": true
       }
@@ -651,7 +665,7 @@
     "call": {
       "tool": "type_text",
       "arguments": {
-        "agent": "helper",
+        "agent": "desk",
         "text": "before\u001bafter"
       }
     },
@@ -665,7 +679,7 @@
     "call": {
       "tool": "press_keys",
       "arguments": {
-        "agent": "a3@golden-host",
+        "agent": "a4@golden-host",
         "keys": [
           "h",
           "i",
@@ -681,7 +695,7 @@
     "call": {
       "tool": "press_keys",
       "arguments": {
-        "agent": "helper",
+        "agent": "desk",
         "keys": [
           "Escape",
           "Return",
@@ -702,7 +716,7 @@
     "call": {
       "tool": "press_keys",
       "arguments": {
-        "agent": "helper",
+        "agent": "desk",
         "keys": [
           "Hyper+Q"
         ]
@@ -718,14 +732,14 @@
     "call": {
       "tool": "read_screen",
       "arguments": {
-        "agent": "a3@golden-host"
+        "agent": "a4@golden-host"
       }
     },
     "response": {
       "status": "success",
       "data": {
-        "agent_id": "a3",
-        "address": "a3@golden-host",
+        "agent_id": "a4",
+        "address": "a4@golden-host",
         "process": "running",
         "observed_at": "<time>",
         "buffer": "normal",
@@ -740,7 +754,7 @@
     "call": {
       "tool": "press_keys",
       "arguments": {
-        "agent": "helper",
+        "agent": "desk",
         "keys": [
           "Esc"
         ]
@@ -754,7 +768,7 @@
     "call": {
       "tool": "read_screen",
       "arguments": {
-        "agent": "helper",
+        "agent": "desk",
         "lines": "12"
       }
     },
@@ -768,7 +782,7 @@
     "call": {
       "tool": "read_screen",
       "arguments": {
-        "agent": "helper",
+        "agent": "desk",
         "last": 4
       }
     },
@@ -782,7 +796,7 @@
     "call": {
       "tool": "read_screen",
       "arguments": {
-        "agent": "helper",
+        "agent": "desk",
         "last": 4,
         "lines": 4
       }
@@ -797,15 +811,15 @@
     "call": {
       "tool": "read_screen",
       "arguments": {
-        "agent": "helper",
+        "agent": "desk",
         "lines": 4
       }
     },
     "response": {
       "status": "success",
       "data": {
-        "agent_id": "a3",
-        "address": "a3@golden-host",
+        "agent_id": "a4",
+        "address": "a4@golden-host",
         "process": "running",
         "observed_at": "<time>",
         "buffer": "normal",
@@ -936,7 +950,7 @@
     "response": {
       "status": "success",
       "data": {
-        "id": "a4@golden-host",
+        "id": "a5@golden-host",
         "name": "twin",
         "folder": "<test>/project",
         "machine_id": "<machine ID>"
@@ -954,7 +968,7 @@
     "response": {
       "status": "success",
       "data": {
-        "id": "a5@golden-host",
+        "id": "a6@golden-host",
         "name": "defaulted",
         "folder": "<test>/project",
         "machine_id": "<machine ID>"
@@ -973,7 +987,7 @@
     "response": {
       "status": "success",
       "data": {
-        "id": "a6@golden-host",
+        "id": "a7@golden-host",
         "name": "relative",
         "folder": "<test>/project/inside",
         "machine_id": "<machine ID>"

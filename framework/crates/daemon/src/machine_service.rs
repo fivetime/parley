@@ -352,6 +352,57 @@ impl Daemon {
         }
     }
 
+    /// The caller of one local call. SEC-49: a `parley` command that a managed agent runs in its own
+    /// shell acts for that agent where it types into a terminal, and cannot choose
+    /// `--allow-takeover`, which is a person's.
+    pub(crate) fn local_call_caller(
+        &self,
+        client: &Client,
+        call: &wire::DaemonCall,
+    ) -> Result<wire::Caller, ErrorBody> {
+        let asks_for_takeover = |env: &Option<std::collections::BTreeMap<String, String>>| {
+            env.as_ref()
+                .is_some_and(facade_base::start::LaunchChoices::asks_for_takeover)
+        };
+        let (types, chooses) = match call {
+            // Attach sends a person's keys raw.
+            wire::DaemonCall::AgentType(args) => (
+                !matches!(args.input, wire::TerminalInput::Raw { .. }),
+                false,
+            ),
+            wire::DaemonCall::AgentStart(args) => (false, asks_for_takeover(&args.env)),
+            wire::DaemonCall::AgentResume(args) => (false, asks_for_takeover(&args.env)),
+            _ => (false, false),
+        };
+        if (types || chooses)
+            && client.kind == wire::ClientKind::Terminal
+            && let Some(agent) = client.peer_pid.and_then(|pid| self.agent_around(pid))
+        {
+            if chooses {
+                return Err(ErrorBody::refused(
+                    "Only a person can use --allow-takeover; an agent ran this command",
+                ));
+            }
+            return Ok(agent_caller(&agent));
+        }
+        self.local_caller(client)
+    }
+
+    /// The running agent of a known CLI that process `pid` descends from. A custom program, such as
+    /// a shell a person works in, is no agent that acts by itself.
+    fn agent_around(&self, pid: u32) -> Option<ManagedAgent> {
+        let line = facade_base::unix_process::ancestors(pid);
+        let agents: Vec<_> = self.agents.lock().unwrap().values().cloned().collect();
+        let running: Vec<ManagedAgent> = agents
+            .iter()
+            .filter(|agent| !agent.is_guest() && agent.rule().is_some())
+            .map(|agent| agent.info())
+            .filter(|info| info.process == facade_base::process::ProcessState::Running)
+            .collect();
+        line.iter()
+            .find_map(|up| running.iter().find(|info| info.pid == Some(*up)).cloned())
+    }
+
     fn saved_ssh(&self) -> Result<Vec<SavedSsh>, ErrorBody> {
         blocking_in_place(|| self.store.saved_ssh()).map_err(ErrorBody::internal)
     }

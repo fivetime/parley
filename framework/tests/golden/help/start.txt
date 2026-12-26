@@ -37,5 +37,8 @@ Options
       --trust                Trust the working directory, so the CLI does not
                              ask. Some CLIs remember this. It does not skip
                              permission prompts (default: the CLI decides)
+      --allow-takeover       Let other agents type and press keys in this
+                             agent's terminal, which also lets them answer
+                             its permission prompts (default: only you can)
   -d, --detach               Start in the background
   -h, --help                 Show help

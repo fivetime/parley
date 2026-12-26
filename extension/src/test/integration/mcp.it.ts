@@ -7,7 +7,7 @@ import * as fs from 'fs';
 import * as net from 'net';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import type { Response, DaemonHelloParams, InspectResult, ScreenText } from '../../base/frameworkProtocol';
+import type { Response, DaemonHelloParams, InspectResult, ScreenText, TerminalInput } from '../../base/frameworkProtocol';
 import { lineReader } from '../../base/lines';
 import { unspun } from '../../base/tabSpinner';
 import { frameworkCall, frameworkSocket, normalizeDriveLetter } from './editors';
@@ -101,6 +101,11 @@ function terminalInputOf(alias: string): string {
 }
 
 const phases = new Map<string, number>();
+
+/** Types into an agent's terminal as the person does; agents may not (SEC-48). */
+async function personTypes(address: string, input: TerminalInput): Promise<void> {
+	await frameworkCall(process.env.FACADE_HOME!, 'agent.type', { target: address, input });
+}
 
 interface Step {
 	readonly tool: string;
@@ -400,9 +405,7 @@ const EIGHT = [ 'start_agent', 'list_agents', 'stop_agent', 'send_message', 'rea
 			{ tool: 'read_screen', arguments: { agent: reviewer.address }, until: reviewer.prompt },
 			{ tool: 'read_screen', arguments: { agent: verifier.address }, until: verifier.prompt },
 			{ tool: 'type_text', arguments: { agent: reviewer.address, text: typed, enter: false } },
-			{ tool: 'read_screen', arguments: { agent: reviewer.address }, until: typed },
-			{ tool: 'press_keys', arguments: { agent: reviewer.address, keys: ['Ctrl+U'] } },
-			{ tool: 'read_screen', arguments: { agent: reviewer.address }, until: reviewer.prompt, untilAbsent: 'typed by its creator' }
+			{ tool: 'press_keys', arguments: { agent: reviewer.address, keys: ['Ctrl+U'] } }
 		]);
 		for (const [index, helper] of references.entries()) {
 			const screen = ran.content('read_screen', index);
@@ -410,13 +413,12 @@ const EIGHT = [ 'start_agent', 'list_agents', 'stop_agent', 'send_message', 'rea
 			assert.deepStrictEqual([screen.data.address, screen.data.agent_id], [helper.address, helper.address.split('@')[0]]);
 			assert.ok(screen.data.text.includes(helper.prompt), 'the intended helper\'s prompt is returned inline');
 		}
-		assert.strictEqual(ran.content('type_text')?.status, 'success', JSON.stringify(ran.content('type_text')));
-		assert.ok(ran.content('read_screen', 2)?.data.text.includes(typed), 'direct text is a draft in its box');
-		assert.strictEqual(terminalInputOf(reviewer.alias).split(typed).length - 1, 1, 'the intended process received the exact Unicode text once');
+		// SEC-48: only a person's `--allow-takeover` lets an agent type into another, its creator included.
+		assert.strictEqual(ran.content('type_text')?.reason, 'refused', JSON.stringify(ran.content('type_text')));
+		assert.strictEqual(ran.content('press_keys')?.reason, 'refused', JSON.stringify(ran.content('press_keys')));
+		assert.ok(!terminalInputOf(reviewer.alias).includes(typed), 'the refused text never reached the helper');
 		assert.ok(!terminalInputOf(verifier.alias).includes(typed), 'the second helper received none of the typed text');
 		assert.ok(!received(reviewer.alias).some(text => text.includes(typed)), 'the typed text was never submitted');
-		assert.strictEqual(ran.content('press_keys')?.status, 'success', JSON.stringify(ran.content('press_keys')));
-		assert.ok(!JSON.stringify(ran.content('read_screen', 3)).includes('typed by its creator'), 'Ctrl+U cleared it');
 		const stopped = await script(alias, references.map(child => ({ tool: 'stop_agent', arguments: { agent: child.address } })));
 		references.forEach((_, index) => assert.strictEqual(stopped.content('stop_agent', index)?.status, 'success'));
 		const input = terminalInputOf(alias);
@@ -442,10 +444,7 @@ const EIGHT = [ 'start_agent', 'list_agents', 'stop_agent', 'send_message', 'rea
 			agents.push(recipient);
 			assertTools(recipient.alias);
 			const draft = 'Held Facade Framework MCP draft';
-			const pasted = await script(sender.alias, [
-				{ tool: 'type_text', arguments: { agent: recipient.address, text: draft, enter: false } },
-			]);
-			assert.strictEqual(pasted.content('type_text')?.status, 'success');
+			await personTypes(recipient.address, { kind: 'text', text: draft });
 			const inspect = async () => (await frameworkCall(process.env.FACADE_HOME!, 'agent.inspect', { target: recipient.address })).input;
 			await until('the Facade Framework to recognize the recipient draft', async () => (await inspect()).state === 'draft' || undefined, 10_000);
 			const rawBytes = () => fs.readFileSync(`${RECORD}.bytes.${recipient.alias}`);
@@ -477,11 +476,10 @@ const EIGHT = [ 'start_agent', 'list_agents', 'stop_agent', 'send_message', 'rea
 			assert.deepStrictEqual(received(recipient.alias), [], 'nothing was submitted over the held draft');
 			assert.strictEqual((await inspect()).state, 'draft');
 
+			await personTypes(recipient.address, { kind: 'keys', keys: ['Ctrl+U'] });
 			const cleared = await script(sender.alias, [
-				{ tool: 'press_keys', arguments: { agent: recipient.address, keys: ['Ctrl+U'] } },
 				{ tool: 'read_screen', arguments: { agent: recipient.address }, untilAbsent: draft },
 			]);
-			assert.strictEqual(cleared.content('press_keys')?.status, 'success');
 			const screen = cleared.content('read_screen');
 			assert.strictEqual(screen?.status, 'success');
 			assert.ok(!screen.data.text.includes(draft), 'the draft cleared');
@@ -525,13 +523,14 @@ const EIGHT = [ 'start_agent', 'list_agents', 'stop_agent', 'send_message', 'rea
 		])).content('send_message');
 		await expectSent(sent, childAlias, target);
 		await expectSubmitted(childAlias, greeting);
-		const drafted = await script(alias, [
+		const greeted = await script(alias, [
 			{ tool: 'read_screen', arguments: { agent: '$child' }, until: 'Two lines, one message.' },
-			{ tool: 'type_text', arguments: { agent: '$child', text: 'half-written' } },
+		]);
+		await personTypes(target, { kind: 'text', text: 'half-written' });
+		await script(alias, [
 			{ tool: 'read_screen', arguments: { agent: '$child' }, until: 'half-written' },
 		]);
-		assert.ok(drafted.content('read_screen')?.data.text.includes('Two lines, one message.'));
-		assert.strictEqual(drafted.content('type_text')?.status, 'success');
+		assert.ok(greeted.content('read_screen')?.data.text.includes('Two lines, one message.'));
 		const inspectInput = async () => (await frameworkCall(process.env.FACADE_HOME!, 'agent.inspect', { target })).input;
 		await until('Framework to recognize the listener’s draft', async () => (await inspectInput()).state === 'draft' || undefined, 10_000);
 		const rawBytes = () => fs.readFileSync(`${RECORD}.bytes.${childAlias}`);
@@ -557,11 +556,10 @@ const EIGHT = [ 'start_agent', 'list_agents', 'stop_agent', 'send_message', 'rea
 		assert.deepStrictEqual(rawBytes(), before, 'no terminal bytes reached the listener during the blocked send');
 		assert.strictEqual((await inspectInput()).state, 'draft', 'Facade Framework still sees the original draft');
 
+		await personTypes(target, { kind: 'keys', keys: ['Ctrl+U'] });
 		const cleared = await script(alias, [
-			{ tool: 'press_keys', arguments: { agent: '$child', keys: ['Ctrl+U'] } },
 			{ tool: 'read_screen', arguments: { agent: '$child' }, untilAbsent: 'half-written' },
 		]);
-		assert.strictEqual(cleared.content('press_keys')?.status, 'success');
 		const screenAfterClear = cleared.content('read_screen');
 		assert.strictEqual(screenAfterClear?.status, 'success', JSON.stringify(screenAfterClear));
 		assert.ok(!screenAfterClear.data.text.includes('half-written'), 'the draft cleared');

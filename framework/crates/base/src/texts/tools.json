@@ -206,7 +206,7 @@
       "idempotentHint": false,
       "openWorldHint": false
     },
-    "description": "Type text at the cursor of a managed agent's terminal, optionally followed by Enter.\nInput may go into a draft or menu. Use read_screen if the input state is unclear. For messages, use send_message, which waits for the terminal to accept them.",
+    "description": "Type text at the cursor of a managed agent's terminal, optionally followed by Enter.\nInput may go into a draft or menu. Use read_screen if the input state is unclear. For messages, use send_message, which waits for the terminal to accept them.\nRefused unless a person started the agent with --allow-takeover.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -241,7 +241,7 @@
       "idempotentHint": false,
       "openWorldHint": false
     },
-    "description": "Press keys in order in a managed agent's terminal.\nThey affect the current focus, including drafts and menus. Use read_screen if the input state or result is unclear.",
+    "description": "Press keys in order in a managed agent's terminal.\nThey affect the current focus, including drafts and menus. Use read_screen if the input state or result is unclear.\nRefused unless a person started the agent with --allow-takeover.",
     "inputSchema": {
       "type": "object",
       "properties": {

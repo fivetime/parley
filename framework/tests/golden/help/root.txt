@@ -52,6 +52,8 @@ Start options (put them before the CLI name)
       --worktree <BRANCH>    Work in a new Git worktree
       --trust                Trust the working directory (default: the CLI
                              decides)
+      --allow-takeover       Let other agents type into its terminal
+                             (default: only you can)
 
 Run 'parley <COMMAND> --help' for examples and options.
 Learn more at https://github.com/fivetime/parley

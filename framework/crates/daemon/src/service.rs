@@ -234,7 +234,7 @@ impl server::Service for Daemon {
         self: &Arc<Self>,
         hello: wire::HelloParams,
         api_version: ApiVersion,
-        _peer_pid: Option<u32>,
+        peer_pid: Option<u32>,
     ) -> Result<(wire::HelloResult, Client, ()), api_v1::ErrorBody> {
         let result = wire::HelloResult {
             api_version,
@@ -256,6 +256,7 @@ impl server::Service for Daemon {
         let client = Client {
             kind: hello.kind,
             api_version,
+            peer_pid,
         };
         Ok((result, client, ()))
     }
@@ -268,7 +269,9 @@ impl server::Service for Daemon {
         cancel: Cancel,
         status: CallStatus,
     ) -> Result<Value, api_v1::ErrorBody> {
-        let caller = self.local_caller(client).map_err(api::project_error)?;
+        let caller = self
+            .local_call_caller(client, &call)
+            .map_err(api::project_error)?;
         self.run_api_call(&caller, call, when_full, cancel, None, status)
             .await
     }
@@ -877,6 +880,7 @@ impl Daemon {
             deadline,
             unattended: by_model || choices.unattended,
             trust: choices.trust,
+            takeover: choices.takeover,
             launch: if by_model {
                 LaunchOrigin::Agent
             } else {
@@ -1000,6 +1004,9 @@ impl Daemon {
                     CallResult::Screen(self.read_screen_of(&agent, lines, address).await?)
                 }
                 AgentAction::Type(input, deadline) => {
+                    if matches!(caller, Caller::Agent { .. }) && !agent.takeover() {
+                        return Err(takeover_refused(&address));
+                    }
                     let label = if matches!(input, wire::TerminalInput::Raw { .. }) {
                         None
                     } else {
@@ -1893,6 +1900,19 @@ pub(crate) fn sender_from(caller: &Caller, from_name: Option<String>) -> Sender 
             from_name: None,
         },
     }
+}
+
+/// SEC-48: an agent's terminal takes keys from people alone unless the person who started it said
+/// otherwise: whoever types there also answers its approval prompts.
+fn takeover_refused(address: &str) -> ErrorBody {
+    ErrorBody::new(
+        Reason::Refused,
+        format!(
+            "{address} does not take input from other agents; nothing was typed. Use send_message \
+             to write to it. Only a person can allow this, by starting or resuming it with \
+             --allow-takeover"
+        ),
+    )
 }
 
 /// Validates an `agent.type` call and builds one unit of input. Typed calls answer once their

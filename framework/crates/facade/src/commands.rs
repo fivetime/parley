@@ -51,6 +51,7 @@ pub(crate) fn start(
         workdir,
         worktree,
         trust: _,
+        allow_takeover: _,
         cli_and_args,
     } = options;
     let Some((cli, args)) = cli_and_args.split_first() else {

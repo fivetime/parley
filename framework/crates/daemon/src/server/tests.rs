@@ -41,6 +41,7 @@ impl Service for Hellos {
         let client = Client {
             kind: hello.kind,
             api_version,
+            peer_pid: None,
         };
         Ok((result, client, ()))
     }

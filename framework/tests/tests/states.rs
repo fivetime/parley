@@ -1083,13 +1083,13 @@ fn an_enter_the_cli_does_not_take_says_nothing() {
 }
 
 /// Text an agent types with Enter, and a message it sends, through Facade Framework's tools, are said by that
-/// agent, also right after the person pressed Enter on an empty input. A `facade` command acts for
-/// no agent, also in an agent's terminal: what it types or sends is said by the command line.
+/// agent, also right after the person pressed Enter on an empty input. What a
+/// person's `facade` command types or sends is said by the command line.
 #[test]
 fn what_an_agent_types_or_sends_is_said_by_that_agent() {
     let home = TestHome::new("saidby");
     let ada = home.start_named_fake("ada", &[]);
-    let bob = home.start_named_fake("bob", &[]);
+    let bob = home.start_takeover_fake("bob", &[]);
     let mut tools = McpTestClient::open(&home, &ada.id);
     // The person's Enter on Bob's empty input, after the terminal reported its focus, which the CLI
     // reads only after the Enter's hold.
@@ -1157,7 +1157,7 @@ fn a_line_the_cli_did_not_take_is_not_said_after_what_an_agent_typed() {
     let keys = home.folder().join("bob-keys");
     std::fs::write(&keys, []).unwrap();
     let ada = home.start_named_fake("ada", &[]);
-    home.start_named_fake(
+    home.start_takeover_fake(
         "bob",
         &[
             ("FAKECLI_IGNORE_FIRST_ENTER", "1"),

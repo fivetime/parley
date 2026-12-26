@@ -19,8 +19,8 @@ flowchart LR
 
 ### Rules
 
-1. **OVR-1** People and agents have the same actions. Agents can inspect waiting terminals and respond with
-   `press_keys` or `type_text`.
+1. **OVR-1** People and agents have the same actions. Agents can inspect waiting terminals. They respond with
+   `press_keys` or `type_text` only where a person allowed it with `--allow-takeover` (SEC-48).
 2. **OVR-2** Background failures earn a 🔔 notice. Calls return after their synchronous work. A background failure
    tells the calling agent what happened and how to continue. Successful background work is silent. An explicit wait
    reports its outcome in the return value.
@@ -71,7 +71,8 @@ The [Framework docs index](../README.md) lists the other spec documents, the int
   keeper holds and gives it the MCP tools. You see the agent's reference, and the agent appears in `parley list`, in
   VS Code and in every agent's `list_agents`.
 - An agent you started waits for a permission answer for 30 seconds. Facade Framework sends its creator one 🔔 notice.
-  The creator reads the agent's screen and answers with `press_keys`, as you would.
+  The creator reads the agent's screen and asks you to answer. It can answer with `press_keys` itself only where you
+  started or resumed that agent with `--allow-takeover`.
 - You run `parley start --machine devbox codex` over a direct connection to a machine without Facade Framework.
   Facade Framework installs its own build there, then starts the agent. A later send to that agent wakes devbox with
   the build it has and installs nothing.

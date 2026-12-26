@@ -240,7 +240,7 @@ fn dapi_21_accepted_stops_survive_cancel_and_eof() {
 fn conflicting_list_resume_and_stop_scopes_are_usage_errors_without_starting_facade() {
     let home = TestHome::new("scopeusage");
     let conflict = "Error: Cannot combine '--local' with '--machine'.\n";
-    let resume_usage = "Usage:\n  parley resume [--local | --machine <MACHINE>]\n  parley resume [-d|--detach] [--trust] <REFERENCE>\nRun 'parley resume --help' for examples and options.\n";
+    let resume_usage = "Usage:\n  parley resume [--local | --machine <MACHINE>]\n  parley resume [-d|--detach] [--trust] [--allow-takeover] <REFERENCE>\nRun 'parley resume --help' for examples and options.\n";
     for (args, expected) in [
         (
             &["list", "--local", "--machine", "devbox"][..],
@@ -257,19 +257,19 @@ fn conflicting_list_resume_and_stop_scopes_are_usage_errors_without_starting_fac
         (
             &["resume", "--local", "a5@laptop"],
             format!(
-                "Error: '--local' is only available when listing resumable agents and saved sessions.\n  Tip: Use it without '-d', '--trust' or <REFERENCE>.\n{resume_usage}"
+                "Error: '--local' is only available when listing resumable agents and saved sessions.\n  Tip: Use it without '-d', '--trust', '--allow-takeover' or <REFERENCE>.\n{resume_usage}"
             ),
         ),
         (
             &["resume", "--machine", "devbox", "a5@devbox"],
             format!(
-                "Error: '--machine' is only available when listing resumable agents and saved sessions.\n  Tip: Use it without '-d', '--trust' or <REFERENCE>.\n{resume_usage}"
+                "Error: '--machine' is only available when listing resumable agents and saved sessions.\n  Tip: Use it without '-d', '--trust', '--allow-takeover' or <REFERENCE>.\n{resume_usage}"
             ),
         ),
         (
             &["resume", "-d"],
             "Error: '-d' requires an agent or saved session to resume.\n\
-             Usage: parley resume [-d|--detach] [--trust] <REFERENCE>\n\
+             Usage: parley resume [-d|--detach] [--trust] [--allow-takeover] <REFERENCE>\n\
              Example: parley resume -d a5@laptop\n  \
              Tip: Run 'parley resume' to find resumable agents and saved sessions.\n"
                 .into(),

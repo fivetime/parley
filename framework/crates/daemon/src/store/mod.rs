@@ -53,7 +53,7 @@ pub(crate) use native_relays::{NativeRelayBinding, NativeRelayTable};
 use windows::WindowTable;
 
 /// The schema version written to SQLite's `user_version` after migration.
-pub const SCHEMA_VERSION: i64 = 10;
+pub const SCHEMA_VERSION: i64 = 11;
 const FILE_NAME: &str = "facade.db";
 
 const SCHEMA: &str = "
@@ -137,6 +137,8 @@ pub(crate) struct AgentRecord {
     pub(crate) root_machine_id: String,
     /// Its run's YOLO.
     pub(crate) yolo: bool,
+    /// Whether other agents may type into its run's terminal.
+    pub(crate) takeover: bool,
     /// The creator's own ID of its start, where it gave one: the same ID within the hour answers
     /// this agent again.
     pub(crate) request_id: Option<String>,
@@ -648,11 +650,13 @@ impl Store {
     /// Commits the resumed process identity independently of its relay credential. A missing
     /// `started_at` means an uncommitted keeper run was recovered; an unmarked v2 row is still
     /// eligible for legacy adoption.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn record_restart(
         &self,
         agent_id: &str,
         process: &ProcessIdentity,
         yolo: bool,
+        takeover: bool,
         started_at: Option<&str>,
         credential_digest: Option<&[u8; 32]>,
         command: Option<&str>,
@@ -670,7 +674,7 @@ impl Store {
                      started_at = COALESCE(?4, started_at), \
                      run_auth_version = CASE WHEN ?4 IS NULL AND run_auth_version IS NULL \
                          THEN NULL ELSE 3 END, run_auth_birth = ?5, run_credential_digest = ?6, \
-                     launch_command = ?7 \
+                     launch_command = ?7, takeover = ?8 \
                      WHERE agent_id = ?1",
                     params![
                         agent_id,
@@ -680,6 +684,7 @@ impl Store {
                         process.birth,
                         credential_digest.map(|digest| digest.as_slice()),
                         command,
+                        takeover,
                     ],
                 )
             },
@@ -1098,8 +1103,8 @@ fn insert_record(connection: &Connection, record: &AgentRecord) -> rusqlite::Res
     connection.execute(
         "INSERT INTO agents (agent_id, name, cli, cwd, pid, created_at, exit_code, exit_signal, \
          exit_at, exit_reason, rule, session, creator, creator_machine_id, start_machine_id, start_window_id, root, root_machine_id, \
-         yolo, request_id, prompt, location_id, location_machine_id, location_window_id, started_at, run_auth_version) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?6, 3)",
+         yolo, request_id, prompt, location_id, location_machine_id, location_window_id, started_at, run_auth_version, takeover) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?6, 3, ?25)",
         params![
             record.agent_id,
             record.name,
@@ -1125,6 +1130,7 @@ fn insert_record(connection: &Connection, record: &AgentRecord) -> rusqlite::Res
             record.location_id,
             source.map(|window| &window.machine_id),
             source.map(|window| &window.window_id),
+            record.takeover,
         ],
     )?;
     membership::insert(connection, &record.agent_id, &record.windows)
@@ -1243,6 +1249,11 @@ fn migrate(
         // STORE-5, MSG-54: 0.0.4 used schema 9 and reads and writes messages by named columns, so
         // it keeps a store with this column and leaves it empty in the rows it writes.
         messages::migrate_delivery_seen(&transaction)?;
+    }
+    if version < 11 {
+        // STORE-4, SEC-48: earlier builds read and write agents by named columns, so they keep a
+        // store with this column. A run whose column is empty takes no input from other agents.
+        transaction.execute("ALTER TABLE agents ADD COLUMN takeover INTEGER", [])?;
     }
     transaction.pragma_update(None, "user_version", SCHEMA_VERSION)?;
     transaction.commit()?;
@@ -1368,6 +1379,7 @@ fn read_record(connection: &Connection, row: &Row) -> rusqlite::Result<AgentReco
         root: row.get("root")?,
         root_machine_id: row.get("root_machine_id")?,
         yolo: row.get("yolo")?,
+        takeover: optional::<bool>(row, "takeover").unwrap_or_default(),
         request_id: optional(row, "request_id"),
         prompt: optional::<i64>(row, "prompt").map(|number| number as u64),
         location_id: row.get("location_id")?,
@@ -1489,6 +1501,7 @@ pub(crate) mod tests {
             root: id.into(),
             root_machine_id: "test-machine".into(),
             yolo: true,
+            takeover: false,
             request_id: None,
             prompt: None,
             location_id: facade_base::model::machine::location_id("/work"),
@@ -1639,6 +1652,7 @@ pub(crate) mod tests {
             .record_restart(
                 "a1",
                 &identity,
+                false,
                 false,
                 Some("2026-12-05T00:00:00Z"),
                 None,
@@ -1870,6 +1884,7 @@ pub(crate) mod tests {
                     birth: "123456789".into(),
                 },
                 false,
+                false,
                 Some("2026-11-09T17:26:00.123Z"),
                 None,
                 None,
@@ -1905,6 +1920,7 @@ pub(crate) mod tests {
                     birth: "123456790".into(),
                 },
                 true,
+                false,
                 Some("2026-11-09T17:27:00.123Z"),
                 None,
                 None,
@@ -1930,6 +1946,7 @@ pub(crate) mod tests {
                 "a1",
                 &previous,
                 false,
+                false,
                 Some("2026-11-09T17:26:00.123Z"),
                 Some(&[5; 32]),
                 None,
@@ -1948,7 +1965,7 @@ pub(crate) mod tests {
             birth: "123456789".into(),
         };
         store
-            .record_restart("a1", &process, false, None, None, None)
+            .record_restart("a1", &process, false, false, None, None, None)
             .unwrap();
         store.adopt_legacy_run("a1", &process).unwrap();
         facade_base::stop_receipt::record(&framework, "a1", &process).unwrap();

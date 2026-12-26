@@ -190,8 +190,8 @@ sleep 120
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .unwrap();
         assert_eq!(
-            version, 10,
-            "this turns a schema 10 store back into schema 8; when the schema moves on, undo here \
+            version, 11,
+            "this turns a schema 11 store back into schema 8; when the schema moves on, undo here \
              what each newer version adds"
         );
         db.execute_batch(
@@ -199,6 +199,7 @@ sleep 120
              ALTER TABLE machine DROP COLUMN legacy_relay_scope;
              ALTER TABLE machine DROP COLUMN legacy_relay_cutoff;
              ALTER TABLE messages DROP COLUMN seen;
+             ALTER TABLE agents DROP COLUMN takeover;
              PRAGMA user_version = 8;",
         )
         .unwrap();
@@ -803,7 +804,7 @@ fn mcp_remote_cli_lookup_preserves_the_roster_when_settings_fail() {
 fn press_keys_checks_normalized_batches_before_typing() {
     let home = TestHome::new("mcpkeys");
     let pressed = home.project.join("pressed");
-    let agent = home.start_named_fake("ada", &[("FAKECLI_KEYS", pressed.to_str().unwrap())]);
+    let agent = home.start_takeover_fake("ada", &[("FAKECLI_KEYS", pressed.to_str().unwrap())]);
     assert!(wait_for_screen_text(&home, &agent.id, "❯"));
     let mut client = McpTestClient::open_configured(&home, &agent.id);
 
@@ -2836,7 +2837,7 @@ fn a_relay_replay_past_its_first_deadline_writes_no_keys() {
     let home = TestHome::new("relay-key-deadline");
     let keys = home.project.join("keys");
     let from = home.start_named_fake("from", &[]);
-    let to = home.start_named_fake("to", &[("FAKECLI_KEYS", keys.to_str().unwrap())]);
+    let to = home.start_takeover_fake("to", &[("FAKECLI_KEYS", keys.to_str().unwrap())]);
     let mut relay = McpTestClient::relay_configured(&home, &from.id);
     let now = facade_base::unix_process::monotonic_now();
     let press = |relay: &mut McpTestClient, id: u64, at: u64, key: &str| {
@@ -3338,16 +3339,23 @@ fn each_tool_responds_as_recorded(through: Through) {
         json!({ "last": 1 }),
     );
 
+    golden.call(
+        &mut ada,
+        "type_text to an agent started without --allow-takeover",
+        "type_text",
+        json!({ "agent": "helper", "text": "hello there" }),
+    );
+    home.start_takeover_fake("desk", &[]);
     assert!(
-        wait_for_screen_text(&home, "helper", "❯"),
+        wait_for_screen_text(&home, "desk", "❯"),
         "{}",
-        home.screen("helper")
+        home.screen("desk")
     );
     golden.call(
         &mut ada,
         "type_text",
         "type_text",
-        json!({ "agent": "a3@golden-host", "text": "hello there", "enter": true }),
+        json!({ "agent": "a4@golden-host", "text": "hello there", "enter": true }),
     );
     golden.call(
         &mut ada,
@@ -3359,26 +3367,26 @@ fn each_tool_responds_as_recorded(through: Through) {
         &mut ada,
         "type_text with empty text and enter",
         "type_text",
-        json!({ "agent": "helper", "text": "", "enter": true }),
+        json!({ "agent": "desk", "text": "", "enter": true }),
     );
     golden.call(
         &mut ada,
         "type_text with a control character",
         "type_text",
-        json!({ "agent": "helper", "text": "before\u{1b}after" }),
+        json!({ "agent": "desk", "text": "before\u{1b}after" }),
     );
     golden.call(
         &mut ada,
         "press_keys",
         "press_keys",
-        json!({ "agent": "a3@golden-host", "keys": ["h", "i", "Enter"] }),
+        json!({ "agent": "a4@golden-host", "keys": ["h", "i", "Enter"] }),
     );
     golden.call(
         &mut ada,
         "press_keys without keys",
         "press_keys",
         json!({
-            "agent": "helper",
+            "agent": "desk",
             "keys": ["Escape", "Return", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"],
         }),
     );
@@ -3386,50 +3394,50 @@ fn each_tool_responds_as_recorded(through: Through) {
         &mut ada,
         "press_keys of a key it does not know",
         "press_keys",
-        json!({ "agent": "helper", "keys": ["Hyper+Q"] }),
+        json!({ "agent": "desk", "keys": ["Hyper+Q"] }),
     );
     // The test CLI logs a submitted line before it draws it: the screen is read once it shows the
     // last one.
     assert!(
-        wait_for_screen_text(&home, "helper", "> hi"),
+        wait_for_screen_text(&home, "desk", "> hi"),
         "{}",
-        home.screen("helper")
+        home.screen("desk")
     );
     golden.call(
         &mut ada,
         "read_screen",
         "read_screen",
-        json!({ "agent": "a3@golden-host" }),
+        json!({ "agent": "a4@golden-host" }),
     );
     golden.call(
         &mut ada,
         "press_keys of Esc",
         "press_keys",
-        json!({ "agent": "helper", "keys": ["Esc"] }),
+        json!({ "agent": "desk", "keys": ["Esc"] }),
     );
     golden.call(
         &mut ada,
         "read_screen of lines that are not a number",
         "read_screen",
-        json!({ "agent": "helper", "lines": "12" }),
+        json!({ "agent": "desk", "lines": "12" }),
     );
     golden.call(
         &mut ada,
         "read_screen with the old last argument",
         "read_screen",
-        json!({ "agent": "helper", "last": 4 }),
+        json!({ "agent": "desk", "last": 4 }),
     );
     golden.call(
         &mut ada,
         "read_screen with both last and lines",
         "read_screen",
-        json!({ "agent": "helper", "last": 4, "lines": 4 }),
+        json!({ "agent": "desk", "last": 4, "lines": 4 }),
     );
     let retried = golden.call(
         &mut ada,
         "read_screen retried with lines",
         "read_screen",
-        json!({ "agent": "helper", "lines": 4 }),
+        json!({ "agent": "desk", "lines": 4 }),
     );
     assert_eq!(retried["status"], "success", "{retried}");
     assert_eq!(retried["data"]["process"], "running");

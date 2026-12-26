@@ -177,8 +177,8 @@ fn a_child_at_a_menu_of_no_kind_before_its_first_prompt_is_reported_once_and_kee
     assert_eq!(told[0].lines().next(), Some(heading.as_str()), "{told:?}");
     assert!(
         told[0].contains(
-            "It has waited 30 seconds. Use `read_screen` to inspect the prompt, then `press_keys` or \
-             `type_text` to respond."
+            "It has waited 30 seconds. Use `read_screen` to inspect the prompt, then ask the person \
+             to answer it in the agent's terminal."
         ),
         "{told:?}"
     );

@@ -536,13 +536,38 @@ impl TestHome {
         self.test_path()
     }
 
-    /// Runs `parley start -d --name <name> <cli>` without a terminal and waits for the agent's input
-    /// box.
+    /// Starts the fake CLI by its rule's name, found on `path`.
+    pub fn start_fake_with_path(&self, name: &str, path: &str) -> TestAgent {
+        self.start_in_background(name, "fake", &[("PATH", path)])
+    }
+
+    /// [`TestHome::start_named_fake`] with `--allow-takeover`, so other agents may type into it.
+    pub fn start_takeover_fake(&self, name: &str, env: &[(&str, &str)]) -> TestAgent {
+        let mut env = env.to_vec();
+        let path = self.path_with_test_programs();
+        env.push(("PATH", &path));
+        self.start_with_options(name, &["--allow-takeover"], "fake", &env)
+    }
+
     fn start_in_background(&self, name: &str, cli: &str, env: &[(&str, &str)]) -> TestAgent {
+        self.start_with_options(name, &[], cli, env)
+    }
+
+    /// Runs `parley start -d --name <name> <options> <cli>` without a terminal and waits for the
+    /// agent's input box.
+    fn start_with_options(
+        &self,
+        name: &str,
+        options: &[&str],
+        cli: &str,
+        env: &[(&str, &str)],
+    ) -> TestAgent {
         let mut command = self.command(&test_binaries().facade);
         // Background start prints a reference; the agent keeps running.
         command
-            .args(["start", "-d", "--name", name, cli])
+            .args(["start", "-d", "--name", name])
+            .args(options)
+            .arg(cli)
             .stdin(Stdio::null());
         for (key, value) in env {
             command.env(key, value);

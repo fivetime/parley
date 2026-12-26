@@ -33,6 +33,8 @@ pub(crate) use outbox::{MAX_OUTBOX_BYTES, Outbox, OutboxRoom};
 pub(crate) struct Client {
     pub(crate) kind: ClientKind,
     pub(crate) api_version: ApiVersion,
+    /// The process at the other end, where the system tells it.
+    pub(crate) peer_pid: Option<u32>,
 }
 
 /// An ID shared by local and forwarded watches on this daemon.
