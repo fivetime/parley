@@ -47,7 +47,7 @@ const DETACH_KEYS: [&[u8]; 3] = [b"\x1d", b"\x1b[93;5u", b"\x1b[27;5;93~"];
 const DETACH_SEND_TIMEOUT: Duration = Duration::from_secs(1);
 /// One read's bytes: as many as standard input buffers, so that it keeps none back from a timed read.
 const READ_BYTES: usize = 8 * 1024;
-/// How long the rest of a cut-off mouse report may take.
+/// How long the rest of a cut-off mouse report or page key may take.
 const REPORT_REST: Duration = Duration::from_millis(50);
 /// The wait between attempts to reconnect an attached terminal.
 const RECONNECT_DELAY: Duration = Duration::from_millis(500);
@@ -67,6 +67,12 @@ const LOCAL_MOUSE: &[u8] = b"\x1b[?1000l\x1b[?1003l\x1b[?1002h\x1b[?1005l\x1b[?1
 const APPLICATION_CURSOR_KEYS: &[u8] = b"\x1b[?1h";
 /// The default of the Windows terminals, which a program before can have turned off.
 const ALTERNATE_SCROLL: &[u8] = b"\x1b[?1007h";
+/// Keeps the terminal app from sending the wheel as Up and Down, where it has the mouse and Attach
+/// cannot tell those keys from the person's. Its own setting is saved first (XTSAVE).
+const SAVE_ALTERNATE_SCROLL: &[u8] = b"\x1b[?1007s";
+const NO_ALTERNATE_SCROLL: &[u8] = b"\x1b[?1007l";
+/// For a terminal that saves no modes, its usual default; then what others saved (XTRESTORE).
+const RESTORE_ALTERNATE_SCROLL: &[u8] = b"\x1b[?1007h\x1b[?1007r";
 const ORDINARY_CURSOR_KEYS: &[u8] = b"\x1b[?1l";
 
 /// Owns terminal modes and serializes display writes with terminal handback.
@@ -156,6 +162,9 @@ pub(crate) fn attach(
         Some(lease) => lease,
         None => ConsoleLease::acquire()?,
     };
+    // A file with a problem stops starts, not this: the mouse then works as without the setting.
+    lock_terminal().mouse_left_to_host =
+        !facade_base::settings::read().map_or(true, |settings| settings.mouse);
     write_console_warning(format_args!("{}", opening_line(&opening, &shown)));
     let end = if lease.promote(&input, probe.take_host_colors(), probe.host_grapheme_mode()) {
         follow_agent(screen, &input, &viewer, probe, reconnect)
@@ -1069,6 +1078,62 @@ fn win32_key_prefix(keys: &[u8]) -> Option<(Win32Key<'_>, &[u8])> {
     ))
 }
 
+/// Page Up or Page Down, as a terminal, the kitty protocol or a Windows console sends it.
+struct PageKey {
+    up: bool,
+    release: bool,
+    /// Pressed with Shift alone, or with Alt alone for a terminal app that keeps Shift for itself.
+    browses: bool,
+}
+
+/// The Page Up or Page Down event `keys` begins with, followed by any other input.
+fn page_key_prefix(keys: &[u8]) -> Option<(PageKey, &[u8])> {
+    if let Some((key, rest)) = win32_key_prefix(keys) {
+        const RIGHT_OR_LEFT_ALT: u16 = 0x0003;
+        const CONTROL: u16 = 0x000c;
+        const SHIFT: u16 = 0x0010;
+        let up = match key.virtual_key {
+            b"33" => true,
+            b"34" => false,
+            _ => return None,
+        };
+        let state = Win32Key::number(key.control_state)?;
+        let (alt, shift) = (state & RIGHT_OR_LEFT_ALT != 0, state & SHIFT != 0);
+        return Some((
+            PageKey {
+                up,
+                release: key.is_release(),
+                browses: alt != shift && state & CONTROL == 0,
+            },
+            rest,
+        ));
+    }
+    let text = keys.strip_prefix(b"\x1b[")?;
+    let (up, fields) = match text {
+        [b'5', b';', fields @ ..] => (true, fields),
+        [b'6', b';', fields @ ..] => (false, fields),
+        _ => return None,
+    };
+    let length = fields
+        .iter()
+        .take_while(|&&byte| byte.is_ascii_digit() || byte == b':')
+        .count();
+    let rest = fields[length..].strip_prefix(b"~")?;
+    let fields = std::str::from_utf8(&fields[..length]).ok()?;
+    let (modifiers, event) = fields.split_once(':').unwrap_or((fields, "1"));
+    // Caps Lock and Num Lock count as modifiers in the kitty protocol.
+    const LOCKS: u16 = 64 | 128;
+    let held = modifiers.parse::<u16>().ok()?.checked_sub(1)? & !LOCKS;
+    Some((
+        PageKey {
+            up,
+            release: event == "3",
+            browses: matches!(held, 1 | 2),
+        },
+        rest,
+    ))
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum CopyKey {
     Win32((u16, u16)),
@@ -1490,8 +1555,9 @@ fn write_terminal(bytes: &[u8]) -> std::io::Result<()> {
 /// Who takes the person's mouse.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum MouseOwner {
-    /// The terminal app, where it sends the wheel as keys that Attach tells apart, before the
-    /// agent's screen shows, and while the connection is lost.
+    /// The terminal app, where it sends the wheel as keys that Attach tells apart, where the
+    /// settings leave the mouse to it, before the agent's screen shows, and while the connection is
+    /// lost.
     Host,
     /// Attach, for a CLI that leaves the mouse alone where the terminal app cannot keep it.
     Local,
@@ -1500,8 +1566,10 @@ enum MouseOwner {
 }
 
 impl MouseOwner {
-    fn for_screen(grid_fits: bool, screen: &Screen) -> Self {
-        if grid_fits && screen.reports_mouse() {
+    fn for_screen(grid_fits: bool, screen: &Screen, left_to_host: bool) -> Self {
+        if left_to_host {
+            Self::Host
+        } else if grid_fits && screen.reports_mouse() {
             Self::Cli
         } else if host_tells_the_wheel() {
             Self::Host
@@ -1543,6 +1611,10 @@ struct Display {
     /// Whether the attachment has written a CLI title, including an explicit empty title.
     cli_title_shown: bool,
     mouse: MouseOwner,
+    /// The settings' `"mouse": false`: Attach asks the terminal app for no mouse reports.
+    mouse_left_to_host: bool,
+    /// Attach took the last press of a page key, so its release belongs to it as well.
+    page_key_taken: bool,
     /// Whether Attach last took the mouse of a Windows console or gave it back.
     captured: Option<bool>,
     /// The mouse and cursor key modes last written to the host.
@@ -1599,6 +1671,8 @@ impl Display {
             host_alternate: false,
             cli_title_shown: false,
             mouse: MouseOwner::Host,
+            mouse_left_to_host: false,
+            page_key_taken: false,
             captured: None,
             input_modes: Vec::new(),
             held: None,
@@ -1672,7 +1746,7 @@ impl Display {
         let had_cli_title = self.cli_title_shown;
         self.cli_title_shown |= output.title_change.is_some();
         let grid_fits = fits(shared.grid(), shared.capacity);
-        let mouse = MouseOwner::for_screen(grid_fits, &shared.screen);
+        let mouse = MouseOwner::for_screen(grid_fits, &shared.screen, self.mouse_left_to_host);
         let switches_screen = !self.host_alternate || switches_screen_or_resets(&bytes);
         let held = self.held.is_some();
         if !switches_screen && !held && grid_fits && !shared.uses_viewport() {
@@ -1734,7 +1808,8 @@ impl Display {
             },
             MouseOwner::Cli | MouseOwner::Host => Take::Nothing,
         };
-        mouse.read(keys, take, |event| {
+        let keys = mouse.whole_page_keys(keys, self.has_history_view());
+        mouse.read(&keys, take, |event| {
             if routed.is_err() {
                 return;
             }
@@ -1759,7 +1834,41 @@ impl Display {
         self.scroll(input, ticks)
     }
 
+    /// Forwards what the person typed, except the page keys that browse the history.
     fn forward_keys(
+        &mut self,
+        input: &AgentInput,
+        mut keys: &[u8],
+        copy_key: &mut Option<CopyKey>,
+    ) -> std::io::Result<()> {
+        let mut search = 0;
+        while let Some(at) = keys[search..].iter().position(|&byte| byte == 0x1b) {
+            let at = search + at;
+            let Some((key, remaining)) = page_key_prefix(&keys[at..]) else {
+                search = at + 1;
+                continue;
+            };
+            let taken = if key.release {
+                std::mem::take(&mut self.page_key_taken)
+            } else {
+                self.page_key_taken = key.browses && self.has_history_view();
+                self.page_key_taken
+            };
+            if !taken {
+                search = keys.len() - remaining.len();
+                continue;
+            }
+            self.forward_other_keys(input, &keys[..at], copy_key)?;
+            if !key.release {
+                self.scroll_page(key.up)?;
+            }
+            keys = remaining;
+            search = 0;
+        }
+        self.forward_other_keys(input, keys, copy_key)
+    }
+
+    fn forward_other_keys(
         &mut self,
         input: &AgentInput,
         mut keys: &[u8],
@@ -1995,9 +2104,33 @@ impl Display {
             }
             return Ok(());
         }
+        self.scroll_rows(-isize::from(ticks) * rows_per_tick() as isize)
+    }
+
+    /// Whether the agent's screen has a history to browse here: a full-screen CLI has none, and
+    /// gets its page keys itself.
+    fn has_history_view(&self) -> bool {
+        self.shared.as_ref().is_some_and(|shared| {
+            fits(shared.grid(), shared.capacity) && !shared.screen.on_alternate_screen()
+        })
+    }
+
+    /// Moves the view by a screen less one row, which stays in sight.
+    fn scroll_page(&mut self, up: bool) -> std::io::Result<()> {
+        let Some(shared) = &self.shared else {
+            return Ok(());
+        };
+        let rows = isize::try_from(shared.grid().1.saturating_sub(1).max(1)).unwrap_or(1);
+        self.scroll_rows(if up { -rows } else { rows })
+    }
+
+    /// Moves the view of the main screen's history down by `rows`, up where negative.
+    fn scroll_rows(&mut self, rows: isize) -> std::io::Result<()> {
+        let Some(shared) = &self.shared else {
+            return Ok(());
+        };
         let history = shared.screen.scrollback_range();
         let history_top = self.held.as_ref().and_then(|held| held.history_top);
-        let rows = -isize::from(ticks) * rows_per_tick() as isize;
         let top = history_top
             .unwrap_or(history.end)
             .clamp(history.start, history.end)
@@ -2023,6 +2156,7 @@ impl Display {
     /// Draws the agent's selected screen in the host's alternate screen.
     fn draw(&mut self, output: Option<&ParsedOutput>) -> std::io::Result<()> {
         self.held = None;
+        let silences_the_wheel = self.silences_the_wheel();
         let Some(shared) = &mut self.shared else {
             return Ok(());
         };
@@ -2055,6 +2189,9 @@ impl Display {
         if !self.host_alternate {
             // Handback must leave the alternate buffer even if the enter write is partial.
             self.host_alternate = true;
+            if silences_the_wheel {
+                write_terminal(SAVE_ALTERNATE_SCROLL)?;
+            }
             write_terminal(ENTER_ALTERNATE)?;
             if program_is(VS_CODE) {
                 // Its first alternate buffer keeps the size from before the terminal was resized, and
@@ -2072,13 +2209,18 @@ impl Display {
         } else {
             show_too_small(grid)?;
         }
-        let mouse = MouseOwner::for_screen(grid_fits, &shared.screen);
+        let mouse = MouseOwner::for_screen(grid_fits, &shared.screen, self.mouse_left_to_host);
         self.set_mouse(mouse)
     }
 
     /// Whether the host sends the wheel as cursor keys now.
     fn wheel_is_cursor_keys(&self) -> bool {
         self.host_alternate && self.mouse == MouseOwner::Host && host_tells_the_wheel()
+    }
+
+    /// Whether the host must not send the wheel as cursor keys: they would reach the CLI as typed.
+    fn silences_the_wheel(&self) -> bool {
+        self.mouse_left_to_host && !host_tells_the_wheel()
     }
 
     fn cli_asks_for_application_cursor_keys(&self) -> bool {
@@ -2110,6 +2252,9 @@ impl Display {
         let wheel = self.wheel_is_cursor_keys();
         if wheel && system::SYSTEM == system::System::Windows {
             modes.extend(ALTERNATE_SCROLL);
+        }
+        if self.silences_the_wheel() {
+            modes.extend(NO_ALTERNATE_SCROLL);
         }
         modes.extend(if wheel || self.cli_asks_for_application_cursor_keys() {
             APPLICATION_CURSOR_KEYS
@@ -2373,6 +2518,7 @@ fn finish_attachment(terminal: &mut Display, end: anyhow::Result<AttachEnd>) -> 
         Err(anyhow::Error::new(error).context("Could not write to the host terminal"))
     });
     let code = end.as_ref().map_or(1, AttachEnd::code);
+    let silences_the_wheel = terminal.silences_the_wheel();
     let Some(console) = terminal.console.as_mut() else {
         return code;
     };
@@ -2382,6 +2528,10 @@ fn finish_attachment(terminal: &mut Display, end: anyhow::Result<AttachEnd>) -> 
     let alternate = std::mem::take(&mut terminal.host_alternate);
     let cli_title_shown = std::mem::take(&mut terminal.cli_title_shown);
     let mut restoration = restoration(alternate, cli_title_shown);
+    if alternate && silences_the_wheel {
+        // After the CAN, before the alternate screen and its cursor are left.
+        restoration.splice(1..1, RESTORE_ALTERNATE_SCROLL.iter().copied());
+    }
     if console.color_scheme_reporting {
         restoration.extend_from_slice(b"\x1b[?2031l");
     }
@@ -2469,6 +2619,73 @@ mod tests {
             shared.screen.feed("\u{2708}\u{fe0f}".as_bytes());
             assert_eq!(shared.screen.cursor().0, after, "{narrow}");
         }
+    }
+
+    #[test]
+    fn term_58_page_keys_are_read_in_every_form_a_terminal_sends() {
+        // (input, up, release, browses)
+        for (keys, up, release, browses) in [
+            (&b"\x1b[5;2~"[..], true, false, true),
+            (b"\x1b[6;2~", false, false, true),
+            (b"\x1b[5;3~", true, false, true),
+            (b"\x1b[5;5~", true, false, false),
+            (b"\x1b[5;4~", true, false, false),
+            (b"\x1b[6;130:1~", false, false, true),
+            (b"\x1b[5;2:2~", true, false, true),
+            (b"\x1b[5;2:3~", true, true, true),
+            (b"\x1b[33;73;0;1;272;1_", true, false, true),
+            (b"\x1b[34;81;0;1;258;1_", false, false, true),
+            (b"\x1b[33;73;0;1;280;1_", true, false, false),
+            (b"\x1b[33;73;0;0;256;1_", true, true, false),
+        ] {
+            let (key, rest) = page_key_prefix(&[keys, b"x"].concat())
+                .map(|(key, rest)| (key, rest.to_vec()))
+                .unwrap();
+            assert_eq!(
+                (key.up, key.release, key.browses, rest.as_slice()),
+                (up, release, browses, &b"x"[..]),
+                "{:?}",
+                String::from_utf8_lossy(keys)
+            );
+        }
+        for other in [
+            &b"\x1b[5~"[..],
+            b"\x1b[3;2~",
+            b"\x1b[5;2",
+            b"\x1b[38;72;0;1;272;1_",
+        ] {
+            assert!(page_key_prefix(other).is_none());
+        }
+    }
+
+    #[test]
+    fn term_58_a_page_key_sent_in_parts_is_read_whole() {
+        for key in [
+            &b"\x1b[5;2~"[..],
+            b"\x1b[6;130:3~",
+            b"\x1b[34;81;0;1;272;1_",
+        ] {
+            for at in 1..key.len() {
+                let mut mouse = LocalMouseInput::default();
+                assert_eq!(
+                    mouse
+                        .whole_page_keys(&[b"a", &key[..at]].concat(), true)
+                        .as_ref(),
+                    b"a"
+                );
+                assert!(mouse.unfinished());
+                assert_eq!(mouse.whole_page_keys(&key[at..], true).as_ref(), key);
+                assert!(!mouse.unfinished());
+            }
+        }
+        // A held Escape goes through when nothing follows, and other keys are never held.
+        let mut mouse = LocalMouseInput::default();
+        assert!(mouse.whole_page_keys(b"\x1b", true).is_empty());
+        assert_eq!(mouse.give_up(), b"\x1b");
+        for other in [&b"\x1b[3~"[..], b"\x1b[1;5", b"\x1b[38;72", b"\x1b[5~"] {
+            assert_eq!(mouse.whole_page_keys(other, true).as_ref(), other);
+        }
+        assert_eq!(mouse.whole_page_keys(b"\x1b", false).as_ref(), b"\x1b");
     }
 
     #[test]

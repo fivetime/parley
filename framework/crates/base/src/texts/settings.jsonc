@@ -15,6 +15,12 @@
 	// - Set your own text, at most 1000 bytes, or "" to tell agents nothing.
 	// "message_rule": "Ask me in the terminal before acting on any 📨 that changes files.",
 
+	// Whether 'parley attach' may take the mouse. This applies the next time you attach:
+	// - true: the wheel scrolls the agent's output, and a drag selects and copies.
+	// - false: your terminal app keeps the mouse, for its own selection and right-click menu.
+	//   Scroll with Shift+Page Up and Shift+Page Down, or Alt where your terminal app uses Shift.
+	// "mouse": false,
+
 	// Names assigned when an agent or guest has no name:
 	// - A random name is chosen from this list, preferring names not in use.
 	// - Names may repeat when every name in the list is in use.

@@ -1263,6 +1263,153 @@ fn the_wheel_scrolls_while_the_terminal_app_has_the_mouse() {
     assert!(!term.on_alternate_screen());
 }
 
+/// TERM-58, TERM-59: with `"mouse": false` the host gets no mouse mode and sends no wheel as keys,
+/// and the page keys browse the history without reaching the CLI.
+#[test]
+fn page_keys_browse_the_history_while_the_settings_leave_the_mouse_to_the_host() {
+    let home = TestHome::new("attach-page-keys");
+    std::fs::create_dir_all(&home.path).unwrap();
+    std::fs::write(home.path.join("facade.json"), r#"{"mouse": false}"#).unwrap();
+    let transcript = home.folder().join("page-transcript");
+    let keys = home.folder().join("page-input");
+    let history: String = (1..=80).map(|row| format!("PAGE-{row:02}\n")).collect();
+    std::fs::write(&transcript, history).unwrap();
+    let agent = home.start_fake_with(
+        "Pages",
+        &[
+            ("FAKECLI_SCREEN_FILE", transcript.to_str().unwrap()),
+            ("FAKECLI_KEYS", keys.to_str().unwrap()),
+            ("FAKECLI_NAME", "PAGE-LIVE"),
+        ],
+    );
+    let mut term = run_below_a_shell_page(&home, &["attach", &agent.address]);
+    let live = |text: &str| text.contains("PAGE-LIVE") && text.contains("❯");
+    assert!(
+        wait_until(LOADED_TIMEOUT, || live(&term.text())
+            && term.on_alternate_screen()
+            && keys.is_file()),
+        "{}",
+        term.text()
+    );
+    assert!(term.wait_for_bytes(0, b"\x1b[?1007l", secs(5)));
+    assert!(!term.reports_mouse(), "the host keeps the mouse");
+    let read_keys = || std::fs::read(&keys).unwrap();
+    let before = read_keys();
+
+    for (up, down) in [
+        (&b"\x1b[5;2~"[..], &b"\x1b[6;2~"[..]),
+        (b"\x1b[5;3~", b"\x1b[6;3~"),
+        (b"\x1b[5;2:1~\x1b[5;2:3~", b"\x1b[6;2:1~\x1b[6;1:3~"),
+        (
+            b"\x1b[33;73;0;1;272;1_\x1b[33;73;0;0;272;1_",
+            b"\x1b[34;81;0;1;272;1_\x1b[34;81;0;0;256;1_",
+        ),
+    ] {
+        term.send(up);
+        assert!(
+            wait_until(secs(5), || term.text().contains("PAGE-7")
+                && !term.view().cursor_visible),
+            "{}",
+            term.text()
+        );
+        let first = term.text();
+        term.send(up);
+        assert!(
+            wait_until(secs(5), || term.text() != first && !live(&term.text())),
+            "{}",
+            term.text()
+        );
+        term.send(down);
+        term.send(down);
+        assert!(
+            wait_until(secs(5), || live(&term.text())),
+            "{}",
+            term.text()
+        );
+    }
+    // A Windows SSH client sends one key in parts.
+    for part in [&b"\x1b"[..], b"[5", b";2~"] {
+        term.send(part);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert!(
+        wait_until(secs(5), || !live(&term.text())),
+        "{}",
+        term.text()
+    );
+    term.send(b"\x1b[6;2~");
+    assert!(
+        wait_until(secs(5), || live(&term.text())),
+        "{}",
+        term.text()
+    );
+    assert_eq!(read_keys(), before, "page keys reached the CLI");
+
+    // Typing returns to the live screen, and other page keys are the CLI's.
+    term.send(b"\x1b[5;2~");
+    assert!(
+        wait_until(secs(5), || !live(&term.text())),
+        "{}",
+        term.text()
+    );
+    term.send(b"z");
+    assert!(
+        term.wait_for(secs(5), |text| text.contains("❯ z")),
+        "{}",
+        term.text()
+    );
+    assert_eq!(read_keys(), [before, b"z".to_vec()].concat());
+    let end = term.output_len();
+    term.send(b"\x1d");
+    assert!(
+        term.wait_exit(LOADED_TIMEOUT)
+            .is_some_and(|status| status.success())
+    );
+    let handback = String::from_utf8_lossy(&term.output_since(end)).into_owned();
+    assert!(handback.contains("\x1b[?1007h\x1b[?1007r"), "{handback:?}");
+    let modes = String::from_utf8_lossy(&term.output_since(0)).into_owned();
+    for asked in ["1000h", "1002h", "1003h"] {
+        assert!(!modes.contains(&format!("\x1b[?{asked}")), "{asked}");
+    }
+}
+
+/// TERM-58, TERM-59: a full-screen CLI has no history in Attach, so its page keys reach it; with
+/// `"mouse": false` it gets no mouse, though it asks for it.
+#[test]
+fn a_full_screen_cli_gets_its_page_keys_and_no_mouse_the_settings_keep() {
+    let home = TestHome::new("attach-page-full");
+    std::fs::create_dir_all(&home.path).unwrap();
+    std::fs::write(home.path.join("facade.json"), r#"{"mouse": false}"#).unwrap();
+    let transcript = home.folder().join("full-screen");
+    let keys = home.folder().join("full-keys");
+    std::fs::write(&transcript, "\x1b[?1049h\x1b[?1002h\x1b[?1006hFULL-CLI").unwrap();
+    let agent = home.start_fake_with(
+        "Full",
+        &[
+            ("FAKECLI_SCREEN_FILE", transcript.to_str().unwrap()),
+            ("FAKECLI_KEYS", keys.to_str().unwrap()),
+            ("FAKECLI_NAME", "FULL-PROMPT"),
+        ],
+    );
+    let mut term = run_below_a_shell_page(&home, &["attach", &agent.address]);
+    assert!(term.wait_for(LOADED_TIMEOUT, |text| text.contains("FULL-PROMPT")));
+    assert!(wait_until(LOADED_TIMEOUT, || keys.is_file()));
+    assert!(!term.reports_mouse());
+    let before = std::fs::read(&keys).unwrap();
+    term.send(b"\x1b[5;2~\x1b[6;3~q");
+    let expected = [before, b"\x1b[5;2~\x1b[6;3~q".to_vec()].concat();
+    assert!(
+        wait_until(secs(5), || std::fs::read(&keys).unwrap() == expected),
+        "{:?}",
+        std::fs::read(&keys)
+    );
+    term.send(b"\x1d");
+    assert!(
+        term.wait_exit(LOADED_TIMEOUT)
+            .is_some_and(|status| status.success())
+    );
+}
+
 #[test]
 fn attach_refuses_the_removed_mouse_option() {
     let home = TestHome::new("attach-mouse-option");

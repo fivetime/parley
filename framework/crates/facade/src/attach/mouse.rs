@@ -1,6 +1,7 @@
 //! The mouse in what the host sends: SGR reports while Attach has the mouse, and the cursor keys that
 //! a terminal app makes of the wheel while it keeps the mouse itself.
 
+use std::borrow::Cow;
 use std::time::{Duration, Instant};
 
 use facade_base::console::PointerAction;
@@ -42,6 +43,8 @@ pub(super) struct LocalMouseInput {
     /// The start of what may be a report or a cursor key, for [`Self::give_up`] if the rest does not
     /// follow.
     pending: Vec<u8>,
+    /// The start of what may be a page key, after `pending`.
+    page_key: Vec<u8>,
     /// The last Up or Down the person pressed, and when.
     pressed: Option<(Arrow, Instant)>,
     /// The key whose release belongs to the wheel as well.
@@ -49,6 +52,25 @@ pub(super) struct LocalMouseInput {
 }
 
 impl LocalMouseInput {
+    /// The input up to a page key whose rest is still to come, which is kept: an SSH client can send
+    /// one key in several writes. With `hold` off, all of it.
+    pub(super) fn whole_page_keys<'a>(&mut self, keys: &'a [u8], hold: bool) -> Cow<'a, [u8]> {
+        let mut joined = Cow::Borrowed(keys);
+        if !self.page_key.is_empty() {
+            let mut held = std::mem::take(&mut self.page_key);
+            held.extend_from_slice(keys);
+            joined = Cow::Owned(held);
+        }
+        if hold
+            && let Some(at) = joined.iter().rposition(|&byte| byte == 0x1b)
+            && begins_page_key(&joined[at..])
+        {
+            self.page_key = joined[at..].to_vec();
+            joined.to_mut().truncate(at);
+        }
+        joined
+    }
+
     /// Keeps what is unfinished, as a final Escape may be. A report begun under local ownership is
     /// still consumed after a handoff.
     pub(super) fn read(&mut self, keys: &[u8], take: Take, mut emit: impl FnMut(MouseInput<'_>)) {
@@ -188,7 +210,7 @@ impl LocalMouseInput {
 
     /// Whether the rest of a report or a key is still to come.
     pub(super) fn unfinished(&self) -> bool {
-        !self.pending.is_empty()
+        !self.pending.is_empty() || !self.page_key.is_empty()
     }
 
     /// What is held once no more comes: keys, unless it is clear that a report was cut off.
@@ -197,8 +219,32 @@ impl LocalMouseInput {
         if held.starts_with(b"\x1b[<") {
             held.clear();
         }
+        held.append(&mut self.page_key);
         held
     }
+}
+
+/// Whether `keys`, which begins with Escape, can be the start of a page key and is not whole yet.
+fn begins_page_key(keys: &[u8]) -> bool {
+    /// More than the longest console record of one.
+    const LONGEST: usize = 40;
+    let Some(fields) = keys.strip_prefix(CSI) else {
+        return keys == ESCAPE;
+    };
+    let number = fields
+        .split(|byte| *byte == b';')
+        .next()
+        .unwrap_or_default();
+    let known = if fields.contains(&b';') {
+        matches!(number, b"5" | b"6" | b"33" | b"34")
+    } else {
+        matches!(number, b"" | b"3" | b"5" | b"6" | b"33" | b"34")
+    };
+    known
+        && keys.len() <= LONGEST
+        && fields
+            .iter()
+            .all(|byte| byte.is_ascii_digit() || matches!(byte, b';' | b':'))
 }
 
 /// `keys` without the complete SGR mouse reports in them. A report the CLI gets, such as the

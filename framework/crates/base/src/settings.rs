@@ -42,6 +42,8 @@ pub struct Settings {
     /// The relay at which a group this machine founds meets: None where the file gives none,
     /// for the public relays.
     pub group_relay: Option<String>,
+    /// Whether an attached terminal may take the mouse (SET-20): true unless the file says false.
+    pub mouse: bool,
     /// The members of `clis` in the file's order: each CLI entry's name, and its value as the file
     /// holds it (SET-6, SET-8, SET-17).
     pub clis: Vec<Member>,
@@ -84,6 +86,7 @@ impl fmt::Debug for Settings {
             .field("names", &self.names)
             .field("message_rule", &self.message_rule)
             .field("group_relay", &self.group_relay)
+            .field("mouse", &self.mouse)
             .field("clis", &self.clis)
             .finish()
     }
@@ -95,6 +98,7 @@ impl PartialEq for Settings {
             && self.names == other.names
             && self.message_rule == other.message_rule
             && self.group_relay == other.group_relay
+            && self.mouse == other.mouse
             && self.clis == other.clis
     }
 }
@@ -106,6 +110,7 @@ impl Default for Settings {
             names: None,
             message_rule: None,
             group_relay: None,
+            mouse: true,
             clis: Vec::new(),
             source: None,
         }
@@ -113,18 +118,19 @@ impl Default for Settings {
 }
 
 /// Each setting the file may hold, with what its value must be as a problem says it.
-const SETTINGS: [(&str, &str); 6] = [
+const SETTINGS: [(&str, &str); 7] = [
     ("yolo", "yolo must be true or false"),
     ("names", NAMES_ARE_STRINGS),
     ("message_rule", MESSAGE_RULE_IS_TEXT),
     ("group_relay", GROUP_RELAY_IS_AN_ADDRESS),
+    ("mouse", "mouse must be true or false"),
     ("clis", CLIS_ARE_OBJECTS),
     ("$schema", "$schema must be a string"),
 ];
 
 /// The settings whose values are a fixed list, whose problem shows a string received
 /// ([`Json::shown_choice`]).
-const FIXED_CHOICES: [&str; 1] = ["yolo"];
+const FIXED_CHOICES: [&str; 2] = ["yolo", "mouse"];
 
 const NAMES_ARE_STRINGS: &str = "names must be an array of strings";
 
@@ -277,6 +283,7 @@ pub fn parse(text: &str, shown: &str) -> Result<Settings, Vec<String>> {
             ("group_relay", Json::String(relay)) if is_relay_address(&relay) => {
                 settings.group_relay = Some(relay);
             }
+            ("mouse", Json::Bool(mouse)) => settings.mouse = mouse,
             ("clis", Json::Object(clis)) => settings.clis = clis,
             ("$schema", Json::String(_)) => {}
             (key, other) => problems.push(match SETTINGS.iter().find(|(name, _)| *name == key) {
@@ -289,7 +296,7 @@ pub fn parse(text: &str, shown: &str) -> Result<Settings, Vec<String>> {
                     format!("{}: {must}; received {received}", place(at))
                 }
                 None => format!(
-                    "{}: {} is not a Facade Framework setting. Valid keys: yolo, names, message_rule, group_relay, clis and $schema",
+                    "{}: {} is not a Facade Framework setting. Valid keys: yolo, names, message_rule, group_relay, mouse, clis and $schema",
                     place(at),
                     quoted(key)
                 ),
@@ -778,6 +785,17 @@ mod tests {
         }
     }
 
+    #[test]
+    fn set_20_the_mouse_is_on_unless_the_file_says_false() {
+        let mouse = |text: &str| read(text).map(|settings| settings.mouse);
+        assert_eq!(mouse("{}"), Ok(true));
+        assert_eq!(mouse(r#"{"mouse": false}"#), Ok(false));
+        assert!(
+            read(r#"{"mouse": "off"}"#).unwrap_err()[0]
+                .contains(r#"mouse must be true or false; received "off""#)
+        );
+    }
+
     /// `message_rule` gives its text trimmed, "" for none, and refuses anything but a string of at
     /// most 1000 bytes.
     #[test]
@@ -898,7 +916,7 @@ mod tests {
         assert_eq!(
             said(r#"{"color": 1}"#),
             [format!(
-                r#"{FILE}:1:2: "color" is not a Facade Framework setting. Valid keys: yolo, names, message_rule, group_relay, clis and $schema"#
+                r#"{FILE}:1:2: "color" is not a Facade Framework setting. Valid keys: yolo, names, message_rule, group_relay, mouse, clis and $schema"#
             )]
         );
         assert_eq!(

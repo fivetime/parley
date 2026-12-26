@@ -33,7 +33,7 @@ read. Nothing rewrites an existing file.
    existing file, even an empty one, is never rewritten.
 3. **SET-3** The file is JSON with comments and trailing commas; a byte order mark is ignored. An empty file, or one
    with only spaces or comments, means every default.
-4. **SET-4** The top level is one object with up to four settings: `yolo`, `names`, `clis` and `$schema`.
+4. **SET-4** The top level is one object of the settings in the table below.
 5. **SET-5** A problem with the file as a whole blocks every start, resume and CLI list. Each problem is reported
    with the file, line and column; an unreadable file gives its real reason.
 6. **SET-6** A key of `clis` that is a built-in's ID edits that built-in: what the entry leaves out keeps the
@@ -81,6 +81,9 @@ read. Nothing rewrites an existing file.
 19. **SET-19** `group_relay` names the relay of a group this machine founds. A value that is not an http or https
     address without spaces, of at most 200 bytes, is a problem that names the setting. A machine that joins takes the
     relay from its join code, whatever its own file says.
+20. **SET-20** `mouse` set to `false` leaves the mouse to the person's terminal app while attached (TERM-59). Attach
+    reads the file of the machine it runs on each time it opens; a file with a problem counts as `true` there. A
+    Facade Framework from before this setting reports it as a file problem and starts nothing.
 
 ### Top-level settings
 
@@ -90,6 +93,7 @@ read. Nothing rewrites an existing file.
 | `names` | Array of nonblank strings, each trimmed | The template's built-in names | Names for agents started without one |
 | `message_rule` | String of at most 1000 bytes, trimmed | The built-in rule | What every managed agent is told about a message from another agent; an empty string tells them nothing |
 | `group_relay` | Address of at most 200 bytes that starts with `https://` or `http://` | absent | The relay at which a group this machine founds meets, in place of the public relays ([groups](../groups.md)) |
+| `mouse` | `true` or `false` | `true` | Whether an attached terminal may take the mouse ([terminals](../terminals.md)) |
 | `clis` | Object of entries by name | `{}` | Edits built-ins or adds CLIs |
 | `$schema` | String | absent | Editor metadata; its value is not used |
 
@@ -161,7 +165,7 @@ read. Nothing rewrites an existing file.
 | SET-1 | WHEN a start or resume runs, THE daemon of the executing machine MUST read that home's `facade.json`, and the run MUST keep what it read. | `framework/crates/base/src/settings.rs` `settings_file`, `read` | `framework/tests/tests/configuration.rs` `facade_home_selects_only_its_own_settings_and_agents`; `framework/tests/tests/yolo.rs` `each_launch_reads_yolo_from_the_settings_file_and_keeps_it_for_its_run` | implemented |
 | SET-2 | WHEN the file is missing, THE daemon MUST write the template whole or not at all, private to the user, and MUST NOT replace a file created first by another process; IF the write fails, THEN the template's defaults MUST apply. | `framework/crates/base/src/settings.rs` `create_missing`, `TEMPLATE` | `framework/crates/base/src/settings.rs` `a_missing_file_holds_every_default_and_an_unreadable_one_says_why` | implemented |
 | SET-3 | WHEN the file is read, THE reader MUST accept comments, trailing commas and a byte order mark, and MUST treat an empty or comment-only file as every default. | `framework/crates/base/src/settings.rs` `parse` | `framework/crates/base/src/settings.rs` `a_file_of_nothing_holds_every_default`, `the_settings_read_as_the_file_says_with_comments_and_trailing_commas` | implemented |
-| SET-4 | IF the top level is not one object, or holds a key other than `yolo`, `names`, `clis` and `$schema`, or a value of the wrong type, THEN THE reader MUST report a file problem. | `framework/crates/base/src/settings.rs` `parse`, `SETTINGS`, `read_names` | `framework/crates/base/src/settings.rs` `each_whole_file_problem_is_said_with_where_it_is`; `framework/tests/tests/configuration.rs` `schema_is_metadata_and_a_non_string_schema_blocks_launch` | implemented |
+| SET-4 | IF the top level is not one object, or holds a key other than `yolo`, `names`, `message_rule`, `group_relay`, `mouse`, `clis` and `$schema`, or a value of the wrong type, THEN THE reader MUST report a file problem. | `framework/crates/base/src/settings.rs` `parse`, `SETTINGS`, `read_names` | `framework/crates/base/src/settings.rs` `each_whole_file_problem_is_said_with_where_it_is`; `framework/tests/tests/configuration.rs` `schema_is_metadata_and_a_non_string_schema_blocks_launch` | implemented |
 | SET-5 | WHILE the file has a problem as a whole, THE daemon MUST refuse every start and resume and list no CLI, saying each problem once with its line and column. | `framework/crates/base/src/settings.rs` `parse`, `duplicate_keys`, `location_in` | `framework/tests/tests/configuration.rs` `a_file_wrong_as_a_whole_lists_no_cli_and_says_its_problems_once`; `framework/crates/base/src/settings.rs` `a_key_twice_in_one_object_is_a_problem_at_any_depth`, `problems_are_placed_as_the_editor_places_them` | implemented |
 | SET-6 | WHEN entries are read, THE rules MUST list the built-ins first in their order and the added CLIs in file order; an added CLI MUST NOT read fields of another entry. | `framework/crates/rules/src/command_line/entries.rs` `read`, `Entry::read` | `framework/crates/rules/src/command_line/entries.rs` `every_built_in_in_order_then_the_added_clis_in_the_file_s_order`, `an_added_cli_stands_alone` | implemented |
 | SET-7 | IF an entry holds a field other than the eight, THEN THE rules MUST report it as that entry's problem, listing the fields in order. | `framework/crates/rules/src/command_line/entries.rs` `FIELDS`, `Reader::fill` | `framework/crates/rules/src/command_line/entries.rs` `an_entry_s_fields_as_written`, `a_value_of_the_wrong_kind_is_said_by_its_place_and_kind_in_the_order_read` | implemented |
@@ -177,6 +181,7 @@ read. Nothing rewrites an existing file.
 | SET-17 | THE Shell, MCP `start_agent` and the CLI lists MUST use the same entry selection and refusal. | `framework/crates/rules/src/command_line/entries.rs` `select`; `framework/crates/daemon/src/command_line.rs` | `framework/tests/tests/configuration.rs` `start_agent_and_the_cli_catalog_use_the_settings_file`, `a_start_an_entry_refuses_names_the_entry` | implemented |
 | SET-18 | WHERE an entry is keyed `agent`, THE rules MUST read it as an added CLI: IF it has no valid `type`, THEN it MUST be listed as unavailable with its problem; THE rules MUST NOT migrate it to `grok`. | `framework/crates/rules/src/lib.rs` `FILES`; `framework/crates/rules/src/command_line/entries.rs` `Reader::added_type` | `framework/crates/rules/src/command_line/entries.rs` `an_entry_s_type_is_its_built_in_s_or_one_it_names`, `a_configured_entry_can_keep_its_type_when_a_new_rule_takes_its_name` | implemented |
 | SET-19 | WHERE `group_relay` is present, THE settings reader MUST accept only an http or https address without whitespace of at most 200 bytes, and MUST report anything else as a problem naming the setting. | `framework/crates/base/src/settings.rs` `is_relay_address()`, `parse()` | `framework/crates/base/src/settings.rs` `the_group_relay_reads_as_an_address` | implemented |
+| SET-20 | WHERE `mouse` is present, THE settings reader MUST accept only `true` or `false`; without it THE value MUST be `true`. | `framework/crates/base/src/settings.rs` `parse`; `framework/crates/facade/src/attach.rs` `attach()` | `framework/crates/base/src/settings.rs` `set_20_the_mouse_is_on_unless_the_file_says_false` | implemented |
 
 ### Invariants
 

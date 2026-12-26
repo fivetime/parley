@@ -4,6 +4,10 @@ You can watch the output and type directly in this terminal. Attached
 terminals share a screen size, using the smallest width and height
 among them. The size updates when an attached terminal is resized.
 
+Scroll with the mouse wheel, or with Shift+Page Up and Shift+Page Down.
+Use Alt instead of Shift if your terminal app keeps those keys. To leave
+the mouse to your terminal app, set "mouse" to false in facade.json.
+
 Press Ctrl+] to detach and leave the agent running in the background.
 
 Usage: parley attach <AGENT>
