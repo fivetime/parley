@@ -1,9 +1,11 @@
 # Builds parley and publishes it as this repository's latest release, where `parley upgrade`,
 # install.sh and install.ps1 find it. To release version X.Y.Z, set it in framework/Cargo.toml and
-# Cargo.lock, then push the tag framework/X.Y.Z. Nothing is published unless every
-# package builds, and installs and runs on its own system. Apple silicon is the exception: GitHub's
-# arm64 Macs are often not to be had, so an Intel Mac builds that package and checks it without
-# running it, and an Apple silicon Mac tries it after the release, when there is one.
+# Cargo.lock, then push the tag framework/X.Y.Z. Nothing is published unless the Linux and Windows
+# packages build, and install and run on their own systems.
+# GitHub often has no Mac to give, so the macOS packages do not hold back a release: they are added
+# to it once both are built. If no Mac came, choose "Re-run failed jobs" on the run later. An Intel
+# Mac builds the Apple silicon package too and checks it without running it, and an Apple silicon
+# Mac tries it afterwards, when there is one.
 # To try an unpublished tag again with this branch's workflow, run it by
 # hand with that tag.
 name: Parley release
@@ -46,24 +48,15 @@ jobs:
             os: windows-2025
             target: x86_64-pc-windows-msvc
             asset: facade-framework-win32-x64.zip
-          - name: macOS arm64
-            os: macos-15-intel
-            target: aarch64-apple-darwin
-            cross: true
-            asset: facade-framework-darwin-arm64.tar.gz
-          - name: macOS x64
-            os: macos-15-intel
-            target: x86_64-apple-darwin
-            asset: facade-framework-darwin-x64.tar.gz
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
-    env:
+    env: &build-env
       TARGET: ${{ matrix.target }}
       ASSET: ${{ matrix.asset }}
       CC_x86_64_unknown_linux_musl: musl-gcc
       # Windows programs then need no Visual C++ runtime installed.
       CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
-    steps:
+    steps: &build-steps
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: refs/tags/${{ inputs.tag || github.ref_name }}
@@ -158,6 +151,26 @@ jobs:
           path: dist/${{ matrix.asset }}
           if-no-files-found: error
 
+  build-macos:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS arm64
+            os: macos-15-intel
+            target: aarch64-apple-darwin
+            cross: true
+            asset: facade-framework-darwin-arm64.tar.gz
+          - name: macOS x64
+            os: macos-15-intel
+            target: x86_64-apple-darwin
+            asset: facade-framework-darwin-x64.tar.gz
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env: *build-env
+    steps: *build-steps
+
   publish:
     name: Publish
     needs: build
@@ -172,8 +185,12 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
+          name: facade-framework-linux-x64.tar.gz
           path: dist
-          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: facade-framework-win32-x64.zip
+          path: dist
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -182,17 +199,15 @@ jobs:
           set -euo pipefail
           version=${TAG#framework/}
           build="$version+framework.$(git log -1 --format=%ct).$(git rev-parse HEAD)"
-          for target in linux-x64 darwin-x64 darwin-arm64; do
-            [ "$(tar -xzOf "dist/facade-framework-$target.tar.gz" VERSION)" = "$build" ]
-          done
+          [ "$(tar -xzOf dist/facade-framework-linux-x64.tar.gz VERSION)" = "$build" ]
           [ "$(unzip -p dist/facade-framework-win32-x64.zip VERSION)" = "$build" ]
           (cd dist && sha256sum facade-framework-* > SHA256SUMS && cat SHA256SUMS)
           echo "$build" > dist/facade-framework-version.txt
           cp framework/install.sh framework/install.ps1 framework/install.cmd dist/
           cat > notes.md <<EOF
-          Packages: Linux x64 (static, any distribution), macOS on Intel and Apple silicon, and Windows x64. The macOS and Windows programs carry no developer signature.
+          Packages: Linux x64 (static, any distribution), Windows x64, and macOS on Intel and Apple silicon. The macOS packages are built separately and join the files below when they are ready; until then this version cannot be installed on a Mac. The macOS and Windows programs carry no developer signature.
 
-          The Apple silicon package is cross-compiled on an Intel Mac and was not run on Apple silicon before this release.
+          The Apple silicon package is cross-compiled on an Intel Mac and was not run on Apple silicon before it was added.
 
           Install on Linux or macOS:
 
@@ -214,9 +229,43 @@ jobs:
           EOF
           gh release create "$TAG" dist/* --verify-tag --latest --title "parley $version" --notes-file notes.md
 
+  add-macos:
+    name: Add the macOS packages
+    needs: [publish, build-macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: facade-framework-darwin-*
+          path: dist
+          merge-multiple: true
+      - name: Add the packages, then their checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          build="${TAG#framework/}+framework.$(git log -1 --format=%ct).$(git rev-parse HEAD)"
+          for target in darwin-x64 darwin-arm64; do
+            [ "$(tar -xzOf "dist/facade-framework-$target.tar.gz" VERSION)" = "$build" ]
+          done
+          gh release download "$TAG" --pattern SHA256SUMS --output published
+          { grep -v -- '-darwin-' published; (cd dist && sha256sum facade-framework-darwin-*); } > SHA256SUMS
+          [ "$(wc -l < SHA256SUMS)" = 4 ]
+          cat SHA256SUMS
+          gh release upload "$TAG" dist/facade-framework-darwin-* --clobber
+          gh release upload "$TAG" SHA256SUMS --clobber
+
   try-apple-silicon:
     name: Try the release on Apple silicon
-    needs: publish
+    needs: add-macos
     runs-on: macos-26
     timeout-minutes: 10
     # The release is out by now, and there may be no such Mac to run this on.
