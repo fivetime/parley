@@ -6,8 +6,8 @@
 # to it once both are built. If no Mac came, choose "Re-run failed jobs" on the run later. An Intel
 # Mac builds the Apple silicon package too and checks it without running it, and an Apple silicon
 # Mac tries it afterwards, when there is one.
-# To try an unpublished tag again with this branch's workflow, run it by
-# hand with that tag.
+# To try a tag again with this branch's workflow, run it by hand with that tag. A release that is
+# already out keeps its files and only gets its macOS packages.
 name: Parley release
 
 on:
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: An existing framework/X.Y.Z tag that has no release yet
+        description: An existing framework/X.Y.Z tag that has no release yet, or no macOS packages
         required: true
 
 permissions:
@@ -197,6 +197,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
+          if gh release view "$TAG" --json tagName > /dev/null 2>&1; then
+            echo "$TAG is already released; its files stay as they are."
+            exit 0
+          fi
           version=${TAG#framework/}
           build="$version+framework.$(git log -1 --format=%ct).$(git rev-parse HEAD)"
           [ "$(tar -xzOf dist/facade-framework-linux-x64.tar.gz VERSION)" = "$build" ]
